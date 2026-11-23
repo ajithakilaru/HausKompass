@@ -1,0 +1,23 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      # Installs the Python version in .python-version and the locked
+      # dependencies, including the two local spaCy models.
+      - run: uv sync --locked
+      # No API key is needed: the tests use scripted models and create their
+      # own database key and temporary databases.
+      - run: uv run python -m unittest discover -s tests

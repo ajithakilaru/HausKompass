@@ -1,0 +1,52 @@
+[server]
+# Enforced on the server, so uploads that bypass the browser are capped too.
+maxUploadSize = 20
+
+[client]
+# Hides developer options such as "Deploy" from people using the app; the
+# settings menu with the light/dark choice stays.
+toolbarMode = "viewer"
+
+[theme]
+# Text is a little larger than Streamlit's default of 16 px. Everything sized
+# in rem (widgets, captions, the calendar grid) grows with it.
+baseFontSize = 18
+# Headings are set explicitly, so they do not grow as much as the body text.
+headingFontSizes = ["2.1rem", "1.7rem", "1.35rem", "1.2rem", "1.1rem", "1rem"]
+headingFontWeights = [650, 650, 600, 600, 600, 600]
+baseRadius = "medium"
+# Inputs and the sidebar get a thin outline, which reads as tidier.
+showWidgetBorder = true
+showSidebarBorder = true
+# Less empty space above the page title.
+paddingTop = "2.5rem"
+
+# The colours: a deep blue accent on cool grey-blue neutrals, and a navy
+# sidebar in both modes. Both the light and the dark section are present, so
+# the light/dark choice in the settings menu stays.
+[theme.light]
+primaryColor = "#1f5fae"
+backgroundColor = "#ffffff"
+secondaryBackgroundColor = "#f1f5fa"
+textColor = "#16233a"
+linkColor = "#1f5fae"
+borderColor = "#d3dcea"
+dataframeHeaderBackgroundColor = "#f1f5fa"
+
+[theme.dark]
+primaryColor = "#2f74c7"
+backgroundColor = "#0e1420"
+secondaryBackgroundColor = "#182233"
+textColor = "#e7ecf4"
+linkColor = "#8db9f0"
+borderColor = "#2b3850"
+dataframeHeaderBackgroundColor = "#182233"
+
+[theme.sidebar]
+backgroundColor = "#14233b"
+secondaryBackgroundColor = "#1f3252"
+textColor = "#eef2f8"
+borderColor = "#3a4f73"
+primaryColor = "#4c8fdc"
+linkColor = "#9cc3f5"
+codeBackgroundColor = "#1f3252"

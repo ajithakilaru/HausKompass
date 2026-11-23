@@ -1,0 +1,29 @@
+[project]
+name = "hauskompass"
+version = "0.1.0"
+description = "A personal assistant for German household letters: summaries, deadlines, and questions answered with RAG, in nine languages."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "altair>=5.0",
+    "de-core-news-md",
+    "langchain>=1.0",
+    "langchain-openai>=1.0",
+    "langfuse>=5.2.0",
+    "langgraph>=1.0",
+    "numpy>=1.26",
+    "openai>=1.0",
+    "pandas>=2.0",
+    "pillow>=10.0",
+    "pymupdf>=1.24",
+    "python-dotenv>=1.0",
+    "rapidocr>=3.10.0",
+    "spacy>=3.8",
+    "sqlcipher3-wheels>=0.5",
+    "streamlit[auth]>=1.66",
+    "xx-ent-wiki-sm",
+]
+
+[tool.uv.sources]
+de-core-news-md = { url = "https://github.com/explosion/spacy-models/releases/download/de_core_news_md-3.8.0/de_core_news_md-3.8.0-py3-none-any.whl" }
+xx-ent-wiki-sm = { url = "https://github.com/explosion/spacy-models/releases/download/xx_ent_wiki_sm-3.8.0/xx_ent_wiki_sm-3.8.0-py3-none-any.whl" }

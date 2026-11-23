@@ -1,0 +1,514 @@
+{
+  "$schema": "./project-structure.schema.json",
+  "type": "directory",
+  "children": {
+    ".github": {
+      "type": "directory",
+      "children": {
+        "workflows": {
+          "type": "directory",
+          "children": {
+            "tests.yml": {
+              "type": "file"
+            }
+          }
+        }
+      }
+    },
+    ".env.example": {
+      "type": "file"
+    },
+    ".gitignore": {
+      "type": "file"
+    },
+    ".python-version": {
+      "type": "file"
+    },
+    ".streamlit": {
+      "type": "directory",
+      "children": {
+        "config.toml": {
+          "type": "file"
+        }
+      }
+    },
+    "README.md": {
+      "type": "file"
+    },
+    "app.py": {
+      "type": "file"
+    },
+    "app_guide": {
+      "type": "directory",
+      "children": {
+        "guide.md": {
+          "type": "file"
+        }
+      }
+    },
+    "docs": {
+      "type": "directory",
+      "children": {
+        "hauskompass-guide.html": {
+          "type": "file"
+        }
+      }
+    },
+    "document_assistant": {
+      "type": "directory",
+      "children": {
+        "__init__.py": {
+          "type": "file"
+        },
+        "account_data.py": {
+          "type": "file"
+        },
+        "ai_errors.py": {
+          "type": "file"
+        },
+        "analytics.py": {
+          "type": "file"
+        },
+        "analytics_ui.py": {
+          "type": "file"
+        },
+        "app_log.py": {
+          "type": "file"
+        },
+        "calendar_store.py": {
+          "type": "file"
+        },
+        "calendar_ui.py": {
+          "type": "file"
+        },
+        "chat_graph.py": {
+          "type": "file"
+        },
+        "chat_retrieval.py": {
+          "type": "file"
+        },
+        "chat_state.py": {
+          "type": "file"
+        },
+        "chat_tools.py": {
+          "type": "file"
+        },
+        "chat_ui.py": {
+          "type": "file"
+        },
+        "first_steps_ui.py": {
+          "type": "file"
+        },
+        "pdf_unlock_ui.py": {
+          "type": "file"
+        },
+        "usage_limit.py": {
+          "type": "file"
+        },
+        "token_usage.py": {
+          "type": "file"
+        },
+        "memory_store.py": {
+          "type": "file"
+        },
+        "holiday_api.py": {
+          "type": "file"
+        },
+        "plugins.py": {
+          "type": "file"
+        },
+        "tool_registry.py": {
+          "type": "file"
+        },
+        "tools_ui.py": {
+          "type": "file"
+        },
+        "app_settings.py": {
+          "type": "file"
+        },
+        "developer_access.py": {
+          "type": "file"
+        },
+        "developer_ui.py": {
+          "type": "file"
+        },
+        "scope_guard.py": {
+          "type": "file"
+        },
+        "passage_grading.py": {
+          "type": "file"
+        },
+        "observability.py": {
+          "type": "file"
+        },
+        "memory_ui.py": {
+          "type": "file"
+        },
+        "usage_ui.py": {
+          "type": "file"
+        },
+        "your_data_ui.py": {
+          "type": "file"
+        },
+        "answer_checks.py": {
+          "type": "file"
+        },
+        "chat_message_ui.py": {
+          "type": "file"
+        },
+        "chat_prompt.py": {
+          "type": "file"
+        },
+        "document_chat_ui.py": {
+          "type": "file"
+        },
+        "documents_ui.py": {
+          "type": "file"
+        },
+        "conversation_store.py": {
+          "type": "file"
+        },
+        "conversations_ui.py": {
+          "type": "file"
+        },
+        "database.py": {
+          "type": "file"
+        },
+        "document_ai.py": {
+          "type": "file"
+        },
+        "document_chunks.py": {
+          "type": "file"
+        },
+        "document_embeddings.py": {
+          "type": "file"
+        },
+        "document_extraction.py": {
+          "type": "file"
+        },
+        "document_library_ui.py": {
+          "type": "file"
+        },
+        "document_search.py": {
+          "type": "file"
+        },
+        "document_store.py": {
+          "type": "file"
+        },
+        "extraction_ui.py": {
+          "type": "file"
+        },
+        "form_filling.py": {
+          "type": "file"
+        },
+        "form_ui.py": {
+          "type": "file"
+        },
+        "workflow_ui.py": {
+          "type": "file"
+        },
+        "graph_ui.py": {
+          "type": "file"
+        },
+        "help_ui.py": {
+          "type": "file"
+        },
+        "key_data_ui.py": {
+          "type": "file"
+        },
+        "i18n.py": {
+          "type": "file"
+        },
+        "image_reader.py": {
+          "type": "file"
+        },
+        "insurance_review.py": {
+          "type": "file"
+        },
+        "knowledge_base.py": {
+          "type": "file"
+        },
+        "knowledge_ui.py": {
+          "type": "file"
+        },
+        "languages.py": {
+          "type": "file"
+        },
+        "legacy_import.py": {
+          "type": "file"
+        },
+        "model_choice.py": {
+          "type": "file"
+        },
+        "name_recognition.py": {
+          "type": "file"
+        },
+        "pdf_reader.py": {
+          "type": "file"
+        },
+        "pii_masking.py": {
+          "type": "file"
+        },
+        "prompt_injection.py": {
+          "type": "file"
+        },
+        "rag_evaluation.py": {
+          "type": "file"
+        },
+        "rag_trace.py": {
+          "type": "file"
+        },
+        "tax_deductions.py": {
+          "type": "file"
+        },
+        "tax_rules.py": {
+          "type": "file"
+        },
+        "tax_store.py": {
+          "type": "file"
+        },
+        "tax_ui.py": {
+          "type": "file"
+        },
+        "tool_visuals.py": {
+          "type": "file"
+        },
+        "given_names.py": {
+          "type": "file"
+        },
+        "translation_messages.py": {
+          "type": "file"
+        },
+        "ui.py": {
+          "type": "file"
+        }
+      }
+    },
+    "evaluation": {
+      "type": "directory",
+      "children": {
+        "library_details.json": {
+          "type": "file"
+        },
+        "rag_questions.json": {
+          "type": "file"
+        }
+      }
+    },
+    "knowledge_base": {
+      "type": "directory",
+      "children": {
+        "insurance.md": {
+          "type": "file"
+        },
+        "insurance_types.md": {
+          "type": "file"
+        },
+        "payments.md": {
+          "type": "file"
+        },
+        "rental.md": {
+          "type": "file"
+        },
+        "tax.md": {
+          "type": "file"
+        },
+        "utilities.md": {
+          "type": "file"
+        }
+      }
+    },
+    "locales": {
+      "type": "directory",
+      "children": {
+        "ar.json": {
+          "type": "file"
+        },
+        "de.json": {
+          "type": "file"
+        },
+        "es.json": {
+          "type": "file"
+        },
+        "fr.json": {
+          "type": "file"
+        },
+        "it.json": {
+          "type": "file"
+        },
+        "pl.json": {
+          "type": "file"
+        },
+        "ru.json": {
+          "type": "file"
+        },
+        "tr.json": {
+          "type": "file"
+        }
+      }
+    },
+    "project-structure.json": {
+      "type": "file"
+    },
+    "project-structure.schema.json": {
+      "type": "file"
+    },
+    "pyproject.toml": {
+      "type": "file"
+    },
+    "plugins": {
+      "type": "directory",
+      "children": {
+        "README.md": {
+          "type": "file"
+        },
+        "calculator.py": {
+          "type": "file"
+        },
+        "currency.py": {
+          "type": "file"
+        }
+      }
+    },
+    "tests": {
+      "type": "directory",
+      "children": {
+        "database_key.py": {
+          "type": "file"
+        },
+        "test_account_data.py": {
+          "type": "file"
+        },
+        "test_ai_errors.py": {
+          "type": "file"
+        },
+        "test_analytics.py": {
+          "type": "file"
+        },
+        "test_app_log.py": {
+          "type": "file"
+        },
+        "test_calendar_store.py": {
+          "type": "file"
+        },
+        "test_chat_tools.py": {
+          "type": "file"
+        },
+        "test_chat_ui.py": {
+          "type": "file"
+        },
+        "test_conversation_store.py": {
+          "type": "file"
+        },
+        "test_database.py": {
+          "type": "file"
+        },
+        "test_document_ai.py": {
+          "type": "file"
+        },
+        "test_document_extraction.py": {
+          "type": "file"
+        },
+        "test_document_search.py": {
+          "type": "file"
+        },
+        "test_document_store.py": {
+          "type": "file"
+        },
+        "test_form_filling.py": {
+          "type": "file"
+        },
+        "test_guide_helper.py": {
+          "type": "file"
+        },
+        "test_model_settings.py": {
+          "type": "file"
+        },
+        "test_token_usage.py": {
+          "type": "file"
+        },
+        "test_memory.py": {
+          "type": "file"
+        },
+        "test_holiday_api.py": {
+          "type": "file"
+        },
+        "test_plugins.py": {
+          "type": "file"
+        },
+        "test_developer_settings.py": {
+          "type": "file"
+        },
+        "test_scope_guard.py": {
+          "type": "file"
+        },
+        "test_agentic_rag.py": {
+          "type": "file"
+        },
+        "test_observability.py": {
+          "type": "file"
+        },
+        "test_real_world_limits.py": {
+          "type": "file"
+        },
+        "test_workflow.py": {
+          "type": "file"
+        },
+        "test_graph_ui.py": {
+          "type": "file"
+        },
+        "test_help.py": {
+          "type": "file"
+        },
+        "test_key_data.py": {
+          "type": "file"
+        },
+        "test_i18n.py": {
+          "type": "file"
+        },
+        "test_image_reader.py": {
+          "type": "file"
+        },
+        "test_insurance_review.py": {
+          "type": "file"
+        },
+        "test_knowledge_base.py": {
+          "type": "file"
+        },
+        "test_legacy_import.py": {
+          "type": "file"
+        },
+        "test_name_recognition.py": {
+          "type": "file"
+        },
+        "test_pages.py": {
+          "type": "file"
+        },
+        "test_pii_masking.py": {
+          "type": "file"
+        },
+        "test_prompt_injection.py": {
+          "type": "file"
+        },
+        "test_rag_evaluation.py": {
+          "type": "file"
+        },
+        "test_rag_trace.py": {
+          "type": "file"
+        },
+        "test_tax_deductions.py": {
+          "type": "file"
+        },
+        "test_given_names.py": {
+          "type": "file"
+        },
+        "test_tool_visuals.py": {
+          "type": "file"
+        }
+      }
+    },
+    "uv.lock": {
+      "type": "file"
+    }
+  }
+}

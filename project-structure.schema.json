@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PDF Document Assistant project structure",
+  "description": "A recursive file-tree manifest for the project. This validates a manifest, not the filesystem directly.",
+  "$ref": "#/$defs/projectRoot",
+  "$defs": {
+    "file": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "const": "file"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "additionalProperties": false
+    },
+    "directory": {
+      "type": "object",
+      "properties": {
+        "$schema": {
+          "type": "string"
+        },
+        "type": {
+          "const": "directory"
+        },
+        "children": {
+          "type": "object",
+          "propertyNames": {
+            "minLength": 1,
+            "not": {
+              "enum": [
+                ".",
+                ".."
+              ]
+            },
+            "pattern": "^[^/\\\\]+$"
+          },
+          "additionalProperties": {
+            "$ref": "#/$defs/entry"
+          }
+        }
+      },
+      "required": [
+        "type",
+        "children"
+      ],
+      "additionalProperties": false
+    },
+    "entry": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/file"
+        },
+        {
+          "$ref": "#/$defs/directory"
+        }
+      ]
+    },
+    "documentAssistantPackage": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/directory"
+        },
+        {
+          "properties": {
+            "children": {
+              "properties": {
+                "__init__.py": {
+                  "$ref": "#/$defs/file"
+                },
+                "chat_ui.py": {
+                  "$ref": "#/$defs/file"
+                },
+                "document_library_ui.py": {
+                  "$ref": "#/$defs/file"
+                },
+                "document_ai.py": {
+                  "$ref": "#/$defs/file"
+                },
+                "document_store.py": {
+                  "$ref": "#/$defs/file"
+                },
+                "pdf_reader.py": {
+                  "$ref": "#/$defs/file"
+                },
+                "ui.py": {
+                  "$ref": "#/$defs/file"
+                }
+              },
+              "required": [
+                "__init__.py",
+                "chat_ui.py",
+                "document_library_ui.py",
+                "document_ai.py",
+                "document_store.py",
+                "pdf_reader.py",
+                "ui.py"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "testsDirectory": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/directory"
+        },
+        {
+          "properties": {
+            "children": {
+              "properties": {
+                "test_document_store.py": {
+                  "$ref": "#/$defs/file"
+                }
+              },
+              "required": [
+                "test_document_store.py"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "projectRoot": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/directory"
+        },
+        {
+          "properties": {
+            "$schema": {
+              "const": "./project-structure.schema.json"
+            },
+            "children": {
+              "properties": {
+                ".env.example": {
+                  "$ref": "#/$defs/file"
+                },
+                ".gitignore": {
+                  "$ref": "#/$defs/file"
+                },
+                ".python-version": {
+                  "$ref": "#/$defs/file"
+                },
+                "README.md": {
+                  "$ref": "#/$defs/file"
+                },
+                "app.py": {
+                  "$ref": "#/$defs/file"
+                },
+                "document_assistant": {
+                  "$ref": "#/$defs/documentAssistantPackage"
+                },
+                "project-structure.json": {
+                  "$ref": "#/$defs/file"
+                },
+                "project-structure.schema.json": {
+                  "$ref": "#/$defs/file"
+                },
+                "pyproject.toml": {
+                  "$ref": "#/$defs/file"
+                },
+                "tests": {
+                  "$ref": "#/$defs/testsDirectory"
+                },
+                "uv.lock": {
+                  "$ref": "#/$defs/file"
+                }
+              },
+              "required": [
+                ".env.example",
+                ".gitignore",
+                ".python-version",
+                "README.md",
+                "app.py",
+                "document_assistant",
+                "project-structure.json",
+                "project-structure.schema.json",
+                "pyproject.toml",
+                "tests",
+                "uv.lock"
+              ]
+            }
+          }
+        }
+      ]
+    }
+  }
+}

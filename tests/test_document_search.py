@@ -1,0 +1,157 @@
+import tempfile
+import unittest
+from pathlib import Path
+
+import database_key  # noqa: F401  (a key for the temporary test databases)
+import numpy as np
+import pymupdf
+
+from document_assistant.document_chunks import split_into_chunks, split_into_sections
+from document_assistant.document_embeddings import DocumentIndex, build_document_index
+from document_assistant.document_search import (
+    embed_saved_documents,
+    search_saved_documents,
+)
+from document_assistant.document_store import (
+    delete_document,
+    list_unembedded_document_ids,
+    save_document,
+)
+
+VOCABULARY = ["strom", "versicherung", "steuer", "auto", "miete"]
+
+
+class RecordingEmbeddings:
+    """Keyword-count embeddings that record every text they are given."""
+
+    def __init__(self) -> None:
+        self.received: list[str] = []
+
+    def _vector(self, text: str) -> list[float]:
+        self.received.append(text)
+        return [0.01 + text.lower().count(word) for word in VOCABULARY]
+
+    def embed_documents(self, texts: list[str]) -> list[list[float]]:
+        return [self._vector(text) for text in texts]
+
+    def embed_query(self, text: str) -> list[float]:
+        return self._vector(text)
+
+
+def _pdf(text: str) -> bytes:
+    document = pymupdf.open()
+    document.new_page().insert_textbox(pymupdf.Rect(50, 50, 550, 800), text)
+    return document.tobytes()
+
+
+class SplitIntoChunksTests(unittest.TestCase):
+    def test_chunks_keep_page_labels_and_stay_within_limit(self) -> None:
+        text = "[Page 1]\n" + "Wort " * 100 + "\n\n[Page 2]\nKurz"
+        chunks = split_into_chunks(text, max_characters=120, overlap=20)
+
+        self.assertTrue(all(len(chunk) <= 120 for chunk in chunks))
+        self.assertTrue(all(chunk.startswith("[Page ") for chunk in chunks))
+        self.assertEqual(chunks[-1], "[Page 2]\nKurz")
+        self.assertFalse(any("Wort" in chunk and "Kurz" in chunk for chunk in chunks))
+
+    def test_short_document_is_one_chunk(self) -> None:
+        self.assertEqual(split_into_chunks("[Page 1]\nHallo", 1000), ["[Page 1]\nHallo"])
+
+    def test_sections_group_whole_pages(self) -> None:
+        text = "\n\n".join(f"[Page {n}]\n" + "x" * 40 for n in range(1, 6))
+        sections = split_into_sections(text, max_characters=110)
+
+        self.assertEqual(len(sections), 3)
+        self.assertTrue(sections[0].startswith("[Page 1]"))
+        self.assertIn("[Page 2]", sections[0])
+        self.assertTrue(sections[2].startswith("[Page 5]"))
+
+
+class DocumentIndexTests(unittest.TestCase):
+    def test_relevant_chunks_are_returned_in_document_order(self) -> None:
+        index = DocumentIndex(
+            chunks=["a", "b", "c"],
+            vectors=np.array([[1, 0], [0, 1], [0.9, 0.1]], dtype=np.float32),
+        )
+        self.assertEqual(
+            index.relevant_chunks(np.array([1, 0], dtype=np.float32), 2), ["a", "c"]
+        )
+
+    def test_index_embeds_the_text_it_is_given(self) -> None:
+        embeddings = RecordingEmbeddings()
+        index = build_document_index(embeddings, "[Page 1]\nStrom [NAME_1]")
+        self.assertEqual(embeddings.received, ["[Page 1]\nStrom [NAME_1]"])
+        self.assertEqual(index.vectors.shape, (1, len(VOCABULARY)))
+
+
+class LibrarySearchTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary_directory = tempfile.TemporaryDirectory()
+        self.database_path = Path(self.temporary_directory.name) / "documents.db"
+        self.embeddings = RecordingEmbeddings()
+        for document_id, text in [
+            (
+                "strom",
+                (
+                    "Empfänger: Laura Beispiel, Blumenweg 17, 74072 Heilbronn\n"
+                    "Strom Jahresabrechnung. IBAN: DE12 5001 0517 5407 3249 31"
+                ),
+            ),
+            ("auto", "Versicherungsnehmer: Daniel Testmann\nAuto Versicherung"),
+        ]:
+            save_document(
+                document_id=document_id,
+                filename=f"{document_id}.pdf",
+                category="Test",
+                summary="",
+                pdf_bytes=_pdf(text),
+                database_path=self.database_path,
+            )
+
+    def tearDown(self) -> None:
+        self.temporary_directory.cleanup()
+
+    def _search(self, query: str):
+        embed_saved_documents(self.embeddings, "fake-model", self.database_path)
+        return search_saved_documents(
+            self.embeddings, "fake-model", query, database_path=self.database_path
+        )
+
+    def test_matching_document_ranks_first(self) -> None:
+        hits = self._search("Versicherung fürs Auto")
+        self.assertEqual([hit.document_id for hit in hits], ["auto", "strom"])
+
+    def test_text_is_masked_before_embedding(self) -> None:
+        self._search("Strom für DE12 5001 0517 5407 3249 31 oder laura@example.de")
+
+        sent = "\n".join(self.embeddings.received)
+        for value in [
+            "Laura",
+            "Beispiel",
+            "Blumenweg",
+            "Heilbronn",
+            "Testmann",
+            "DE12",
+            "laura@example.de",
+        ]:
+            self.assertNotIn(value, sent)
+        self.assertIn("Strom", sent)
+
+    def test_documents_are_embedded_once_per_model(self) -> None:
+        self._search("Strom")
+        self.assertEqual(
+            list_unembedded_document_ids("fake-model", self.database_path), []
+        )
+        self.assertEqual(
+            len(list_unembedded_document_ids("other-model", self.database_path)), 2
+        )
+
+    def test_deleted_document_is_not_found(self) -> None:
+        self._search("Strom")
+        delete_document("strom", self.database_path)
+        hits = self._search("Strom")
+        self.assertEqual([hit.document_id for hit in hits], ["auto"])
+
+
+if __name__ == "__main__":
+    unittest.main()
