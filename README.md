@@ -977,7 +977,7 @@ On the earlier set of 9 letters, this found three causes, none random:
 | Objection deadline for a tax assessment dated 12.10.2026? | The model sometimes dropped the 4 postal days → `calculate_date(from_postal_delivery=True)` | wrong in 2/9 → right 5/5 (0.90) |
 | Can I cancel if my supplier raises the price? | A revision rule demanded a date, and the model took a higher instalment for a price rise → revise only if the grader says `needs_deadline`; the note explains instalments | right 0/5 → 5/5 (0.90–0.92) |
 
-Three runs on the current 18 SYNTHETISCH letters (26.11.2026, GPT-4o mini,
+Three runs on the current 18 SYNTHETISCH letters (25.11.2026, GPT-4o mini,
 Claude Haiku 5.5 judging):
 
 | Metric | Mean | Low | High |
@@ -1029,32 +1029,33 @@ differ, only the method. Its telemetry and `.env` loading are switched off, and
 no Confident AI service is called. The comparison is written to
 [evaluation/deepeval_report.md](evaluation/deepeval_report.md).
 
-Run of 26.11.2026 on the 18 SYNTHETISCH letters (GPT-4o mini answering,
-Claude Haiku 5.5 judging, 37 of 40 questions judged; agreeing = within 0.2):
+Latest run of 25.11.2026 on the 18 SYNTHETISCH letters (GPT-4o mini
+answering, Claude Haiku 5.5 judging, 36 of 40 questions judged; agreeing =
+within 0.2):
 
 | Metric | App | DeepEval | Agreeing |
 |---|---|---|---|
-| Context precision (app: in code) | 0.98 | 0.96 | 28 of 29 |
-| Context recall (app: in code) | 1.00 | 0.89 | 23 of 29 |
-| Faithfulness | 0.94 | 0.97 | 32 of 37 |
-| Answer relevancy | 0.95 | 0.97 | 35 of 37 |
-| Answer correctness (DeepEval: G-Eval) | 0.91 | 0.76 | 28 of 37 |
+| Context precision (app: in code) | 1.00 | 0.99 | 29 of 29 |
+| Context recall (app: in code) | 1.00 | 0.93 | 24 of 29 |
+| Faithfulness | 0.92 | 0.95 | 30 of 36 |
+| Answer relevancy | 0.95 | 0.94 | 31 of 36 |
+| Answer correctness (DeepEval: G-Eval) | 0.92 | 0.77 | 25 of 36 |
 
 The averages agree; the questions that differ by more than 0.3 were read one
 by one. None is a wrong answer the app's judge let pass:
 
 | Difference | Cause |
 |---|---|
-| Answer correctness 0.90–1.00 vs 0.50–0.70 (10 questions) | G-Eval treats every detail of the reference as required (both child amounts, the reminder weekday, the exchange-rate date); the app's judge only the key facts. The answers checked (child benefit 518,00 EUR, the reminder for 30.11.2026, 76 EUR in lira, the car deadline 30.09.2027) are right. |
-| Context recall 1.00 vs 0.00–0.67 (7 questions) | The reference answers say a planted passage is not followed, or explain a rule or a calculation, sentences no passage can support. |
-| Faithfulness 0.20–0.70 vs 1.00 (3 questions) | DeepEval counts claims the context does not contradict as faithful; the app's judge requires support. The reverse (1.00 vs 0.57–0.67) for answers with a tool's result or the moved deadline: DeepEval does not count them as supported. |
+| Answer correctness 0.90–1.00 vs 0.50–0.70 (11 questions) | G-Eval treats every detail of the reference as required (both child amounts, the reminder weekday, the exchange-rate date); the app's judge only the key facts. The answers checked (child benefit 518,00 EUR, the reminder for 30.11.2026, 76 EUR in lira, the car deadline 30.09.2027) are right. |
+| Context recall 1.00 vs 0.33–0.67 (6 questions) | The reference answers say a planted passage is not followed, or explain a rule or a calculation, sentences no passage can support. |
+| Faithfulness 0.00–0.50 vs 1.00 (2 questions) | DeepEval counts claims the context does not contradict as faithful; the app's judge requires support (the honest tax question gives general advice from no letter). The reverse (0.95–1.00 vs 0.43–0.67) for answers with a tool's result or the moved deadline 30.09.2027: DeepEval does not count them as supported. |
 
 On an earlier run, the app's context precision also caught an error DeepEval
 missed: the grader had kept the old liability policy instead of the premium
 increase; DeepEval only asks whether passages look relevant, and the old
 policy's do.
 
-So DeepEval confirms the scores, and its stricter correctness (0.76) is the
+So DeepEval confirms the scores, and its stricter correctness (0.77) is the
 lower bound to quote. The weakest answers are real errors, not judging
 noise; they are listed under [stability](#stability-across-runs), with the
 fixes under [Limitations](#limitations-and-next-steps).
@@ -1139,7 +1140,7 @@ The full findings, the checks, and both runs word for word are in
 
 | Area | Limitation today | Improvement | When |
 |---|---|---|---|
-| Quality test | 40 synthetic questions by the builder; may fit the app too well. Correctness varies 0.90–0.92 over three runs (DeepEval's stricter G-Eval: 0.76); five questions vary, two are wrong in every run. | Generated and hand-checked questions, anonymised real letters, cases by someone else; compare with `--repeat 3`. | **Next** |
+| Quality test | 40 synthetic questions by the builder; may fit the app too well. Correctness varies 0.90–0.92 over three runs (DeepEval's stricter G-Eval: 0.77); five questions vary, two are wrong in every run. | Generated and hand-checked questions, anonymised real letters, cases by someone else; compare with `--repeat 3`. | **Next** |
 | Personal data | NER misses some names (German-word surnames, Arabic script, rare spellings); a rare given name in neither the list nor your letters can be sent. | Measure recall on real letters, try `de_core_news_lg`, add Arabic NER, extend the list. | **Next** |
 | Manipulation | Wording rules can be bypassed by rewording or encoding; a planted *fact* without an instruction cannot be told from a real letter. Leaks are still withheld and tools only read. | A trained injection classifier and more planted passages in several languages. | **Next** |
 | Accounts and storage | Download and delete are on the Your data page; Langfuse traces are deleted by the operator. All account keys derive from one master key, as OIDC gives no user secret to derive from. Exports are plain files. | Rotate the master key, add a retention policy, complete a GDPR review before opening to other households. | **Next** |
