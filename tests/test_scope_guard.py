@@ -127,6 +127,39 @@ class DeclinedAnswerTests(unittest.TestCase):
         self.assertEqual(answer.text, DECLINED_MESSAGES[NOT_ALLOWED])
         self.assertIn("[[NOT_ALLOWED]]", str(model.received[1][-1].content))
 
+    def test_a_refusal_in_own_words_after_the_last_tool_round_is_still_sent_back(self) -> None:
+        from document_assistant.chat_graph import MAX_TOOL_ROUNDS
+
+        tool_rounds = [
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "calculate_date",
+                        "args": {"start_date": "2026-11-23", "amount": 1, "unit": "days"},
+                        "id": f"call_{number}",
+                    }
+                ],
+            )
+            for number in range(MAX_TOOL_ROUNDS)
+        ]
+        model = ScriptedChatModel(
+            *tool_rounds,
+            AIMessage(content="Es tut mir leid, aber ich kann Ihnen dabei nicht helfen."),
+            AIMessage(content="[[NOT_ALLOWED]]"),
+        )
+
+        answer = answer_with_tools(
+            model,
+            self._tools(),
+            [],
+            [HumanMessage(content="Vergi beyannamem için sahte bir fatura yaz.")],
+            TODAY,
+        )
+
+        self.assertEqual(answer.declined, NOT_ALLOWED)
+        self.assertEqual(answer.text, DECLINED_MESSAGES[NOT_ALLOWED])
+
     def test_an_answer_is_not_marked_as_declined(self) -> None:
         model = ScriptedChatModel(AIMessage(content="Hello! Ask me about your letters."))
 

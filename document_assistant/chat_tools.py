@@ -270,21 +270,39 @@ def next_yearly_deadlines(extraction_json: str | None, today: date) -> list[dict
     if not extraction_json:
         return []
     extraction = load_extraction(extraction_json)
-    deadlines = []
+    moved = next_yearly_dates(extraction, today)
+    return [
+        {
+            "deadline": _without_note(due.description),
+            "letter_shows": due.date,
+            "next": moved[due.date].isoformat(),
+        }
+        for due in extraction.due_dates
+        if due.date in moved
+    ]
+
+
+def next_yearly_dates(extraction: DocumentExtraction, today: date) -> dict[str, date]:
+    """The past yearly dates of a letter, as ISO dates, and their next dates.
+
+    All of them move by the same number of years: the years the first of
+    them, usually the cancellation deadline, needs to reach today. So a
+    deadline of 30.09.2024 and the end of the period of 31.12.2024 become
+    30.09.2027 and 31.12.2027, one cycle, not 30.09.2027 and 31.12.2026.
+    """
+    past = []
     for due in extraction.due_dates:
         try:
             written = date.fromisoformat(due.date)
         except ValueError:
             continue
         if written < today and repeats_yearly(extraction.document_type, due.description):
-            deadlines.append(
-                {
-                    "deadline": _without_note(due.description),
-                    "letter_shows": written.isoformat(),
-                    "next": next_yearly_date(written, today).isoformat(),
-                }
-            )
-    return deadlines
+            past.append(written)
+    if not past:
+        return {}
+    first = min(past)
+    years = next_yearly_date(first, today).year - first.year
+    return {written.isoformat(): add_to_date(written, years, "years") for written in past}
 
 
 def yearly_deadline_dates(results: list[dict]) -> dict[str, str]:
@@ -360,11 +378,12 @@ def collect_due_dates(
             except ValueError:
                 continue
             description = due.description
-            if due_date < today and repeats_yearly(extraction.document_type, due.description):
+            moved = next_yearly_dates(extraction, today)
+            if due.date in moved:
                 # A letter may show the deadline of an earlier year; the
                 # one that matters is the next one.
                 written = due_date
-                due_date = next_yearly_date(due_date, today)
+                due_date = moved[due.date]
                 description += YEARLY_DATE_NOTE.format(written=f"{written:%d.%m.%Y}")
             items.append(
                 {

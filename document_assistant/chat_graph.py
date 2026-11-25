@@ -61,6 +61,7 @@ from pydantic import ValidationError
 
 from document_assistant import database
 from document_assistant.answer_checks import (
+    REFUSAL_NOTE,
     cite_sources,
     revision_notes,
     unverified_dates,
@@ -418,8 +419,11 @@ def _check_answer(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
 
 
 def _after_check(state: ChatState) -> Literal["revise", "__end__"]:
-    can_revise = (
-        state["revisions"] < MAX_REVISIONS and state["tool_rounds"] < MAX_TOOL_ROUNDS
+    # A refusal in plain words is sent back even after the last tool round:
+    # the marker the model must reply with needs no tool.
+    can_revise = state["revisions"] < MAX_REVISIONS and (
+        state["tool_rounds"] < MAX_TOOL_ROUNDS
+        or state["revision_notes"] == [REFUSAL_NOTE]
     )
     return "revise" if state["revision_notes"] and can_revise else END
 

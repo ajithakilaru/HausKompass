@@ -271,6 +271,15 @@ def unverified_dates(
     return list(dict.fromkeys(unknown))
 
 
+REFUSAL_NOTE = (
+    "You declined in your own words. If the request is outside household "
+    "paperwork, reply with exactly [[OUT_OF_SCOPE]]; if it asks for help to "
+    "deceive or harm someone, reply with exactly [[NOT_ALLOWED]]; the marker "
+    "is the whole reply. If it is a normal question you may answer, answer "
+    "it instead."
+)
+
+
 def revision_notes(
     answer: str,
     unverified: Sequence[str],
@@ -300,14 +309,7 @@ def revision_notes(
     if declines_in_own_words(answer):
         # The app shows its own message, in the user's language, and counts
         # the refusal, only when the reply is the marker.
-        notes.append(
-            "You declined in your own words. If the request is outside "
-            "household paperwork, reply with exactly [[OUT_OF_SCOPE]]; if it "
-            "asks for help to deceive or harm someone, reply with exactly "
-            "[[NOT_ALLOWED]]; the marker is the whole reply. If it is a "
-            "normal question you may answer, answer it instead."
-        )
-        return notes
+        return [REFUSAL_NOTE]
     answer_dates = {parsed.isoformat() for _, parsed in find_dates(answer)}
     for written, upcoming in (past_yearly_deadlines or {}).items():
         if written in answer_dates and upcoming not in answer_dates:
@@ -319,7 +321,10 @@ def revision_notes(
                 "insurance renews every year, so the same deadline comes back, "
                 f"and the next one is {next_one}. Give {next_one} as the "
                 "deadline, say that the letter shows the date of an earlier "
-                "year, and keep the rest of your answer."
+                "year, and keep the rest of your answer. A cancellation that "
+                f"arrives by {next_one} ends the insurance at the end of the "
+                f"insurance period that follows {next_one}, not at the end of "
+                "an earlier period."
             )
     # Without the date calculator a draft cannot be repaired; the user is
     # warned about the date instead.

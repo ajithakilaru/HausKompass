@@ -357,6 +357,29 @@ class ChatToolTests(unittest.TestCase):
         )
         self.assertEqual(next_yearly_deadlines(None, date(2026, 10, 29)), [])
 
+    def test_the_yearly_dates_of_a_letter_move_together_by_one_cycle(self) -> None:
+        from document_assistant.chat_tools import next_yearly_dates
+
+        letter = _current_document(
+            DueDate(date="2024-09-30", description="Cancellation must be received by this date", page=2),
+            DueDate(date="2024-12-31", description="End of the current insurance period", page=2),
+            DueDate(date="2025-01-01", description="Next renewal date", page=2),
+            DueDate(date="2024-01-01", description="Insurance coverage begins", page=1),
+        ).extraction.model_copy(update={"document_type": "insurance"})
+
+        moved = next_yearly_dates(letter, date(2026, 10, 29))
+
+        # The deadline of 2026 has passed, so the next cycle is 2027: a
+        # cancellation by 30.09.2027 ends the insurance on 31.12.2027.
+        self.assertEqual(
+            moved,
+            {
+                "2024-09-30": date(2027, 9, 30),
+                "2024-12-31": date(2027, 12, 31),
+                "2025-01-01": date(2028, 1, 1),
+            },
+        )
+
     def test_the_next_yearly_date_is_on_or_after_today(self) -> None:
         from document_assistant.chat_tools import next_yearly_date
 

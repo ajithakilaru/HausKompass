@@ -188,13 +188,14 @@ def search_again(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     excerpts = list(state["excerpts"])
     yearly_deadlines = dict(state.get("yearly_deadlines", {}))
     removed_instructions = 0
-    try:
-        query = state["search_query"]
-        retrieved = _search(lambda: context.search_again(query), query)
-    except (OpenAIError, PdfDocumentError, ValueError, database.Error) as error:
-        # The first search still stands.
-        log_error("second search", error)
-    else:
+    # One query per letter the first search missed, one per line.
+    for query in state["search_query"].splitlines():
+        try:
+            retrieved = _search(lambda query=query: context.search_again(query), query)
+        except (OpenAIError, PdfDocumentError, ValueError, database.Error) as error:
+            # What was found so far still stands.
+            log_error("second search", error)
+            continue
         yearly_deadlines |= retrieved.yearly_deadlines
         for excerpt in retrieved.excerpts:
             cleaned, removed = neutralize_injection(excerpt)
