@@ -30,7 +30,11 @@ def _account_page(directory: str, page: str) -> None:
         try:
             if not st.session_state.get("seeded"):
                 st.session_state.seeded = True
-                save_document("doc-1", "strom.pdf", "Energy", "Summary", b"%PDF-1")
+                import pymupdf
+
+                letter = pymupdf.open()
+                letter.new_page().insert_text((72, 72), "Zahlbar bis 15.11.2026")
+                save_document("doc-1", "strom.pdf", "Energy", "Summary", letter.tobytes())
                 add_calendar_events(
                     [
                         NewCalendarEvent(
@@ -61,6 +65,25 @@ def _account_page(directory: str, page: str) -> None:
                 )
             if page == "calendar":
                 render_calendar_page()
+            elif page == "answer":
+                from document_assistant.chat_message_ui import render_message
+                from document_assistant.pii_masking import PiiMasker
+
+                render_message(
+                    {
+                        "role": "assistant",
+                        "content": "Pay the bill by 15.11.2026 [strom.pdf, page 1].",
+                        "sources": [
+                            (
+                                "Document: strom.pdf (category Energy, saved 2026-11-24)\n"
+                                "[Page 1]\nZahlbar bis 15.11.2026"
+                            ),
+                            "[Page 2]\nA passage of a letter that is not saved",
+                        ],
+                    },
+                    PiiMasker(),
+                    key="answer",
+                )
             elif page == "conversations":
                 render_conversations_page()
             else:
@@ -123,14 +146,76 @@ class AccountPageTests(unittest.TestCase):
 
         text = " ".join(element.value for element in app.markdown)
         self.assertIn("Pay the electricity bill", text)
-        self.assertIn("strom.pdf", text)
         self.assertIn("reminder 3 day(s) before", text)
         self.assertEqual(
-            [button.label for button in app.button], ["◀", "▶", "Done", "Remove"]
+            [button.label for button in app.button],
+            ["◀", "▶", "Source: strom.pdf, page 1", "Done", "Remove"],
         )
         # The deadline is three days away, so its reminder is already shown.
         self.assertEqual([header.value for header in app.subheader], ["Open deadlines"])
         self.assertEqual(len(app.get("download_button")), 1)
+
+    def test_the_source_of_a_deadline_opens_the_document(self) -> None:
+        app = self._page("calendar")
+
+        app.button(key="event_source_1").click().run()
+
+        self.assertEqual(len(app.exception), 0, app.exception)
+        self.assertEqual([header.value for header in app.subheader][-1], "strom.pdf")
+        self.assertIn(
+            "The deadline “Pay the electricity bill” is on page 1.",
+            [caption.value for caption in app.caption],
+        )
+        # The one page of the letter, marked as the deadline's page.
+        (page,) = app.get("image")
+        self.assertEqual(page.captions, ["▶ page 1"])
+        self.assertIsNotNone(app.get("download_button"))
+
+    def test_a_source_of_an_answer_opens_the_document_with_the_answer_marked(self) -> None:
+        app = self._page("answer")
+
+        # The cited letter is linked right below the answer, without its
+        # passage; only the passage of a letter that is not saved is text.
+        self.assertEqual([button.key for button in app.button], ["answer_cited_0"])
+        self.assertEqual(app.button[0].label, "Source: strom.pdf, page 1")
+        self.assertEqual([expander.label for expander in app.expander], ["Sources (1)"])
+        self.assertIn("[Page 2]", [caption.value for caption in app.caption])
+        self.assertNotIn("Zahlbar bis 15.11.2026", [text.value for text in app.text])
+        app.button(key="answer_cited_0").click().run()
+
+        self.assertEqual(len(app.exception), 0, app.exception)
+        self.assertEqual([header.value for header in app.subheader][-1], "strom.pdf")
+        self.assertIn(
+            "The passage is on page 1; the lines the answer is based on are highlighted.",
+            [caption.value for caption in app.caption],
+        )
+        (page,) = app.get("image")
+        self.assertEqual(page.captions, ["▶ page 1"])
+        # The line was found on the page, so no notice that it was not.
+        self.assertEqual(len(app.info), 0)
+
+    def test_the_month_grid_shows_only_the_description(self) -> None:
+        from datetime import date
+
+        from document_assistant.calendar_store import CalendarEvent
+        from document_assistant.calendar_ui import _month_grid
+
+        event = CalendarEvent(
+            event_id=1,
+            document_id="doc-1",
+            filename="strom <2026>.pdf",
+            due_date=date(2026, 11, 15),
+            title="Pay the electricity bill",
+            page=1,
+            remind_days_before=3,
+            done=False,
+        )
+        grid = _month_grid(2026, 11, [event])
+
+        # The deadline on the 15th and its reminder on the 12th.
+        self.assertEqual(grid.count("Pay the electricity bill</div>"), 2)
+        self.assertIn(">⏰ Pay the electricity bill</div>", grid)
+        self.assertNotIn("strom", grid)
 
     def test_conversations_page_shows_a_saved_conversation_and_deletes_it(self) -> None:
         app = self._page("conversations")

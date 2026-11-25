@@ -748,5 +748,13 @@
   "Your account and all its data were deleted.": "Hesabınız ve tüm verileri silindi.",
   "Your account could not be deleted: {error}": "Hesabınız silinemedi: {error}",
   "Your account holds {documents} saved document(s), {conversations} conversation(s), {deadlines} deadline(s), {tax_items} tax item(s), and {memories} memory entry(ies).": "Hesabınızda {documents} kayıtlı belge, {conversations} sohbet, {deadlines} son tarih, {tax_items} vergi kalemi ve {memories} hatırlanan bilgi var.",
-  "Your data": "Verileriniz"
+  "Your data": "Verileriniz",
+  "Source: {document}": "Kaynak: {document}",
+  "Source document": "Kaynak belge",
+  "Open the document": "Belgeyi aç",
+  "The deadline “{deadline}” is on page {page}.": "“{deadline}” süresi {page}. sayfada.",
+  "Only the first {count} pages are shown; download the PDF for all of them.": "Yalnızca ilk {count} sayfa gösteriliyor; tümü için PDF'yi indirin.",
+  "The passage could not be highlighted on the page, for example because the letter is a scan. It is shown below the pages.": "Bölüm sayfada işaretlenemedi, örneğin mektup taranmış bir belge olduğu için. Sayfaların altında gösteriliyor.",
+  "The passage is on page {page}; the lines the answer is based on are highlighted.": "Bölüm {page}. sayfada; yanıtın dayandığı satırlar işaretlendi.",
+  "The page of this passage is not known.": "Bu bölümün sayfası bilinmiyor."
 }

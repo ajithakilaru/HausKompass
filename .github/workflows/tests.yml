@@ -16,8 +16,9 @@ jobs:
         with:
           enable-cache: true
       # Installs the Python version in .python-version and the locked
-      # dependencies, including the two local spaCy models.
-      - run: uv sync --locked
+      # dependencies, including the two local spaCy models, and DeepEval
+      # for the tests of the evaluation's cross-check.
+      - run: uv sync --locked --group evaluation
       # No API key is needed: the tests use scripted models and create their
       # own database key and temporary databases.
       - run: uv run python -m unittest discover -s tests

@@ -27,3 +27,8 @@ dependencies = [
 [tool.uv.sources]
 de-core-news-md = { url = "https://github.com/explosion/spacy-models/releases/download/de_core_news_md-3.8.0/de_core_news_md-3.8.0-py3-none-any.whl" }
 xx-ent-wiki-sm = { url = "https://github.com/explosion/spacy-models/releases/download/xx_ent_wiki_sm-3.8.0/xx_ent_wiki_sm-3.8.0-py3-none-any.whl" }
+
+[dependency-groups]
+evaluation = [
+    "deepeval>=4.3.5",
+]

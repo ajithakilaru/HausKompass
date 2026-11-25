@@ -72,7 +72,13 @@
         "analytics_ui.py": {
           "type": "file"
         },
+        "answer_checks.py": {
+          "type": "file"
+        },
         "app_log.py": {
+          "type": "file"
+        },
+        "app_settings.py": {
           "type": "file"
         },
         "calendar_store.py": {
@@ -82,6 +88,12 @@
           "type": "file"
         },
         "chat_graph.py": {
+          "type": "file"
+        },
+        "chat_message_ui.py": {
+          "type": "file"
+        },
+        "chat_prompt.py": {
           "type": "file"
         },
         "chat_retrieval.py": {
@@ -96,75 +108,6 @@
         "chat_ui.py": {
           "type": "file"
         },
-        "first_steps_ui.py": {
-          "type": "file"
-        },
-        "pdf_unlock_ui.py": {
-          "type": "file"
-        },
-        "usage_limit.py": {
-          "type": "file"
-        },
-        "token_usage.py": {
-          "type": "file"
-        },
-        "memory_store.py": {
-          "type": "file"
-        },
-        "holiday_api.py": {
-          "type": "file"
-        },
-        "plugins.py": {
-          "type": "file"
-        },
-        "tool_registry.py": {
-          "type": "file"
-        },
-        "tools_ui.py": {
-          "type": "file"
-        },
-        "app_settings.py": {
-          "type": "file"
-        },
-        "developer_access.py": {
-          "type": "file"
-        },
-        "developer_ui.py": {
-          "type": "file"
-        },
-        "scope_guard.py": {
-          "type": "file"
-        },
-        "passage_grading.py": {
-          "type": "file"
-        },
-        "observability.py": {
-          "type": "file"
-        },
-        "memory_ui.py": {
-          "type": "file"
-        },
-        "usage_ui.py": {
-          "type": "file"
-        },
-        "your_data_ui.py": {
-          "type": "file"
-        },
-        "answer_checks.py": {
-          "type": "file"
-        },
-        "chat_message_ui.py": {
-          "type": "file"
-        },
-        "chat_prompt.py": {
-          "type": "file"
-        },
-        "document_chat_ui.py": {
-          "type": "file"
-        },
-        "documents_ui.py": {
-          "type": "file"
-        },
         "conversation_store.py": {
           "type": "file"
         },
@@ -174,7 +117,19 @@
         "database.py": {
           "type": "file"
         },
+        "deepeval_check.py": {
+          "type": "file"
+        },
+        "developer_access.py": {
+          "type": "file"
+        },
+        "developer_ui.py": {
+          "type": "file"
+        },
         "document_ai.py": {
+          "type": "file"
+        },
+        "document_chat_ui.py": {
           "type": "file"
         },
         "document_chunks.py": {
@@ -195,7 +150,13 @@
         "document_store.py": {
           "type": "file"
         },
+        "documents_ui.py": {
+          "type": "file"
+        },
         "extraction_ui.py": {
+          "type": "file"
+        },
+        "first_steps_ui.py": {
           "type": "file"
         },
         "form_filling.py": {
@@ -204,7 +165,7 @@
         "form_ui.py": {
           "type": "file"
         },
-        "workflow_ui.py": {
+        "given_names.py": {
           "type": "file"
         },
         "graph_ui.py": {
@@ -213,7 +174,7 @@
         "help_ui.py": {
           "type": "file"
         },
-        "key_data_ui.py": {
+        "holiday_api.py": {
           "type": "file"
         },
         "i18n.py": {
@@ -223,6 +184,9 @@
           "type": "file"
         },
         "insurance_review.py": {
+          "type": "file"
+        },
+        "key_data_ui.py": {
           "type": "file"
         },
         "knowledge_base.py": {
@@ -237,16 +201,34 @@
         "legacy_import.py": {
           "type": "file"
         },
+        "memory_store.py": {
+          "type": "file"
+        },
+        "memory_ui.py": {
+          "type": "file"
+        },
         "model_choice.py": {
           "type": "file"
         },
         "name_recognition.py": {
           "type": "file"
         },
+        "observability.py": {
+          "type": "file"
+        },
+        "passage_grading.py": {
+          "type": "file"
+        },
         "pdf_reader.py": {
           "type": "file"
         },
+        "pdf_unlock_ui.py": {
+          "type": "file"
+        },
         "pii_masking.py": {
+          "type": "file"
+        },
+        "plugins.py": {
           "type": "file"
         },
         "prompt_injection.py": {
@@ -256,6 +238,12 @@
           "type": "file"
         },
         "rag_trace.py": {
+          "type": "file"
+        },
+        "scope_guard.py": {
+          "type": "file"
+        },
+        "source_preview.py": {
           "type": "file"
         },
         "tax_deductions.py": {
@@ -270,10 +258,16 @@
         "tax_ui.py": {
           "type": "file"
         },
+        "token_usage.py": {
+          "type": "file"
+        },
+        "tool_registry.py": {
+          "type": "file"
+        },
         "tool_visuals.py": {
           "type": "file"
         },
-        "given_names.py": {
+        "tools_ui.py": {
           "type": "file"
         },
         "translation_messages.py": {
@@ -281,12 +275,27 @@
         },
         "ui.py": {
           "type": "file"
+        },
+        "usage_limit.py": {
+          "type": "file"
+        },
+        "usage_ui.py": {
+          "type": "file"
+        },
+        "workflow_ui.py": {
+          "type": "file"
+        },
+        "your_data_ui.py": {
+          "type": "file"
         }
       }
     },
     "evaluation": {
       "type": "directory",
       "children": {
+        "deepeval_report.md": {
+          "type": "file"
+        },
         "library_details.json": {
           "type": "file"
         },
@@ -379,6 +388,9 @@
         "test_account_data.py": {
           "type": "file"
         },
+        "test_agentic_rag.py": {
+          "type": "file"
+        },
         "test_ai_errors.py": {
           "type": "file"
         },
@@ -403,6 +415,12 @@
         "test_database.py": {
           "type": "file"
         },
+        "test_deepeval_check.py": {
+          "type": "file"
+        },
+        "test_developer_settings.py": {
+          "type": "file"
+        },
         "test_document_ai.py": {
           "type": "file"
         },
@@ -418,49 +436,19 @@
         "test_form_filling.py": {
           "type": "file"
         },
-        "test_guide_helper.py": {
-          "type": "file"
-        },
-        "test_model_settings.py": {
-          "type": "file"
-        },
-        "test_token_usage.py": {
-          "type": "file"
-        },
-        "test_memory.py": {
-          "type": "file"
-        },
-        "test_holiday_api.py": {
-          "type": "file"
-        },
-        "test_plugins.py": {
-          "type": "file"
-        },
-        "test_developer_settings.py": {
-          "type": "file"
-        },
-        "test_scope_guard.py": {
-          "type": "file"
-        },
-        "test_agentic_rag.py": {
-          "type": "file"
-        },
-        "test_observability.py": {
-          "type": "file"
-        },
-        "test_real_world_limits.py": {
-          "type": "file"
-        },
-        "test_workflow.py": {
+        "test_given_names.py": {
           "type": "file"
         },
         "test_graph_ui.py": {
           "type": "file"
         },
+        "test_guide_helper.py": {
+          "type": "file"
+        },
         "test_help.py": {
           "type": "file"
         },
-        "test_key_data.py": {
+        "test_holiday_api.py": {
           "type": "file"
         },
         "test_i18n.py": {
@@ -472,19 +460,34 @@
         "test_insurance_review.py": {
           "type": "file"
         },
+        "test_key_data.py": {
+          "type": "file"
+        },
         "test_knowledge_base.py": {
           "type": "file"
         },
         "test_legacy_import.py": {
           "type": "file"
         },
+        "test_memory.py": {
+          "type": "file"
+        },
+        "test_model_settings.py": {
+          "type": "file"
+        },
         "test_name_recognition.py": {
+          "type": "file"
+        },
+        "test_observability.py": {
           "type": "file"
         },
         "test_pages.py": {
           "type": "file"
         },
         "test_pii_masking.py": {
+          "type": "file"
+        },
+        "test_plugins.py": {
           "type": "file"
         },
         "test_prompt_injection.py": {
@@ -496,13 +499,25 @@
         "test_rag_trace.py": {
           "type": "file"
         },
+        "test_real_world_limits.py": {
+          "type": "file"
+        },
+        "test_scope_guard.py": {
+          "type": "file"
+        },
+        "test_source_preview.py": {
+          "type": "file"
+        },
         "test_tax_deductions.py": {
           "type": "file"
         },
-        "test_given_names.py": {
+        "test_token_usage.py": {
           "type": "file"
         },
         "test_tool_visuals.py": {
+          "type": "file"
+        },
+        "test_workflow.py": {
           "type": "file"
         }
       }

@@ -79,5 +79,5 @@ def render_conversations_page() -> None:
     st.divider()
     # Stored messages already show the original values.
     display_masker = PiiMasker()
-    for message in conversation.messages:
-        render_message(message, display_masker)
+    for number, message in enumerate(conversation.messages):
+        render_message(message, display_masker, key=f"history_message_{number}")

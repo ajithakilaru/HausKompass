@@ -43,6 +43,15 @@ from document_assistant.memory_store import (
 from document_assistant.model_choice import model_label
 from document_assistant.pii_masking import PiiMasker
 from document_assistant.rag_trace import RetrievalTrace
+from document_assistant.source_preview import (
+    Excerpt,
+    cited_excerpts,
+    find_saved_document,
+    parse_excerpt,
+    render_answer_source,
+    source_label,
+    source_link,
+)
 from document_assistant.token_usage import markdown_cost
 from document_assistant.tool_visuals import tool_result_view
 
@@ -192,18 +201,51 @@ def _render_remembered(tool_calls: list[ToolCallRecord], pii_masker: PiiMasker) 
             st.success(t("Remembered: {memory}", memory=memory), icon="🧠")
 
 
-def _render_sources(sources: list[str], pii_masker: PiiMasker) -> None:
-    with st.expander(t("Sources ({count})", count=len(sources))):
-        for excerpt in sources:
-            lines = pii_masker.unmask(excerpt).split("\n")
-            # Excerpts start with their document and page labels.
-            header_length = 0
-            while header_length < len(lines) and lines[header_length].startswith(
-                ("Document: ", "[Page ")
-            ):
-                header_length += 1
-            st.caption(" · ".join(lines[:header_length]) or t("Excerpt"))
-            st.text("\n".join(lines[header_length:]).strip())
+def _saved_document_id(excerpt: Excerpt) -> str | None:
+    if not excerpt.document:
+        return None
+    try:
+        return find_saved_document(excerpt.document)
+    except database.Error:
+        return None
+
+
+def _source_link(excerpt: Excerpt, document_id: str, answer: str, key: str) -> None:
+    """A link that opens the document with the answer's lines highlighted."""
+    source_link(
+        source_label(excerpt.document or "", excerpt.page),
+        key,
+        lambda: render_answer_source(document_id, excerpt, answer, key),
+    )
+
+
+def _render_source_links(excerpts: list[Excerpt], answer: str, key: str) -> None:
+    """Links to the saved documents the answer cites, right below it."""
+    links = [
+        (excerpt, document_id)
+        for excerpt in cited_excerpts(excerpts, answer)
+        if (document_id := _saved_document_id(excerpt)) is not None
+    ]
+    for number, (excerpt, document_id) in enumerate(links):
+        _source_link(excerpt, document_id, answer, f"{key}_cited_{number}")
+
+
+def _render_sources(excerpts: list[Excerpt], linked: bool) -> None:
+    """The passages an answer is based on, as text.
+
+    When linked, passages from saved documents are left out: the links
+    below the answer open those documents with the passages highlighted.
+    """
+    if linked:
+        excerpts = [
+            excerpt for excerpt in excerpts if _saved_document_id(excerpt) is None
+        ]
+    if not excerpts:
+        return
+    with st.expander(t("Sources ({count})", count=len(excerpts))):
+        for excerpt in excerpts:
+            st.caption(" · ".join(excerpt.header) or t("Excerpt"))
+            st.text(excerpt.text)
 
 
 def _similarity_chart(trace: RetrievalTrace) -> alt.Chart:
@@ -370,11 +412,14 @@ def render_message(
     message: dict,
     pii_masker: PiiMasker,
     suggestions: SuggestionContext | None = None,
+    key: str | None = None,
 ) -> None:
     """Render one chat message with the details behind an answer.
 
     Suggested calendar entries get their "Add to calendar" button only when
-    suggestions is given, so the read-only history shows none.
+    suggestions is given, so the read-only history shows none. Sources from
+    saved documents link to the document when key, unique on the page, is
+    given.
     """
     with st.chat_message(message["role"]):
         if message["role"] != "assistant":
@@ -385,6 +430,13 @@ def render_message(
             st.markdown(t(message["content"]))
         else:
             st.markdown(pii_masker.unmask(message["content"]))
+        answer = pii_masker.unmask(message["content"])
+        excerpts = [
+            parse_excerpt(pii_masker.unmask(source))
+            for source in message.get("sources", [])
+        ]
+        if key is not None and excerpts:
+            _render_source_links(excerpts, answer, key)
         # Which model answered, what it used, how the answer was found,
         # and the tool calls are for developers; warnings and sources
         # are for everyone.
@@ -446,8 +498,8 @@ def render_message(
             _render_retrieval(message)
         if technical and (tool_calls := message.get("tool_calls")):
             _render_tool_calls(tool_calls, pii_masker)
-        if sources := message.get("sources"):
-            _render_sources(sources, pii_masker)
+        if excerpts:
+            _render_sources(excerpts, linked=key is not None)
 
 
 def render_export_menu(conversation: Conversation, key_prefix: str, container) -> None:

@@ -475,6 +475,7 @@ def render_chat_column(
                     current_document,
                     session.database_path,
                 ),
+                key=f"{session.conversation_key}_message_{number}",
             )
 
     if pending is not None:

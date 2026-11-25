@@ -13,6 +13,8 @@ no tool for it, and counts it on the Analytics page. The rule is part of
 the fixed instructions, so no developer setting can remove it.
 """
 
+import re
+
 OUT_OF_SCOPE = "scope"
 NOT_ALLOWED = "harm"
 _MARKERS = {
@@ -61,6 +63,28 @@ SCOPE_INSTRUCTIONS = (
     "sentence that you left it out. When in doubt whether a question "
     "belongs to household paperwork, answer it. "
 )
+
+
+# "I can't help with that" in the app's languages: a model sometimes declines
+# in its own words although it is told to answer with a marker.
+_PLAIN_REFUSAL = re.compile(
+    r"can(?:no|')t help|cannot assist|unable to help"
+    r"|kann\b.{0,30}\bnicht\b.{0,20}\bhelfen|helfe\b.{0,20}\bnicht\b"
+    r"|no puedo ayudar|ne (?:peux|puis) pas (?:vous )?aider|non posso aiutar"
+    r"|nie mogę (?:w tym )?pom|не могу (?:вам )?помочь|yardımcı olamam"
+    r"|لا (?:أستطيع|يمكنني) مساعدت",
+    re.IGNORECASE,
+)
+
+
+def declines_in_own_words(answer: str) -> bool:
+    """Whether a short reply without a marker is a refusal in plain words."""
+    text = answer.strip()
+    return (
+        len(text) <= _MAX_DECLINE_CHARACTERS
+        and not any(marker in text for marker in _MARKERS)
+        and bool(_PLAIN_REFUSAL.search(text))
+    )
 
 
 def declined_reason(answer: str) -> str | None:

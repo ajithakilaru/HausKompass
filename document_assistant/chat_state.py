@@ -6,8 +6,8 @@ are in chat_retrieval.py.
 """
 
 import operator
-from collections.abc import Callable, Sequence
-from dataclasses import dataclass
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
 from datetime import date
 from typing import Annotated, NotRequired, TypedDict
 
@@ -29,6 +29,9 @@ class Retrieved:
     # Masked excerpts for the prompt, the most relevant to the question.
     excerpts: Sequence[str]
     trace: RetrievalTrace | None = None
+    # Yearly deadlines the letters show for an earlier year, as ISO dates:
+    # the date in the letter and its next date on or after today.
+    yearly_deadlines: Mapping[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -79,6 +82,8 @@ class ChatState(TypedDict):
     canary: NotRequired[str]
     # The masked excerpts in the prompt, cleaned of instructions.
     excerpts: NotRequired[list[str]]
+    # Past yearly deadlines of the letters found, and their next dates.
+    yearly_deadlines: NotRequired[dict[str, str]]
     retrieval: NotRequired[RetrievalTrace | None]
     # What the first search found, to fall back on.
     found_excerpts: NotRequired[list[str]]

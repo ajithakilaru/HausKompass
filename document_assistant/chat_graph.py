@@ -353,6 +353,11 @@ def _check_answer(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
         *tool_evidence,
         # What the user asked to be remembered are their own words too.
         *state.get("memories", []),
+        # The next date of a yearly deadline, worked out by the app.
+        *(
+            f"{date.fromisoformat(upcoming):%d.%m.%Y}"
+            for upcoming in state.get("yearly_deadlines", {}).values()
+        ),
     ]
     unverified = unverified_dates(text, evidence, context.today)
     # A citation the model left out is added where the app can trace it.
@@ -383,6 +388,7 @@ def _check_answer(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
             excerpts,
             [chat_tool.name for chat_tool in context.tools],
             state.get("needs_deadline"),
+            state.get("yearly_deadlines", {}),
         ),
         "answer": ChatAnswer(
             text,

@@ -748,5 +748,13 @@
   "Your account and all its data were deleted.": "Tu cuenta y todos sus datos se han eliminado.",
   "Your account could not be deleted: {error}": "No se pudo eliminar tu cuenta: {error}",
   "Your account holds {documents} saved document(s), {conversations} conversation(s), {deadlines} deadline(s), {tax_items} tax item(s), and {memories} memory entry(ies).": "Tu cuenta contiene {documents} documento(s) guardado(s), {conversations} conversación(es), {deadlines} plazo(s), {tax_items} partida(s) fiscal(es) y {memories} recuerdo(s).",
-  "Your data": "Tus datos"
+  "Your data": "Tus datos",
+  "Source: {document}": "Fuente: {document}",
+  "Source document": "Documento de origen",
+  "Open the document": "Abrir el documento",
+  "The deadline “{deadline}” is on page {page}.": "El plazo «{deadline}» está en la página {page}.",
+  "Only the first {count} pages are shown; download the PDF for all of them.": "Solo se muestran las primeras {count} páginas; descargue el PDF para verlas todas.",
+  "The passage could not be highlighted on the page, for example because the letter is a scan. It is shown below the pages.": "No se pudo resaltar el pasaje en la página, por ejemplo porque la carta es un escaneo. Se muestra debajo de las páginas.",
+  "The passage is on page {page}; the lines the answer is based on are highlighted.": "El pasaje está en la página {page}; las líneas en las que se basa la respuesta están resaltadas.",
+  "The page of this passage is not known.": "No se sabe en qué página está este pasaje."
 }

@@ -24,12 +24,13 @@ VOCABULARY = ["strom", "versicherung", "steuer", "auto", "miete"]
 class RecordingEmbeddings:
     """Keyword-count embeddings that record every text they are given."""
 
-    def __init__(self) -> None:
+    def __init__(self, vocabulary: list[str] = VOCABULARY) -> None:
         self.received: list[str] = []
+        self.vocabulary = vocabulary
 
     def _vector(self, text: str) -> list[float]:
         self.received.append(text)
-        return [0.01 + text.lower().count(word) for word in VOCABULARY]
+        return [0.01 + text.lower().count(word) for word in self.vocabulary]
 
     def embed_documents(self, texts: list[str]) -> list[list[float]]:
         return [self._vector(text) for text in texts]

@@ -254,6 +254,118 @@ class ChatToolTests(unittest.TestCase):
         )
         self.assertEqual(items[1]["days_from_today"], 33)
 
+    def test_a_yearly_deadline_from_an_earlier_year_is_moved_to_the_next_one(self) -> None:
+        letter = _current_document(
+            # The letter shows the cancellation deadline of 2024.
+            DueDate(date="2024-09-30", description="Cancellation must be received by this date", page=2),
+            # A one-off date stays where it is, even when it has passed.
+            DueDate(date="2026-02-03", description="Back payment", page=1),
+        )
+        insurance = CurrentDocument(
+            letter.document_id,
+            letter.filename,
+            letter.extraction.model_copy(update={"document_type": "insurance"}),
+        )
+
+        items = json.loads(
+            self._tools(insurance)["list_due_dates"].invoke(
+                {"from_date": "2026-01-01", "to_date": "2027-12-31"}
+            )
+        )
+
+        self.assertEqual(
+            [(item["date"], item["description"]) for item in items],
+            [
+                ("2026-02-03", "Back payment"),
+                (
+                    "2027-09-30",
+                    (
+                        "Cancellation must be received by this date "
+                        "(comes back every year; the letter shows 30.09.2024)"
+                    ),
+                ),
+            ],
+        )
+
+    def test_only_an_insurance_deadline_that_renews_comes_back_every_year(self) -> None:
+        from document_assistant.chat_tools import repeats_yearly
+
+        for description in (
+            "Cancellation must be received by this date",
+            "Last day to cancel the insurance contract",
+            "End of the current insurance period",
+            "Next renewal date",
+        ):
+            with self.subTest(description):
+                self.assertTrue(repeats_yearly("insurance", description))
+                # A utility contract runs on month by month after its term.
+                self.assertFalse(repeats_yearly("utility", description))
+        for description in (
+            "Cancellation deadline due to the increase",
+            "New contribution takes effect",
+            "Insurance coverage begins",
+            "Deadline for objections to the decision",
+        ):
+            with self.subTest(description):
+                self.assertFalse(repeats_yearly("insurance", description))
+
+    def test_a_search_result_names_the_next_date_of_a_past_yearly_deadline(self) -> None:
+        from document_assistant.chat_tools import (
+            library_excerpts,
+            next_yearly_deadlines,
+            yearly_deadline_dates,
+        )
+
+        letter = _current_document(
+            DueDate(date="2024-09-30", description="Cancellation must be received by this date", page=2),
+            DueDate(date="2024-01-01", description="Insurance coverage begins", page=1),
+        ).extraction.model_dump() | {
+            "document_type": "insurance",
+            "insurance_type": "Car insurance",
+            "premium": None,
+            "coverage_amount": None,
+            "deductible": None,
+            "requested_documents": [],
+        }
+
+        deadlines = next_yearly_deadlines(json.dumps(letter), date(2026, 10, 29))
+        result = {
+            "document": "kfz.pdf",
+            "category": "Insurance",
+            "saved_on": "2026-10-29",
+            "passages": ["[Page 2]\nKündigung bis 30.09.2024"],
+            "next_yearly_deadlines": deadlines,
+        }
+
+        self.assertEqual(
+            deadlines,
+            [
+                {
+                    "deadline": "Cancellation must be received by this date",
+                    "letter_shows": "2024-09-30",
+                    "next": "2027-09-30",
+                }
+            ],
+        )
+        self.assertEqual(yearly_deadline_dates([result]), {"2024-09-30": "2027-09-30"})
+        # The passages stay as the letter has them, so the grader is not led
+        # to take an old letter for a current one.
+        [excerpt] = library_excerpts([result], PiiMasker())
+        self.assertEqual(
+            excerpt,
+            "Document: kfz.pdf (category Insurance, saved 2026-10-29)\n[Page 2]\nKündigung bis 30.09.2024",
+        )
+        self.assertEqual(next_yearly_deadlines(None, date(2026, 10, 29)), [])
+
+    def test_the_next_yearly_date_is_on_or_after_today(self) -> None:
+        from document_assistant.chat_tools import next_yearly_date
+
+        self.assertEqual(next_yearly_date(date(2021, 12, 31), date(2026, 10, 29)), date(2026, 12, 31))
+        self.assertEqual(next_yearly_date(date(2024, 9, 30), date(2026, 10, 29)), date(2027, 9, 30))
+        self.assertEqual(next_yearly_date(date(2025, 10, 29), date(2026, 10, 29)), date(2026, 10, 29))
+        # 29 February falls on 28 February in other years.
+        self.assertEqual(next_yearly_date(date(2024, 2, 29), date(2026, 1, 1)), date(2026, 2, 28))
+
     def test_due_date_results_are_masked(self) -> None:
         add_calendar_events(
             [
@@ -727,6 +839,29 @@ class RevisionTests(unittest.TestCase):
         self.assertEqual(revision_notes(answer, [], tools, excerpts, needs_deadline=False), [])
         # The grader said it does: the draft goes back.
         self.assertEqual(len(revision_notes(answer, [], tools, excerpts, needs_deadline=True)), 1)
+
+    def test_a_past_yearly_deadline_in_an_answer_is_sent_back_with_the_next_one(self) -> None:
+        yearly = {"2024-09-30": "2027-09-30"}
+
+        [note] = revision_notes(
+            "Cancel by 30.09.2024.", [], [], past_yearly_deadlines=yearly
+        )
+
+        self.assertIn("30.09.2024", note)
+        self.assertIn("next one is 30.09.2027", note)
+        # An answer that already gives the next date, or names neither, stays.
+        self.assertEqual(
+            revision_notes(
+                "The letter shows 30.09.2024; the next deadline is 30.09.2027.",
+                [],
+                [],
+                past_yearly_deadlines=yearly,
+            ),
+            [],
+        )
+        self.assertEqual(
+            revision_notes("Pay 10 EUR [Page 1].", [], [], past_yearly_deadlines=yearly), []
+        )
 
     def test_notes_name_the_tool_a_draft_skipped(self) -> None:
         self.assertEqual(revision_notes("Pay 10 EUR [Page 1].", [], []), [])

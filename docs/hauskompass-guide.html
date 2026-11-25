@@ -174,7 +174,7 @@ footer { color: var(--muted); font-size: 0.9rem; text-align: center; }
   <h1>HausKompass</h1>
   <p class="lede">Upload a German letter about insurance, electricity, internet, taxes or rent. HausKompass tells you what it says, what you have to pay, and by when, and answers your questions in your own language.</p>
   <div class="envelope" aria-label="Example letter">
-    <div class="window">Stadtwerke Beispielstadt · Jahresabrechnung Strom<br><b>Nachzahlung 184,60 EUR</b><br>fällig am <b>15.11.2026</b> <span class="cite">[Page 1]</span></div>
+    <div class="window">Wohnbau Muster-Neckar GmbH · Zahlungserinnerung<br><b>Offener Betrag 240,00 EUR</b><br>zahlen bis <b>30.11.2026</b> <span class="cite">[Page 1]</span></div>
     <div class="stamp">Frist<br>15.11.</div>
   </div>
   <ul class="chips" aria-label="What it can do">
@@ -271,9 +271,9 @@ uv run streamlit run app.py     # 4. start the app</pre>
   </div>
   <div class="chat" aria-live="polite">
     <div class="who" id="who-user">You</div>
-    <div class="bubble user" id="b-q">When must <span data-real="Laura Beispiel" data-mask="[NAME_1]">Laura Beispiel</span> pay the electricity bill?</div>
+    <div class="bubble user" id="b-q">When must <span data-real="Max Weber" data-mask="[NAME_1]">Max Weber</span> pay the payment reminder?</div>
     <div class="who">HausKompass</div>
-    <div class="bubble" id="b-a"><span data-real="Laura Beispiel" data-mask="[NAME_1]">Laura Beispiel</span> must pay 184,60 EUR by 15.11.2026 <span class="cite">[Page 1]</span>. The amount is debited from <span data-real="DE89 3704 0044 0532 0130 00" data-mask="[IBAN_1]">DE89 3704 0044 0532 0130 00</span>.</div>
+    <div class="bubble" id="b-a"><span data-real="Max Weber" data-mask="[NAME_1]">Max Weber</span> must pay 240,00 EUR by 30.11.2026 <span class="cite">[Page 1]</span>. Transfer it to the landlord&#8217;s account <span data-real="DE00 9961 0609 7796 8307 35" data-mask="[IBAN_1]">DE00 9961 0609 7796 8307 35</span> with the reference NK-20250742.</div>
   </div>
   <div class="grid">
     <div class="card"><h3>What gets hidden</h3><p>Names after a salutation or label (Frau, Herr, An:, Mieter:) or in an introduction such as “My name is”, “Me llamo” or “Меня зовут”. Addresses, postcodes with cities, emails, phone numbers, IBANs, card numbers, tax and ID numbers, dates of birth, licence plates.</p></div>
@@ -344,7 +344,7 @@ uv run streamlit run app.py     # 4. start the app</pre>
 
   <h3>Seeing why an answer is right</h3>
   <div class="grid">
-    <div class="card"><h3>Sources</h3><p>The exact passages the AI read. Shown to everyone.</p></div>
+    <div class="card"><h3>Source links</h3><p>“Source: letter, page N” under an answer opens the saved letter, with the lines the answer is based on highlighted. Shown to everyone.</p></div>
     <div class="card"><h3>How this answer was found</h3><p>The masked question, the search, a chart of how similar each passage was, and how many passages the AI kept after checking them. In developer mode.</p></div>
     <div class="card"><h3>Tool calls</h3><p>Each tool's result in a readable form (a chart, a list, the next working day, a conversion with its rate), plus the raw data. In developer mode.</p></div>
   </div>
@@ -447,7 +447,7 @@ uv run streamlit run app.py     # 4. start the app</pre>
   <p>The sidebar holds the language menu, the guide, your memory, and your saved documents (search, open, download, delete). The technical parts (Analytics, Tools, Workflow, Developer settings, the answer graph, tokens and cost) appear when a developer switches on Developer mode in the sidebar.</p></header>
   <div class="grid">
     <div class="card"><h3>Documents</h3><p>Upload a letter, see its summary and details, save it, and ask questions. Without an upload, ask about all saved letters.</p></div>
-    <div class="card"><h3>Calendar</h3><p>See deadlines in a month view, mark them done, and download them for your phone.</p></div>
+    <div class="card"><h3>Calendar</h3><p>See deadlines in a month view, mark them done, open the letter each one comes from, and download them for your phone.</p></div>
     <div class="card"><h3>Key data</h3><p>Names, addresses, ID numbers and insurance or reference numbers from all saved letters, with one table per person.</p></div>
     <div class="card"><h3>Form assistant</h3><p>Upload a form to get its fields explained and prefilled from your saved letters, with a chat about the form on the right. The AI only names the fields; the values are filled in on your computer. Check every value.</p></div>
     <div class="card"><h3>Tax deductions</h3><p>Scan your saved letters for costs you may claim on your tax return, accept or reject each one, and download the accepted ones.</p></div>
@@ -669,6 +669,7 @@ document_assistant/
 ├── conversation_store.py  Saved chats and exports
 ├── analytics*.py          Analytics dashboard
 ├── rag_evaluation.py      Quality test
+├── deepeval_check.py      Quality test cross-checked with DeepEval
 ├── knowledge_base.py      Reference notes search
 ├── help_ui.py             Help page and guide chat
 └── …                      Other pages and helpers

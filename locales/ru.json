@@ -748,5 +748,13 @@
   "Your account and all its data were deleted.": "Ваш аккаунт и все его данные удалены.",
   "Your account could not be deleted: {error}": "Не удалось удалить ваш аккаунт: {error}",
   "Your account holds {documents} saved document(s), {conversations} conversation(s), {deadlines} deadline(s), {tax_items} tax item(s), and {memories} memory entry(ies).": "В вашем аккаунте: сохранённых документов — {documents}, разговоров — {conversations}, сроков — {deadlines}, налоговых позиций — {tax_items}, воспоминаний — {memories}.",
-  "Your data": "Ваши данные"
+  "Your data": "Ваши данные",
+  "Source: {document}": "Источник: {document}",
+  "Source document": "Исходный документ",
+  "Open the document": "Открыть документ",
+  "The deadline “{deadline}” is on page {page}.": "Срок «{deadline}» указан на странице {page}.",
+  "Only the first {count} pages are shown; download the PDF for all of them.": "Показаны только первые {count} страниц; скачайте PDF, чтобы увидеть все.",
+  "The passage could not be highlighted on the page, for example because the letter is a scan. It is shown below the pages.": "Не удалось выделить фрагмент на странице, например потому что письмо отсканировано. Он показан под страницами.",
+  "The passage is on page {page}; the lines the answer is based on are highlighted.": "Фрагмент находится на странице {page}; строки, на которых основан ответ, выделены.",
+  "The page of this passage is not known.": "Страница этого фрагмента неизвестна."
 }

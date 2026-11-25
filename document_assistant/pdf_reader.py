@@ -6,6 +6,8 @@ local text recognition (OCR), so a scan is never uploaded anywhere.
 
 import hashlib
 from collections import OrderedDict
+from collections.abc import Mapping, Sequence
+from typing import NamedTuple
 
 import pymupdf
 
@@ -57,6 +59,71 @@ def _read_scanned_page(page: pymupdf.Page) -> str:
     zoom = MAX_IMAGE_DIMENSION / longest_side
     image = page.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
     return read_image_text(image.tobytes("jpeg")).strip()
+
+
+class RenderedPages(NamedTuple):
+    images: list[bytes]
+    page_count: int
+    # How many places (line parts) were highlighted.
+    marked: int
+
+
+def _covers_whole_words(area: pymupdf.Rect, words: list[pymupdf.Rect]) -> bool:
+    """Whether a found area starts and ends where words do.
+
+    So "250,00 EUR" is not found inside "1.250,00 EUR".
+    """
+    tolerance = 1.0
+    on_line = [
+        word
+        for word in words
+        if min(word.y1, area.y1) - max(word.y0, area.y0) > 0.5 * area.height
+    ]
+    return any(abs(word.x0 - area.x0) <= tolerance for word in on_line) and any(
+        abs(word.x1 - area.x1) <= tolerance for word in on_line
+    )
+
+
+def render_pdf_pages(
+    pdf_bytes: bytes,
+    max_pages: int = MAX_OCR_PAGES,
+    zoom: float = 1.5,
+    highlights: Mapping[int, Sequence[str]] | None = None,
+) -> RenderedPages:
+    """The first max_pages pages as PNG images, and the number of pages.
+
+    highlights maps a page number (from 1) to texts to highlight on that
+    page, where they are found as selectable text. Only the images are
+    marked; the PDF itself is not changed. Nothing leaves this machine.
+    """
+    marked = 0
+    try:
+        with pymupdf.open(stream=pdf_bytes, filetype="pdf") as document:
+            if document.needs_pass:
+                raise PdfPasswordError("This PDF is password-protected.")
+            for page_number, texts in (highlights or {}).items():
+                if not 1 <= page_number <= min(max_pages, document.page_count):
+                    continue
+                page = document[page_number - 1]
+                words = [pymupdf.Rect(word[:4]) for word in page.get_text("words")]
+                for text in texts:
+                    areas = [
+                        area
+                        for area in page.search_for(text)
+                        if _covers_whole_words(area, words)
+                    ]
+                    if areas:
+                        page.add_highlight_annot(areas)
+                        marked += len(areas)
+            images = [
+                document[number]
+                .get_pixmap(matrix=pymupdf.Matrix(zoom, zoom), alpha=False)
+                .tobytes("png")
+                for number in range(min(max_pages, document.page_count))
+            ]
+            return RenderedPages(images, document.page_count, marked)
+    except (pymupdf.FileDataError, RuntimeError, ValueError) as error:
+        raise PdfDocumentError(f"Could not read this PDF: {error}") from error
 
 
 def extract_pdf_text(pdf_bytes: bytes) -> str:

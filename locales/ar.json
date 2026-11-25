@@ -748,5 +748,13 @@
   "Your account and all its data were deleted.": "تم حذف حسابك وجميع بياناته.",
   "Your account could not be deleted: {error}": "تعذّر حذف حسابك: {error}",
   "Your account holds {documents} saved document(s), {conversations} conversation(s), {deadlines} deadline(s), {tax_items} tax item(s), and {memories} memory entry(ies).": "يحتوي حسابك على {documents} مستند محفوظ، و{conversations} محادثة، و{deadlines} موعد نهائي، و{tax_items} بند ضريبي، و{memories} ذكرى.",
-  "Your data": "بياناتك"
+  "Your data": "بياناتك",
+  "Source: {document}": "المصدر: {document}",
+  "Source document": "المستند المصدر",
+  "Open the document": "فتح المستند",
+  "The deadline “{deadline}” is on page {page}.": "الموعد «{deadline}» موجود في الصفحة {page}.",
+  "Only the first {count} pages are shown; download the PDF for all of them.": "تُعرض أول {count} صفحات فقط؛ نزّل ملف PDF لرؤيتها كلها.",
+  "The passage could not be highlighted on the page, for example because the letter is a scan. It is shown below the pages.": "تعذّر تمييز المقطع في الصفحة، مثلًا لأن الرسالة ممسوحة ضوئيًا. يظهر المقطع أسفل الصفحات.",
+  "The passage is on page {page}; the lines the answer is based on are highlighted.": "المقطع في الصفحة {page}؛ الأسطر التي تستند إليها الإجابة مميّزة.",
+  "The page of this passage is not known.": "صفحة هذا المقطع غير معروفة."
 }

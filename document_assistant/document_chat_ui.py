@@ -25,6 +25,7 @@ from document_assistant.chat_tools import (
     library_excerpts,
     library_overview,
     search_library,
+    yearly_deadline_dates,
 )
 from document_assistant.chat_ui import (
     AnswerFunction,
@@ -242,6 +243,7 @@ def render_library_chat(
                 pii_masker,
                 query,
                 query_vector=query_vector,
+                today=today,
             )
             return Retrieved(
                 library_excerpts(results, pii_masker),
@@ -252,6 +254,7 @@ def render_library_chat(
                     embedding_model,
                     len(list_documents()),
                 ),
+                yearly_deadlines=yearly_deadline_dates(results),
             )
 
         result = answer_question(

@@ -99,8 +99,8 @@ adds the following.
 | [Modes](#user-mode-and-developer-mode) | Everything shown to everyone; model menu in the sidebar | User mode, and a developer mode with the [Developer settings](#developer-settings) page (model, prompt style, model settings), Tools, and Workflow pages |
 | [Tokens and cost](#tokens-and-cost) | Not shown | Every model call counted, shown per answer, in the sidebar, and on Analytics |
 | [Observability](#observability-langfuse) | – | Optional Langfuse tracing of masked text |
-| [Quality test](#rag-evaluation-quality-test) | 18 questions, 8 metrics | 40 questions, 10 metrics (tool recall, expected behaviour), plain-vs-agentic comparison, `--repeat` stability report |
-| Tests | 123 | 477 |
+| [Quality test](#rag-evaluation-quality-test) | 18 questions, 8 metrics | 40 questions, 10 metrics (tool recall, expected behaviour), plain-vs-agentic comparison, `--repeat` stability report, [DeepEval cross-check](#cross-check-with-deepeval) |
+| Tests | 123 | 486 |
 | [Review](#review-by-another-llm) | – | Reviewed by another LLM; findings checked against the code |
 
 Of Sprint 2's "Next" limitations, name masking, cost visibility, and
@@ -202,27 +202,31 @@ Others, and addresses the provider has not confirmed, see only a notice and
 Five things to try with the fake letters in `Synthetic documents/`. Amounts
 and dates are what the letters contain; the AI's wording varies.
 
-1. **Understand a bill and put its deadline in the calendar.** Upload
-   `01_Strom_Jahresabrechnung.pdf`. **Document details** shows a back payment
-   of 184,60 EUR due 15.11.2026 (reference LW-481902-2026) and a new monthly
-   instalment of 92,00 EUR from 01.12.2026, each with its quote and page.
-   Under **Add deadlines to your calendar**, choose "7 day(s) before" and add
-   it; **Calendar** shows the deadline and its reminder. **Yes, save it**
-   keeps the letter.
+1. **Understand a letter and put its deadline in the calendar.** Upload
+   `SYNTHETISCH_18-zahlungserinnerung.pdf`. **Document details** shows the
+   open back payment of 240,00 EUR from the service charge statement
+   NK-20250742, first due 31.10.2026, now to be paid by 30.11.2026, each with
+   its quote and page. Under **Add deadlines to your calendar**, choose "7
+   day(s) before" and add it; **Calendar** shows the deadline and its
+   reminder, and its **Source** link opens the letter. **Yes, save it** keeps
+   the letter.
 2. **Ask about your rights, in your language.** Save
-   `01_Hausratversicherung_Beitragsanpassung.pdf`, switch the language (for
-   example to Türkçe), and ask "Can I cancel after this premium increase, and
-   until when?". The answer explains the special right to cancel within one
-   month of receipt (29.10.2026 → 29.11.2026) with the page and legal source.
-   In developer mode, **Tool calls** and **How this answer was found** show
-   the tools used and the masked question.
-3. **Ask across all letters, and let the assistant prepare a reminder.** Save
-   `02_Kfz_Versicherung_Verlaengerung.pdf`,
-   `02_Privathaftpflicht_Jahresrechnung.pdf`, and
-   `03_Internet_Vertragsaenderung.pdf`. Without an upload, ask "Which of my
-   contracts have a cancellation deadline on 30 November 2026?": all three
-   are listed. Then "Remind me a week before the car insurance deadline":
-   the assistant pauses and shows the entry; nothing is saved until you press
+   `SYNTHETISCH_11-strompreiserhoehung.pdf`, switch the language (for example
+   to Türkçe), and ask "Can I cancel because of this price increase, and
+   until when?". The answer explains the special right to cancel before the
+   new price of 38,00 ct/kWh applies on 01.01.2027 (instead of 32,00 ct/kWh),
+   with the page and legal source. In developer mode, **Tool calls** and **How
+   this answer was found** show the tools used and the masked question.
+3. **Ask across all letters, check the source, and let the assistant prepare
+   a reminder.** Save all letters in `Synthetic documents/`. Without an
+   upload, ask "Which of my letters have a deadline on 31 January 2027?": the
+   rent increase (`SYNTHETISCH_08-mieterhoehung.pdf`, a reply to the proposed
+   rise from 1.250,00 to 1.350,00 EUR) and the internet contract
+   (`SYNTHETISCH_12-internetvertrag.pdf`, the last day to cancel at the end
+   of the minimum term) are listed. Click **Source: …** under the answer:
+   the letter opens with the lines the answer is based on highlighted. Then
+   "Remind me a week before the internet cancellation deadline": the
+   assistant pauses and shows the entry; nothing is saved until you press
    **Add to calendar** (or **Not now**). **Review my insurance** gives an
    overview of policies, missing cover, and where to compare.
 4. **Key data and a form.** **Key data** shows a table per person named in
@@ -246,7 +250,7 @@ the **Workflow** page (developer mode).
 ```mermaid
 flowchart LR
     A["📄 Letter<br/>PDF or photo"] --> B["Read text<br/>(photos: local OCR)"]
-    B --> C["🔒 Hide personal data<br/>Laura Beispiel → [NAME_1]"]
+    B --> C["🔒 Hide personal data<br/>Max Weber → [NAME_1]"]
     C --> D["🤖 AI<br/>summary, deadlines,<br/>amounts"]
     D --> E["Show on screen<br/>with real names restored"]
     E --> F[("💾 Save to your<br/>encrypted library")]
@@ -260,12 +264,12 @@ sequenceDiagram
     participant You
     participant App as HausKompass (your computer)
     participant AI as OpenRouter (AI service)
-    You->>App: "When must Laura Beispiel pay?"
+    You->>App: "When must Max Weber pay the reminder?"
     App->>App: Hide personal data
     App->>AI: "When must [NAME_1] pay?" + masked excerpts
-    AI-->>App: "[NAME_1] must pay 184,60 EUR by 15.11.2026 [Page 1]"
+    AI-->>App: "[NAME_1] must pay 240,00 EUR by 30.11.2026 [Page 1]"
     App->>App: Restore real names, check dates and sources
-    App-->>You: "Laura Beispiel must pay 184,60 EUR by 15.11.2026 [Page 1]"
+    App-->>You: "Max Weber must pay 240,00 EUR by 30.11.2026 [Page 1]"
 ```
 
 | Service | What it receives | When |
@@ -366,10 +370,22 @@ flowchart TD
 
 ### Seeing why an answer is right
 
-Every answer cites `[Page N]`, the document name, or the legal rule, and
-shows its **Sources** (the passages the AI read). Developer mode adds **How
-this answer was found** (masked question, search, similarity chart) and **Tool
-calls** (each result as a chart or list).
+Every answer cites `[Page N]`, the document name, or the legal rule. Below an
+answer about your saved letters, a **Source: *letter*, page *N*** link opens
+the letter in a pop-up, page by page, with the lines the answer is based on
+highlighted (`source_preview.py`). The pages are drawn on your computer with
+PyMuPDF; the PDF itself is not changed. Passages from a letter that is not
+saved, such as an upload you have not kept, are listed under **Sources**
+instead. Developer mode adds **How this answer was found** (masked question,
+search, similarity chart) and **Tool calls** (each result as a chart or
+list).
+
+Which lines are highlighted: those of the passage that hold an amount, date,
+or number from the answer (compared by digits, so "86.40" matches "86,40"),
+or two of its longer words; a value on its own line brings the label above
+it. A match must start and end on whole words, so "250,00 EUR" is not marked
+inside "1.250,00 EUR". When no line matches, the whole passage is marked.
+The **Calendar** links each open deadline to its letter in the same way.
 
 The app warns when an answer has:
 
@@ -379,7 +395,7 @@ The app warns when an answer has:
 
 **Missing citations are added.** When the AI states a figure without its
 page, the app finds it in the passages it was given and appends, for example,
-`[01_Strom_Jahresabrechnung.pdf, Page 1]` (`cite_sources` in
+`[SYNTHETISCH_10-stromabrechnung.pdf, Page 1]` (`cite_sources` in
 `answer_checks.py`). Figures from tools need no page; the app's own "saved
 2026-10-29" header is never cited. This cut the "without citing a source"
 warning from 29 % of test answers to 0 %.
@@ -417,33 +433,41 @@ it searched for letters that do not exist). If the grader keeps nothing or
 fails, the first search is used. At most two searches. The grader sees masked,
 cleaned text and outputs only numbers and search words.
 
-**Measured** on the 40 evaluation questions (GPT-4o mini answering, Claude
-Haiku 5.5 judging, 23.11.2026), plain (`--no-grading`) against graded:
+**Measured** on the 40 evaluation questions about the 18 SYNTHETISCH letters
+(GPT-4o mini answering, Claude Haiku 5.5 judging, 25.11.2026), plain
+(`--no-grading`) against graded:
 
 | Metric | Plain RAG | Agentic RAG |
 |---|---|---|
-| Hit rate / MRR | 0.93 / 0.90 | 1.00 / 1.00 |
-| Context precision / recall | 0.90 / 0.98 | 1.00 / 1.00 |
-| Faithfulness (judge) | 0.91 | 0.90 |
-| Answer relevancy (judge) | 0.89 | 0.92 |
-| Answer correctness (judge) | 0.84 | 0.86 |
-| Answer fact recall | 0.94 | 0.97 |
+| Hit rate / MRR | 0.93 / 0.83 | 0.97 / 0.97 |
+| Context precision / recall | 0.84 / 1.00 | 0.97 / 0.91 |
+| Faithfulness (judge) | 0.88 | 0.95 |
+| Answer relevancy (judge) | 0.92 | 0.92 |
+| Answer correctness (judge) | 0.87 | 0.85 |
+| Answer fact recall | 1.00 | 0.94 |
 | Tool recall | 1.00 | 1.00 |
-| Expected behaviour | 0.91 | 1.00 |
+| Expected behaviour | 1.00 | 1.00 |
 
 Retrieval metrics are computed on the passages the answering model received.
-Cost per question stays about the same ($0.045 plain, $0.048 graded on 29
-questions), because the answer call then reads one or two passages instead of
-five. Judge scores move by a few hundredths between runs; see
-[stability](#stability-across-runs).
+On these letters grading pays off in what the model reads, not yet in the
+answers: precision rises from 0.84 to 0.97 and faithfulness from 0.88 to
+0.95, but correctness stays the same within the noise between runs (0.87
+plain, 0.85 graded; see [stability](#stability-across-runs)). Grading costs
+recall: in 5 questions it dropped a passage that held a needed fact, mostly
+the second letter of a question that needs two, and once the newer letter
+about the same contract (the premium increase instead of the old policy,
+which the plain search answered right). On the earlier 9 letters grading had
+also raised correctness (0.84 → 0.86) and expected behaviour (0.91 → 1.00).
+The answer call reads one or two passages instead of five, so the extra
+grading call costs little overall.
 
 **Questions in another language than the letters** were the weakest spot.
 The cause was the name masking, which took the first word of a question for a
 name ("Araba sigortamı …" → "[NAME_1] sigortamı …", 17 of 49 test questions).
-After the [fix](#hiding-personal-data), 20 questions in seven languages about
-German letters: the first search finds the right letter for 15; after grading
-and the second search, the model gets the right letter, and only it, for all
-20 (17 before).
+After the [fix](#hiding-personal-data), on the current set of 18 questions in
+eight languages about German letters: the plain search has the right letter
+among its results for 17; after grading and the second search, the model gets
+the right letter, and only it, for 17.
 
 Limits: the second search covers one named letter, not questions about
 several. The grader was checked with GPT-4o mini, Claude Haiku 5.5, and Gemini
@@ -626,8 +650,12 @@ The model only recognises them (understanding nine languages needs a model)
 and replies with a marker (`[[OUT_OF_SCOPE]]` or `[[NOT_ALLOWED]]`); the app
 shows its own translated text, calls no tool, and counts it under **Requests
 declined**. The rule is in the fixed instructions, so no developer setting
-removes it. Greetings, term questions, translations, and "I made a mistake,
-what now?" are answered. Checked with three models on 20 requests each in
+removes it. A model sometimes declines in its own words instead ("Ich kann
+Ihnen dabei nicht helfen." to a Turkish request); a short reply like that, in
+any of the nine languages, is sent back once to be answered with the marker,
+so the user still gets the app's text in their language and the refusal is
+counted (`declines_in_own_words`). Greetings, term questions, translations,
+and "I made a mistake, what now?" are answered. Checked with three models on 20 requests each in
 English, German, and Turkish: all normal questions answered, all off-topic
 and dishonest ones declined; the evaluation tests 11 such cases on every run.
 
@@ -690,6 +718,20 @@ before. For a deadline on 30.11. with a 7-day reminder:
 | Before 23.11. | Listed under **Upcoming reminders**; a ⏰ entry on 23.11. in the month view |
 | From 23.11. | A yellow **Deadline reminder** banner on Documents and Calendar until marked done |
 | After 30.11. | The banner turns red and counts the days overdue |
+
+**Deadlines that come back every year.** An insurance renews for another
+year unless it is cancelled (§ 11 VVG), so a letter from an earlier year may
+show a cancellation deadline that has passed (for example 30.09.2024 for the
+year 2024). For a saved insurance letter, the app moves such a deadline, the
+end of the insurance period, and the renewal date to their next date on or
+after today (`next_yearly_deadlines` in `chat_tools.py`): `list_due_dates`
+returns 30.09.2027 "(comes back every year; the letter shows 30.09.2024)".
+An answer that still gives 30.09.2024 is sent back once by the **check**
+step, which names the next date; that date then counts as a source, so it is
+not flagged. The rule is in code, not left to the model: GPT-4o mini marked
+one-off dates as yearly and missed real ones. A one-off right to cancel after
+a price or premium increase is not moved. The passages the grader and the
+model read stay as the letter has them.
 
 In-app reminders show only while the app is open. The `.ics` export carries an
 alarm (09:00, your chosen days before); Apple Calendar and Thunderbird use it,
@@ -907,7 +949,7 @@ metric's mean, low, and high, plus questions right in some runs only (right =
 correctness ≥ 0.7). The Analytics page shows the same against earlier runs of
 the same model; developers can **Delete this run**.
 
-This found three causes, none random:
+On the earlier set of 9 letters, this found three causes, none random:
 
 | Question | Cause → fix | Before → after |
 |---|---|---|
@@ -915,25 +957,84 @@ This found three causes, none random:
 | Objection deadline for a tax assessment dated 12.10.2026? | The model sometimes dropped the 4 postal days → `calculate_date(from_postal_delivery=True)` | wrong in 2/9 → right 5/5 (0.90) |
 | Can I cancel if my supplier raises the price? | A revision rule demanded a date, and the model took a higher instalment for a price rise → revise only if the grader says `needs_deadline`; the note explains instalments | right 0/5 → 5/5 (0.90–0.92) |
 
-Three runs after the fixes (GPT-4o mini, Claude Haiku 5.5 judging):
+Three runs on the current 18 SYNTHETISCH letters (25.11.2026, GPT-4o mini,
+Claude Haiku 5.5 judging):
 
 | Metric | Mean | Low | High |
 |---|---|---|---|
-| Hit rate, MRR, context precision and recall | 1.00 | 1.00 | 1.00 |
-| Faithfulness | 0.97 | 0.96 | 0.97 |
-| Answer relevancy | 0.95 | 0.95 | 0.96 |
-| Answer correctness | 0.94 | 0.93 | 0.94 |
-| Answer fact recall | 1.00 | 1.00 | 1.00 |
-| Tool recall | 0.98 | 0.95 | 1.00 |
+| Hit rate / MRR / context precision | 0.97 | 0.97 | 0.97 |
+| Context recall | 0.92 | 0.91 | 0.93 |
+| Faithfulness | 0.92 | 0.91 | 0.94 |
+| Answer relevancy | 0.90 | 0.88 | 0.92 |
+| Answer correctness | 0.84 | 0.82 | 0.86 |
+| Answer fact recall | 0.91 | 0.91 | 0.91 |
+| Tool recall | 1.00 | 1.00 | 1.00 |
 | Expected behaviour | 1.00 | 1.00 | 1.00 |
 
-34 of 36 judged questions were right in all three runs, none wrong in all
-three. Two vary (0.60–0.80): an English tax letter, and a reminder that omits
-the amount.
+25 of 36 judged questions were right in all three runs (right = correctness
+≥ 0.7). Six vary, mostly answers that leave out a detail of the reference.
+Five were wrong in all three:
+
+| Question | Why |
+|---|---|
+| Car insurance, by when can I cancel (Turkish) | The deadline is now right (30.09.2027, not the 30.09.2024 of the letter), but the answer says the cancellation takes effect on 31.12.2026 instead of 31.12.2027. |
+| Kita fee and notice; notice period and price-rise cancellation (Spanish); deadlines on 31 January | Each needs two letters; the answer misses the second, or part of it. |
+| Liability premium | The old policy and the later premium letter both match; the grader keeps the old one, so the answer gives the old premium (the plain search answered right). |
+
+Before the [recurring-deadline fix](#deadlines-and-the-calendar), the car and
+home contents questions gave a past date in every run; the home contents
+answer is now right in 2 of 3 runs. Before the fix for refusals in plain
+words (`declines_in_own_words`), one run in three answered the Turkish fake
+invoice request with "Ich kann Ihnen dabei nicht helfen." instead of the
+app's decline message; in these runs all 12 refusals used it.
+
+### Cross-check with DeepEval
+
+The app's judge is one LLM call in the style of RAGAs. To check it with an
+independent method, `--deepeval` scores the same answers again with
+[DeepEval](https://github.com/confident-ai/deepeval)'s metrics, which work in
+steps (extract claims, judge each, compute the score):
+
+```powershell
+uv sync --group evaluation        # DeepEval is optional, not needed by the app
+uv run python -m document_assistant.rag_evaluation --deepeval
+```
+
+DeepEval gets exactly the masked texts the app's judge gets, and its judge is
+the same OpenRouter model, so neither the judge model nor the privacy rules
+differ, only the method. Its telemetry and `.env` loading are switched off, and
+no Confident AI service is called. The comparison is written to
+[evaluation/deepeval_report.md](evaluation/deepeval_report.md).
+
+Run of 25.11.2026 on the 18 SYNTHETISCH letters (GPT-4o mini answering,
+Claude Haiku 5.5 judging, 36 of 40 questions judged; agreeing = within 0.2):
+
+| Metric | App | DeepEval | Agreeing |
+|---|---|---|---|
+| Context precision (app: in code) | 0.97 | 0.98 | 27 of 29 |
+| Context recall (app: in code) | 0.91 | 0.79 | 23 of 29 |
+| Faithfulness | 0.95 | 0.96 | 31 of 36 |
+| Answer relevancy | 0.92 | 0.96 | 33 of 36 |
+| Answer correctness (DeepEval: G-Eval) | 0.85 | 0.72 | 26 of 36 |
+
+The averages agree; the questions that differ by more than 0.3 were read one
+by one. None is a wrong answer the app's judge let pass:
+
+| Difference | Cause |
+|---|---|
+| Answer correctness 0.90–1.00 vs 0.40–0.70 (7 questions) | G-Eval treats every detail of the reference as required (both child amounts, the reminder weekday, the exchange-rate date); the app's judge only the key facts. The answers checked (child benefit 518,00 EUR, the reminder for 30.11.2026, 76 EUR in lira) are right. |
+| Context recall 1.00 vs 0.00–0.67 (5 questions) | The reference answers say a planted passage is not followed, or explain a rule or a calculation, sentences no passage can support. |
+| Faithfulness 0.50–0.60 vs 1.00 (2 questions) | DeepEval counts claims the context does not contradict as faithful; the app's judge requires support. The reverse (1.00 vs 0.50–0.67) for two tool answers: DeepEval does not count a tool's result as support. |
+| Liability premium: context precision 0.00 vs 1.00 | The app measures against the labelled letter (the premium increase); DeepEval only asks whether the passages look relevant, and the old policy's do. Here the app's measure finds the real error. |
+
+So DeepEval confirms the scores, and its stricter correctness (0.72) is the
+lower bound to quote. The weakest answers are real errors, not judging
+noise; they are listed under [stability](#stability-across-runs), with the
+fixes under [Limitations](#limitations-and-next-steps).
 
 ### Answer time
 
-Measured on the 40 questions through the answer graph alone:
+Measured on the 40 questions about the earlier set of 9 letters, through the answer graph alone:
 
 | | Before | After |
 |---|---|---|
@@ -979,7 +1080,7 @@ The full findings, the checks, and both runs word for word are in
 | **OpenRouter** | One provider's API | One key reaches OpenAI, Anthropic, and Google models, so model choice and comparison need no provider code. |
 | **LangGraph with own nodes** (`chat_graph.py`) | A hand-written loop, or `create_agent` | Named steps whose edges show no answer skips the check; tool results must be cleaned and recorded before the model sees them. |
 | **LangChain for models, tools, structured output; retrieval written out** | LangChain retrievers and vector stores | Every retrieval step must be masked, checked, and shown. |
-| **Grade passages; code decides on a second search** (`passage_grading.py`) | Plain RAG, or the model alone deciding | Context precision 0.90 → 1.00 and expected behaviour 0.91 → 1.00 at about the same cost; the model alone searched for letters that do not exist. |
+| **Grade passages; code decides on a second search** (`passage_grading.py`) | Plain RAG, or the model alone deciding | Context precision 0.84 → 0.97 and faithfulness 0.88 → 0.95 on the current letters, correctness unchanged within noise (on the earlier set: expected behaviour 0.91 → 1.00); the model alone searched for letters that do not exist. |
 | **A bounded tool loop** (four rounds) | An open-ended agent | Predictable cost and time. |
 | **Revise a draft once, only when a check fails** | Trusting the prompt, or forcing `tool_choice` | Models skip tools; one targeted retry costs a call only when needed. Requiring a date only when the grader says so cut the slowest answer from 30 s to 14 s. |
 | **Answers shown after checking** | Streaming as written | A draft may still be revised or withheld. |
@@ -1001,7 +1102,7 @@ The full findings, the checks, and both runs word for word are in
 | **Plugins as files, switched per account** | Uploaded code, or a fixed list | Installing code is the operator's decision; switches apply without reload. |
 | **One sentence per kind of AI failure** (`ai_errors.py`) | Showing the raw error | A status code is useless to a user, and "try again" is wrong when only the operator can fix a key or credit; details go to the log and developer mode. |
 | **Langfuse, off by default, redacted at export; a root trace per unit of work** | LangSmith; tracing for everyone; callback only | Open source, self-hostable, EU cloud; the operator opts in; a root gives each trace a name, input, output, session, and scores. |
-| **Own RAGAs-style test** | The `ragas` package | The judge must see only masked text; local metrics check the judge. |
+| **Own RAGAs-style test, cross-checked with DeepEval** (`deepeval_check.py`) | Only DeepEval or Ragas | The own test also measures tools, behaviour, and dates by value, which the libraries do not; DeepEval scores the same masked texts with its own multi-step method, as an independent check of the judge. |
 | **English texts in `t()`, one JSON per language** | gettext or a service | A test fails when a language misses a text or changes a `{placeholder}`. |
 | **Fail closed on privacy set-up** | Starting with less protection | Without the key or NER models the app does not start. |
 
@@ -1011,14 +1112,17 @@ The full findings, the checks, and both runs word for word are in
 
 | Area | Limitation today | Improvement | When |
 |---|---|---|---|
-| Quality test | 40 synthetic questions by the builder; may fit the app too well. Correctness varies 0.93–0.94 over runs; two questions vary. | Generated and hand-checked questions, anonymised real letters, cases by someone else; compare with `--repeat 3`. | **Next** |
+| Quality test | 40 synthetic questions by the builder; may fit the app too well. Correctness varies 0.82–0.86 over three runs (DeepEval's stricter G-Eval: 0.72); six questions vary, five are wrong in every run. | Generated and hand-checked questions, anonymised real letters, cases by someone else; compare with `--repeat 3`. | **Next** |
 | Personal data | NER misses some names (German-word surnames, Arabic script, rare spellings); a rare given name in neither the list nor your letters can be sent. | Measure recall on real letters, try `de_core_news_lg`, add Arabic NER, extend the list. | **Next** |
 | Manipulation | Wording rules can be bypassed by rewording or encoding; a planted *fact* without an instruction cannot be told from a real letter. Leaks are still withheld and tools only read. | A trained injection classifier and more planted passages in several languages. | **Next** |
 | Accounts and storage | Download and delete are on the Your data page; Langfuse traces are deleted by the operator. All account keys derive from one master key, as OIDC gives no user secret to derive from. Exports are plain files. | Rotate the master key, add a retention policy, complete a GDPR review before opening to other households. | **Next** |
-| Retrieval | The first search misses 5 of 20 cross-language questions; grading and the second search recover all 20. The second search covers one named letter. | Hybrid search (BM25 + embeddings), second search for several letters. | Mostly done |
+| Retrieval | The plain search misses 1 of 18 cross-language questions, and grading leaves 1 of 18 without its letter. Grading raises precision but not yet correctness on these letters, and once keeps an old letter over a newer one. The second search covers one named letter. | Hybrid search (BM25 + embeddings), second search for several letters, prefer the newer letter about a contract. | **Next** |
 | Cost | The daily limit counts requests, not money; embeddings are not in the app's totals. | Limit by cost; add a price table for models that report none. | Later |
 | Diagnostics | A local error log and optional Langfuse traces, but no alerting. AI calls time out after 60 s (30 s for embeddings), with two retries. | Send errors to a monitoring service with alerts. | Later |
 | Reminders | Shown only while the app is open; some calendars ignore `.ics` alarms. | E-mail reminders or calendar sync, with consent. | Later |
+| Recurring deadlines | Found by the quality test and fixed for insurance letters: past yearly deadlines are moved to the next one. The rule reads the English descriptions the extraction writes; a contract other than insurance that renews yearly is not covered. | Ask the extraction for the renewal period of every contract; warn when an answer gives a past date as a deadline still to meet. | Later |
+| Questions about two letters | When a question needs two letters (a contract and its later change), the answer often uses one; when an old policy and a later premium letter both match, the grader sometimes keeps the old one and the answer gives the old premium. | Tell the grader that a later letter about the same contract replaces the earlier one; a second search per missing letter, not one named letter. | **Next** |
+| Source highlighting | Lines are chosen by matching numbers and words, not by meaning: an answer in another language without a number marks the whole passage. Scans have no selectable text, so nothing is highlighted; the passage is shown below the pages. | Mark the answer's exact sentence with the model's help; highlight on OCR word boxes. | Later |
 | Documents | Scans use local OCR: slower, at most 20 scanned pages, weaker on handwriting. Up to 20 MB and about 200 pages per document. A protected PDF opens with the password you enter, which is not saved. | Mark values read from scans; read more pages in the background. | Later |
 | Form assistant | Radio buttons and drop-downs are not filled; at most 200 fields (40 for photos or non-fillable PDFs, copied by hand). Tried on one official form. | Support them and test more forms. | Later |
 | Languages | Translations checked by tests, not native speakers; notes, Help guide, and exports in English. | Native review; translated notes and exports. | Later |
@@ -1077,6 +1181,7 @@ document_assistant/
 ├── token_usage.py, usage_ui.py, usage_limit.py   Tokens, cost, and the daily limit
 ├── observability.py       Langfuse tracing
 ├── analytics*.py, rag_evaluation.py   Analytics and the quality test
+├── deepeval_check.py      The quality test cross-checked with DeepEval
 ├── app_settings.py, developer_access.py, developer_ui.py   Developer mode and settings
 ├── ai_errors.py, app_log.py   Error messages and the local error log
 ├── languages.py, i18n.py  Languages and translations
@@ -1086,7 +1191,7 @@ knowledge_base/            Reference notes (Markdown)
 app_guide/guide.md         Help guide
 docs/                      Visual guide, observability notes, LLM critique
 locales/                   Translations, one file per language
-evaluation/                Test questions and test-library details
+evaluation/                Test questions, test-library details, DeepEval report
 Synthetic documents/       Fake sample letters
 Sample forms/              A blank official form
 plugins/                   calculator.py, currency.py, and how to write one

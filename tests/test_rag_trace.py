@@ -76,7 +76,7 @@ class CitationCheckTests(unittest.TestCase):
 class CiteSourcesTests(unittest.TestCase):
     LIBRARY = (
         (
-            "Document: 01_Strom_Jahresabrechnung.pdf (category Strom, saved 2026-10-29)\n"
+            "Document: SYNTHETISCH_10-stromabrechnung.pdf (category Stromabrechnung, saved 2026-10-29)\n"
             "[Page 1]\nNachzahlung 184,60 EUR. Bitte überweisen Sie bis zum 15.11.2026."
         ),
     )
@@ -88,7 +88,7 @@ class CiteSourcesTests(unittest.TestCase):
         text, missing = cite_sources("You have to pay 184.60 EUR by 15.11.2026.", self.LIBRARY, [])
 
         self.assertEqual(
-            text, "You have to pay 184.60 EUR by 15.11.2026.\n\n[01_Strom_Jahresabrechnung.pdf, Page 1]"
+            text, "You have to pay 184.60 EUR by 15.11.2026.\n\n[SYNTHETISCH_10-stromabrechnung.pdf, Page 1]"
         )
         self.assertFalse(missing)
 
@@ -125,7 +125,7 @@ class CiteSourcesTests(unittest.TestCase):
         # 29.10.2026 is only in the header the app writes, not in the letter.
         text, _ = cite_sources("If it arrived on 29.10.2026, cancel by 29.11.2026.", self.LIBRARY, [])
 
-        self.assertNotIn("01_Strom_Jahresabrechnung.pdf", text)
+        self.assertNotIn("SYNTHETISCH_10-stromabrechnung.pdf", text)
 
     def test_an_answer_that_cites_is_left_as_it_is(self) -> None:
         from document_assistant.answer_checks import cite_sources

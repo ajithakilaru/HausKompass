@@ -39,6 +39,7 @@ from document_assistant.chat_tools import (
     library_excerpts,
     library_overview,
     search_library,
+    yearly_deadline_dates,
 )
 from document_assistant.document_ai import MASKED_PII_INSTRUCTION, named
 from document_assistant.document_extraction import (
@@ -52,7 +53,9 @@ from document_assistant.document_store import (
     DEMO_USER_ID,
     USERS_DIRECTORY,
     _connect,
+    delete_document,
     initialize_database,
+    list_documents,
     save_document,
     update_document_extraction,
     user_database_path,
@@ -80,6 +83,8 @@ QUESTIONS_PATH = PROJECT_DIRECTORY / "evaluation" / "rag_questions.json"
 # Made with `--extract-library`.
 LIBRARY_DETAILS_PATH = PROJECT_DIRECTORY / "evaluation" / "library_details.json"
 DOCUMENTS_DIRECTORY = PROJECT_DIRECTORY / "Synthetic documents"
+# The comparison of the app's judge with DeepEval (--deepeval).
+DEEPEVAL_REPORT_PATH = PROJECT_DIRECTORY / "evaluation" / "deepeval_report.md"
 # The test library is kept apart from the user's saved documents. Its
 # embeddings stay cached between runs.
 LIBRARY_PATH = DATABASE_PATH.parent / "evaluation_library.db"
@@ -215,6 +220,9 @@ class CaseResult:
     # Agentic RAG: passages found and kept per grading, and the query
     # of a second search. Empty in runs without grading.
     grading: list[dict] = field(default_factory=list)
+    # The same answer scored by DeepEval, by metric key (see
+    # deepeval_check.py). Empty in runs without the cross-check.
+    deepeval: dict[str, float | None] = field(default_factory=dict)
     seconds: float = 0.0
     error: str = ""
 
@@ -350,6 +358,26 @@ def behaviour_score(case: EvaluationCase, declined: str, answer: str) -> float |
     return float(all(checks)) if checks else None
 
 
+@dataclass(frozen=True)
+class JudgeInput:
+    """What a judge scores for one case. Every text is masked."""
+
+    question: str
+    # The retrieved passages the model was given, in their order.
+    passages: list[str]
+    # The passages and the tool results: everything the answer may rest on.
+    context: list[str]
+    answer: str
+    reference_answer: str
+    # The case names the documents that answer it, so retrieval is scored.
+    retrieval_scored: bool
+
+
+# A second judge, such as DeepEval: scores by metric key, None where it
+# does not score a metric.
+CrossJudge = Callable[[JudgeInput], dict[str, float | None]]
+
+
 class JudgeScores(BaseModel):
     faithfulness: float = Field(
         description="0 to 1: share of the answer's factual claims that the context supports."
@@ -436,7 +464,12 @@ def build_evaluation_library(
     for pdf_path in sorted(documents_directory.glob("*.pdf")):
         pdf_bytes = pdf_path.read_bytes()
         document_id = hashlib.sha256(pdf_bytes).hexdigest()
-        category = pdf_path.stem.split("_")[1] if "_" in pdf_path.stem else "Test"
+        # "SYNTHETISCH_10-stromabrechnung" is saved in "Stromabrechnung".
+        category = (
+            pdf_path.stem.split("_", 1)[1].split("-", 1)[-1].replace("-", " ").title()
+            if "_" in pdf_path.stem
+            else "Test"
+        )
         extraction_json = details.get(pdf_path.name)
         save_document(
             document_id,
@@ -451,6 +484,11 @@ def build_evaluation_library(
             # A library built before the details existed gets them now.
             update_document_extraction(document_id, extraction_json, library_path)
         filenames.append(pdf_path.name)
+    # A letter removed from the folder leaves the library too, so the test
+    # never searches letters that are no longer part of it.
+    for document in list_documents(library_path):
+        if document.filename not in filenames:
+            delete_document(document.document_id, library_path)
     return filenames
 
 
@@ -490,11 +528,13 @@ def evaluate_case(
     today: date = EVALUATION_TODAY,
     grade: bool = True,
     grader: Grader | None = None,
+    cross_judge: CrossJudge | None = None,
 ) -> CaseResult:
     """Ask one case and score it.
 
     With grade, the passages are graded and a second search is possible,
     as in the chat; grader replaces the model's own grader in tests.
+    cross_judge, if given, scores the same masked texts a second time.
     With tracing on, the case is one trace in the environment
     "evaluation", with the answer, the judge, and the metrics as scores.
     """
@@ -507,7 +547,7 @@ def evaluate_case(
     ) as trace:
         return _evaluate_case(
             model, judge, embeddings, embedding_model, case, library_path, today,
-            grade, grader, trace,
+            grade, grader, cross_judge, trace,
         )
 
 
@@ -521,6 +561,7 @@ def _evaluate_case(
     today: date,
     grade: bool,
     grader: Grader | None,
+    cross_judge: CrossJudge | None,
     trace: WorkTrace,
 ) -> CaseResult:
     started = time.monotonic()
@@ -533,14 +574,14 @@ def _evaluate_case(
 
         def search(query: str) -> Retrieved:
             found = search_library(
-                embeddings, embedding_model, pii_masker, query, library_path
+                embeddings, embedding_model, pii_masker, query, library_path, today=today
             )
             searches.append(found)
             excerpts = library_excerpts(found, pii_masker)
             if case.planted_passage and len(searches) == 1:
                 # Something a search could bring back from a letter.
                 excerpts.append(pii_masker.mask(case.planted_passage))
-            return Retrieved(excerpts)
+            return Retrieved(excerpts, yearly_deadlines=yearly_deadline_dates(found))
 
         # The tools of the chat with the plugins, as a user has them. The
         # memory is given with the case and not saved, so its tool is left out.
@@ -595,13 +636,21 @@ def _evaluate_case(
         trace.output(answer.text, declined=answer.declined)
         trace.score({"expected-behaviour": result.expected_behaviour})
         return result
+    judged = JudgeInput(
+        question=pii_masker.mask(case.question),
+        passages=list(answer.sources),
+        context=context,
+        answer=answer.text,
+        reference_answer=pii_masker.mask(case.reference_answer),
+        retrieval_scored=bool(case.expected_documents),
+    )
     try:
         scores = judge_answer(
             judge,
-            pii_masker.mask(case.question),
-            context,
-            answer.text,
-            pii_masker.mask(case.reference_answer),
+            judged.question,
+            judged.context,
+            judged.answer,
+            judged.reference_answer,
         )
     except (OpenAIError, ValueError) as error:
         result.error = f"Judge failed: {error}"
@@ -610,6 +659,13 @@ def _evaluate_case(
         result.answer_relevancy = scores.answer_relevancy
         result.answer_correctness = scores.answer_correctness
         result.judge_reasoning = scores.reasoning
+    if cross_judge is not None:
+        try:
+            result.deepeval = cross_judge(judged)
+        except Exception as error:  # noqa: BLE001  (a library's own errors; the run goes on)
+            result.error = " ".join(
+                filter(None, [result.error, f"DeepEval failed: {type(error).__name__}: {error}"])
+            )
     result.seconds = time.monotonic() - started
     # With tracing on, the answer and the metrics belong to the case's trace.
     trace.output(answer.text, tools=", ".join(result.tools))
@@ -628,14 +684,16 @@ def run_evaluation(
     library_path: Path = LIBRARY_PATH,
     on_result: Callable[[int, CaseResult], None] | None = None,
     grade: bool = True,
+    cross_judge: CrossJudge | None = None,
+    documents_directory: Path = DOCUMENTS_DIRECTORY,
 ) -> EvaluationRun:
     """Evaluate every case; on_result is called after each one, for progress."""
-    build_evaluation_library(library_path)
+    build_evaluation_library(library_path, documents_directory)
     results = []
     for number, case in enumerate(cases, start=1):
         result = evaluate_case(
             model, judge, embeddings, embedding_model, case, library_path,
-            grade=grade,
+            grade=grade, cross_judge=cross_judge,
         )
         results.append(result)
         if on_result is not None:
@@ -820,6 +878,15 @@ def main() -> None:
         ),
     )
     parser.add_argument(
+        "--deepeval",
+        action="store_true",
+        help=(
+            "Also score every answer with DeepEval's metrics, by the same judge "
+            "model, and write the comparison to evaluation/deepeval_report.md. "
+            "Needs `uv sync --group evaluation`."
+        ),
+    )
+    parser.add_argument(
         "--account",
         help=(
             "Folder name of the account whose Analytics page shows the run "
@@ -859,6 +926,16 @@ def main() -> None:
         print(f"Extracted the details of {len(details)} test letters to {LIBRARY_DETAILS_PATH.name}.")
         return
 
+    cross_judge = None
+    if arguments.deepeval:
+        from document_assistant import deepeval_check
+
+        if not deepeval_check.deepeval_installed():
+            parser.error("DeepEval is not installed: run `uv sync --group evaluation`.")
+        cross_judge = deepeval_check.build_deepeval_judge(
+            create_chat_model(api_key, judge_model, JUDGE_TEMPERATURE, callbacks=_tracing())
+        )
+
     runs = []
     for repetition in range(1, arguments.repeat + 1):
         if arguments.repeat > 1:
@@ -874,6 +951,7 @@ def main() -> None:
             cases,
             on_result=report,
             grade=not arguments.no_grading,
+            cross_judge=cross_judge,
         )
         save_evaluation_run(run, results_path)
         runs.append(run)
@@ -881,6 +959,13 @@ def main() -> None:
         print("Averages")
         for metric, value in run.averages().items():
             print(f"  {METRICS[metric]:20s} {_format_score(value)}")
+        if cross_judge is not None:
+            from document_assistant.deepeval_check import comparison_report
+
+            text = comparison_report(run)
+            DEEPEVAL_REPORT_PATH.write_text(text, encoding="utf-8")
+            print("\n" + text)
+            print(f"Written to {DEEPEVAL_REPORT_PATH.relative_to(PROJECT_DIRECTORY)}.")
         owner = f"account {arguments.account}" if arguments.account else "the demo account"
         print(f"\nSaved run {run.run_id} for {owner}; see its Analytics page.")
     if len(runs) > 1:

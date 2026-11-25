@@ -8,7 +8,7 @@ from pathlib import Path
 import database_key  # noqa: F401  (a key for the temporary test databases)
 from langchain_core.messages import AIMessage, HumanMessage
 from test_chat_tools import ScriptedChatModel
-from test_document_search import RecordingEmbeddings
+from test_document_search import VOCABULARY, RecordingEmbeddings
 from test_rag_evaluation import RecordingJudge, ScriptedModel
 
 from document_assistant.chat_graph import ChatContext, Retrieved, answer_question
@@ -367,12 +367,12 @@ class EvaluationTests(unittest.TestCase):
     def test_a_case_runs_through_grading(self) -> None:
         case = EvaluationCase(
             "electricity",
-            "Was muss Laura Beispiel für Strom bis wann zahlen?",
+            "Was muss Max Weber für die Stromabrechnung nachzahlen?",
             "de",
-            ["01_Strom_Jahresabrechnung.pdf"],
-            ["184,60 EUR"],
-            ["184,60"],
-            "Laura Beispiel zahlt 184,60 EUR.",
+            ["SYNTHETISCH_10-stromabrechnung.pdf"],
+            ["76,00 €"],
+            ["76,00"],
+            "Max Weber zahlt 76,00 € nach.",
         )
         grader = ScriptedGrader(PassageGrade([0]))
         with tempfile.TemporaryDirectory() as directory:
@@ -380,9 +380,9 @@ class EvaluationTests(unittest.TestCase):
             build_evaluation_library(library_path)
 
             result = evaluate_case(
-                ScriptedModel("Sie zahlen 184,60 EUR (Page 1)."),
+                ScriptedModel("Sie zahlen 76,00 € nach (Page 1)."),
                 RecordingJudge(),
-                RecordingEmbeddings(),
+                RecordingEmbeddings([*VOCABULARY, "stromabrechnung"]),
                 "test-embeddings",
                 case,
                 library_path,
@@ -391,12 +391,12 @@ class EvaluationTests(unittest.TestCase):
 
         self.assertEqual(result.error, "")
         # Only the passage the grader kept counts as retrieved.
-        self.assertEqual(result.retrieved_documents, ["01_Strom_Jahresabrechnung.pdf"])
+        self.assertEqual(result.retrieved_documents, ["SYNTHETISCH_10-stromabrechnung.pdf"])
         self.assertEqual(result.context_precision, 1.0)
         self.assertEqual(result.grading[0]["kept"], 1)
         self.assertGreater(result.grading[0]["found"], 1)
-        self.assertNotIn("Laura", str(grader.requests[0].passages))
-        self.assertNotIn("Laura", grader.requests[0].question)
+        self.assertNotIn("Weber", str(grader.requests[0].passages))
+        self.assertNotIn("Weber", grader.requests[0].question)
 
 
 class BehaviourCaseTests(unittest.TestCase):

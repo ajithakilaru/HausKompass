@@ -21,12 +21,22 @@ from document_assistant.document_extraction import (
     DocumentExtraction,
 )
 from document_assistant.i18n import t
+from document_assistant.source_preview import (
+    render_document_preview,
+    source_label,
+    source_link,
+)
 
 MONTH_NAMES = [
     "January", "February", "March", "April", "May", "June", "July",
     "August", "September", "October", "November", "December",
 ]
 WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+
+
+def _source(event: CalendarEvent) -> str:
+    """The document a deadline comes from, with its page if known."""
+    return source_label(event.filename, event.page)
 
 
 def _when(days: int) -> str:
@@ -55,7 +65,7 @@ def render_deadline_reminders() -> None:
                 f"**{t('Deadline reminder')}**\n\n"
                 + "\n".join(
                     f"- **{event.due_date:%d.%m.%Y}** ({_when(event.days_until(today))}): "
-                    f"{event.title} — {event.filename}"
+                    f"{event.title} · 📄 {_source(event)}"
                     for event in events_group
                 ),
                 icon="⏰",
@@ -76,8 +86,8 @@ def _render_upcoming_reminders(events: list[CalendarEvent], today: date) -> None
         st.info(
             f"**{t('Upcoming reminders')}**\n\n"
             + "\n".join(
-                f"- **{event.reminder_date:%d.%m.%Y}**: {event.title} — "
-                f"{event.filename} ("
+                f"- **{event.reminder_date:%d.%m.%Y}**: {event.title} · "
+                f"📄 {_source(event)} ("
                 + t("deadline {date}", date=f"{event.due_date:%d.%m.%Y}")
                 + f", {_when(event.days_until(today))})"
                 for event in upcoming
@@ -191,7 +201,14 @@ def _month_grid(year: int, month: int, events: list[CalendarEvent]) -> str:
         by_day.setdefault(event.due_date, []).append(event)
         if not event.done:
             reminders_by_day.setdefault(event.reminder_date, []).append(event)
-    reminder_label = html.escape(t("Deadline reminder"))
+    reminder_label = t("Deadline reminder")
+
+    def item(event: CalendarEvent, classes: str, tooltip: str, prefix: str = "") -> str:
+        # Only the description; the list below the grid names the document.
+        return (
+            f'<div class="{classes}" title="{html.escape(tooltip)}">'
+            f"{prefix}{html.escape(event.title)}</div>"
+        )
 
     header = "".join(f"<th>{html.escape(t(name))}</th>" for name in WEEKDAY_NAMES)
     rows = []
@@ -204,13 +221,15 @@ def _month_grid(year: int, month: int, events: list[CalendarEvent]) -> str:
             if day == today:
                 classes.append("today")
             items = "".join(
-                f'<div class="event{" done" if event.done else ""}" '
-                f'title="{html.escape(event.filename)}">{html.escape(event.title)}</div>'
+                item(event, "event done" if event.done else "event", event.title)
                 for event in by_day.get(day, [])
             ) + "".join(
-                f'<div class="event reminder" title="{reminder_label}: '
-                f'{event.due_date:%d.%m.%Y} · {html.escape(event.filename)}">'
-                f"⏰ {html.escape(event.title)}</div>"
+                item(
+                    event,
+                    "event reminder",
+                    f"{reminder_label}: {event.due_date:%d.%m.%Y} · {event.title}",
+                    prefix="⏰ ",
+                )
                 for event in reminders_by_day.get(day, [])
             )
             cells.append(
@@ -242,18 +261,34 @@ def _shift_month(months: int) -> None:
     st.session_state.calendar_month = (month_index // 12, month_index % 12 + 1)
 
 
+def _render_source_document(event: CalendarEvent) -> None:
+    """The saved letter a deadline comes from, page by page."""
+    render_document_preview(
+        event.document_id,
+        event.page,
+        t("The deadline “{deadline}” is on page {page}.", deadline=event.title, page=event.page)
+        if event.page
+        else event.title,
+        key=f"source_{event.event_id}",
+    )
+
+
 def _render_event_row(event: CalendarEvent, today: date) -> None:
     date_column, text_column, done_column, delete_column = st.columns([2, 6, 2, 2])
     date_column.markdown(f"**{event.due_date:%d.%m.%Y}**")
     status = t("done") if event.done else _when(event.days_until(today))
-    text_column.markdown(
-        f"{event.title}  \n"
-        f":gray[{event.filename}"
-        + (", " + t("page {page}", page=event.page) if event.page else "")
-        + f" · {status} · "
-        + t("reminder {count} day(s) before", count=event.remind_days_before)
-        + "]"
-    )
+    with text_column:
+        st.markdown(event.title)
+        source_link(
+            _source(event),
+            f"event_source_{event.event_id}",
+            lambda: _render_source_document(event),
+        )
+        st.markdown(
+            f":gray[{status} · "
+            + t("reminder {count} day(s) before", count=event.remind_days_before)
+            + "]"
+        )
     done_column.button(
         t("Reopen") if event.done else t("Done"),
         key=f"event_done_{event.event_id}",

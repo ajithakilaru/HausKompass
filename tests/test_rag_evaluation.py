@@ -6,7 +6,7 @@ from pathlib import Path
 
 import database_key  # noqa: F401  (a key for the temporary test databases)
 from langchain_core.messages import AIMessage
-from test_document_search import RecordingEmbeddings
+from test_document_search import VOCABULARY, RecordingEmbeddings
 
 from document_assistant.chat_tools import TOOL_LABELS
 from document_assistant.languages import LANGUAGES
@@ -164,12 +164,13 @@ class EvaluateCaseTests(unittest.TestCase):
     def test_case_is_scored_and_the_judge_sees_only_masked_text(self) -> None:
         case = EvaluationCase(
             "electricity",
-            "Was muss Laura Beispiel für Strom bis wann zahlen?",
+            "Was muss Max Weber für die Stromabrechnung nachzahlen, und bis wann?",
             "de",
-            ["01_Strom_Jahresabrechnung.pdf"],
-            ["184,60 EUR"],
-            ["184,60", "15.11.2026"],
-            "Laura Beispiel zahlt 184,60 EUR bis 15.11.2026.",
+            ["SYNTHETISCH_10-stromabrechnung.pdf"],
+            # In the overview at the top of the bill, the passage the search finds.
+            ["Nachzahlung"],
+            ["76,00", "3. Februar 2026"],
+            "Max Weber zahlt 76,00 € bis 3. Februar 2026 nach.",
         )
         judge = RecordingJudge()
         with tempfile.TemporaryDirectory() as directory:
@@ -177,26 +178,26 @@ class EvaluateCaseTests(unittest.TestCase):
             filenames = build_evaluation_library(library_path)
 
             result = evaluate_case(
-                ScriptedModel("Sie zahlen 184,60 EUR (Page 1)."),
+                ScriptedModel("Sie zahlen 76,00 € nach (Page 1)."),
                 judge,
-                RecordingEmbeddings(),
+                RecordingEmbeddings([*VOCABULARY, "stromabrechnung"]),
                 "test-embeddings",
                 case,
                 library_path,
                 grade=False,
             )
 
-        self.assertEqual(len(filenames), 9)
+        self.assertEqual(len(filenames), 19)
         self.assertEqual(result.error, "")
-        self.assertEqual(result.retrieved_documents[0], "01_Strom_Jahresabrechnung.pdf")
+        self.assertEqual(result.retrieved_documents[0], "SYNTHETISCH_10-stromabrechnung.pdf")
         self.assertEqual((result.hit_rate, result.mrr), (1.0, 1.0))
         self.assertEqual(result.context_recall, 1.0)
         self.assertEqual(result.answer_fact_recall, 0.5)
         # Judge scores are clamped to 0..1.
         self.assertEqual((result.faithfulness, result.answer_correctness), (1.0, 0.0))
         judged = str(judge.received)
-        self.assertNotIn("Laura", judged)
-        self.assertNotIn("Blumenweg", judged)
+        self.assertNotIn("Weber", judged)
+        self.assertNotIn("Ahornweg", judged)
         self.assertIn("[NAME_", judged)
 
 
@@ -234,20 +235,40 @@ class LibraryDetailsTests(unittest.TestCase):
             due = [
                 item
                 for item in collect_due_dates(None, date(2026, 10, 29), library_path)
-                if item["date"] == date(2026, 11, 30)
+                if item["date"] == date(2027, 1, 31)
             ]
 
         # Every letter has its details, as a letter a user saved has.
         self.assertEqual(sorted(details), sorted(filenames))
         self.assertEqual(len(saved), len(filenames))
-        # So the due-date tool sees the three cancellation deadlines of 30 November.
+        # So the due-date tool sees both deadlines of 31 January 2027: the reply
+        # to the rent increase and the cancellation of the internet contract.
         documents = {item["document"] for item in due}
         for letter in (
-            "02_Kfz_Versicherung_Verlaengerung.pdf",
-            "02_Privathaftpflicht_Jahresrechnung.pdf",
-            "03_Internet_Vertragsaenderung.pdf",
+            "SYNTHETISCH_08-mieterhoehung.pdf",
+            "SYNTHETISCH_12-internetvertrag.pdf",
         ):
             self.assertIn(letter, documents)
+
+    def test_a_letter_removed_from_the_folder_leaves_the_library(self) -> None:
+        import shutil
+
+        from document_assistant.document_store import list_documents
+
+        with tempfile.TemporaryDirectory() as directory:
+            folder, library_path = Path(directory) / "letters", Path(directory) / "e.db"
+            folder.mkdir()
+            for name in ("SYNTHETISCH_06-mietvertrag.pdf", "SYNTHETISCH_10-stromabrechnung.pdf"):
+                shutil.copy(DOCUMENTS_DIRECTORY / name, folder / name)
+            build_evaluation_library(library_path, folder)
+            (folder / "SYNTHETISCH_06-mietvertrag.pdf").unlink()
+
+            build_evaluation_library(library_path, folder)
+
+            self.assertEqual(
+                [document.filename for document in list_documents(library_path)],
+                ["SYNTHETISCH_10-stromabrechnung.pdf"],
+            )
 
     def test_a_library_built_before_the_details_gets_them(self) -> None:
         from document_assistant.document_store import list_saved_extractions
@@ -259,7 +280,7 @@ class LibraryDetailsTests(unittest.TestCase):
 
             build_evaluation_library(library_path)
 
-            self.assertEqual(len(list_saved_extractions(library_path)), 9)
+            self.assertEqual(len(list_saved_extractions(library_path)), 19)
 
 
 class StabilityTests(unittest.TestCase):

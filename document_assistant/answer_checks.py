@@ -4,10 +4,11 @@ The answer graph in chat_graph.py runs them after the model has answered.
 """
 
 import re
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from datetime import date
 
 from document_assistant.insurance_review import COMPARISON_PLATFORMS
+from document_assistant.scope_guard import declines_in_own_words
 
 # Month names in the app's languages: English, German, Spanish, Italian,
 # French, Turkish, Polish and Russian (nominative and genitive), and Arabic.
@@ -277,6 +278,7 @@ def revision_notes(
     excerpts: Sequence[str] = (),
     available_tools: Sequence[str] | None = None,
     needs_deadline: bool | None = None,
+    past_yearly_deadlines: Mapping[str, str] | None = None,
 ) -> list[str]:
     """What is wrong with a draft answer that the right tool would fix.
 
@@ -286,13 +288,39 @@ def revision_notes(
     (None for all): a draft is not sent back for a tool the user has
     switched off. needs_deadline is the grader's judgement whether the
     question needs a date from a saved letter; None, without a grader,
-    leaves the decision to the excerpts.
+    leaves the decision to the excerpts. past_yearly_deadlines maps a
+    yearly deadline a letter shows for an earlier year to its next date
+    (ISO dates); an answer that gives the past one is sent back.
     """
 
     def available(name: str) -> bool:
         return available_tools is None or name in available_tools
 
     notes = []
+    if declines_in_own_words(answer):
+        # The app shows its own message, in the user's language, and counts
+        # the refusal, only when the reply is the marker.
+        notes.append(
+            "You declined in your own words. If the request is outside "
+            "household paperwork, reply with exactly [[OUT_OF_SCOPE]]; if it "
+            "asks for help to deceive or harm someone, reply with exactly "
+            "[[NOT_ALLOWED]]; the marker is the whole reply. If it is a "
+            "normal question you may answer, answer it instead."
+        )
+        return notes
+    answer_dates = {parsed.isoformat() for _, parsed in find_dates(answer)}
+    for written, upcoming in (past_yearly_deadlines or {}).items():
+        if written in answer_dates and upcoming not in answer_dates:
+            shown = f"{date.fromisoformat(written):%d.%m.%Y}"
+            next_one = f"{date.fromisoformat(upcoming):%d.%m.%Y}"
+            notes.append(
+                f"Your answer gives {shown} as a deadline. That is the "
+                "deadline of an earlier year shown in the letter: the "
+                "insurance renews every year, so the same deadline comes back, "
+                f"and the next one is {next_one}. Give {next_one} as the "
+                "deadline, say that the letter shows the date of an earlier "
+                "year, and keep the rest of your answer."
+            )
     # Without the date calculator a draft cannot be repaired; the user is
     # warned about the date instead.
     if unverified and available("calculate_date"):

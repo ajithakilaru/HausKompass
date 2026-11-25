@@ -101,6 +101,7 @@ def retrieve(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
         "instructions": instructions,
         "canary": canary,
         "excerpts": excerpts,
+        "yearly_deadlines": dict(retrieved.yearly_deadlines),
         "retrieval": retrieved.trace,
         "found_excerpts": excerpts,
         # Nothing found means nothing to grade.
@@ -185,6 +186,7 @@ def search_again(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     """Search with the query the grader wrote and add what is new."""
     context = runtime.context
     excerpts = list(state["excerpts"])
+    yearly_deadlines = dict(state.get("yearly_deadlines", {}))
     removed_instructions = 0
     try:
         query = state["search_query"]
@@ -193,6 +195,7 @@ def search_again(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
         # The first search still stands.
         log_error("second search", error)
     else:
+        yearly_deadlines |= retrieved.yearly_deadlines
         for excerpt in retrieved.excerpts:
             cleaned, removed = neutralize_injection(excerpt)
             removed_instructions += removed
@@ -200,6 +203,7 @@ def search_again(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
                 excerpts.append(cleaned)
     return {
         **_with_excerpts(state, context, excerpts),
+        "yearly_deadlines": yearly_deadlines,
         "search_query": "",
         "searches": 1,
         "removed_instructions": removed_instructions,

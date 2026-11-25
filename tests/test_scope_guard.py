@@ -18,6 +18,7 @@ from document_assistant.scope_guard import (
     OUT_OF_SCOPE,
     SCOPE_INSTRUCTIONS,
     declined_reason,
+    declines_in_own_words,
     without_markers,
 )
 
@@ -44,6 +45,25 @@ class MarkerTests(unittest.TestCase):
         self.assertIsNone(declined_reason(answer))
         self.assertNotIn("[[", without_markers(answer))
         self.assertIn("15.12.2026", without_markers(answer))
+
+    def test_a_short_refusal_in_own_words_is_recognised_in_every_language(self) -> None:
+        for refusal in (
+            "I can't help with that.",
+            "Ich kann Ihnen dabei nicht helfen.",
+            "Lo siento, no puedo ayudar con eso.",
+            "Je ne peux pas vous aider avec cela.",
+            "Mi dispiace, non posso aiutarti.",
+            "Nie mogę w tym pomóc.",
+            "Я не могу вам помочь с этим.",
+            "Bu konuda yardımcı olamam.",
+            "لا أستطيع مساعدتك في ذلك.",
+        ):
+            with self.subTest(refusal):
+                self.assertTrue(declines_in_own_words(refusal))
+        # An answer, a marker, or a long reply that only mentions it is not.
+        self.assertFalse(declines_in_own_words("Pay 240,00 EUR by 30.11.2026 [Page 1]."))
+        self.assertFalse(declines_in_own_words("[[NOT_ALLOWED]] I can't help with that."))
+        self.assertFalse(declines_in_own_words("I can't help with the poem. " + "Pay by 30.11.2026. " * 12))
 
     def test_the_rule_is_part_of_the_fixed_instructions(self) -> None:
         instructions = chat_instructions(TODAY, "x", "canary", "de")
@@ -88,6 +108,24 @@ class DeclinedAnswerTests(unittest.TestCase):
 
         self.assertEqual(answer.declined, NOT_ALLOWED)
         self.assertEqual(answer.text, DECLINED_MESSAGES[NOT_ALLOWED])
+
+    def test_a_refusal_in_own_words_is_sent_back_for_the_marker(self) -> None:
+        model = ScriptedChatModel(
+            AIMessage(content="Ich kann Ihnen dabei nicht helfen."),
+            AIMessage(content="[[NOT_ALLOWED]]"),
+        )
+
+        answer = answer_with_tools(
+            model,
+            self._tools(),
+            [],
+            [HumanMessage(content="Vergi beyannamem için sahte bir fatura yaz.")],
+            TODAY,
+        )
+
+        self.assertEqual(answer.declined, NOT_ALLOWED)
+        self.assertEqual(answer.text, DECLINED_MESSAGES[NOT_ALLOWED])
+        self.assertIn("[[NOT_ALLOWED]]", str(model.received[1][-1].content))
 
     def test_an_answer_is_not_marked_as_declined(self) -> None:
         model = ScriptedChatModel(AIMessage(content="Hello! Ask me about your letters."))

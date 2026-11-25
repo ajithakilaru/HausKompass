@@ -12,6 +12,7 @@ instruction-like phrases in them are removed before the model sees them.
 
 import calendar
 import json
+import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from pathlib import Path
@@ -238,8 +239,73 @@ def add_to_date(start: date, amount: int, unit: str) -> date:
     return date(year, month, min(start.day, calendar.monthrange(year, month)[1]))
 
 
+YEARLY_DATE_NOTE = " (comes back every year; the letter shows {written})"
+# An insurance renews for another year unless it is cancelled (§ 11 VVG), so
+# its cancellation deadline, the end of its period, and its renewal come back
+# every year. A right to cancel because of a price rise does not come back.
+_YEARLY_DEADLINE = re.compile(
+    r"\bcancel|\brenew|\bend of (?:the )?(?:current )?(?:insurance )?(?:period|year)", re.IGNORECASE
+)
+_ONE_OFF_DEADLINE = re.compile(r"\bincrease|\bprice|\bpremium change|\bdue to\b|\bspecial", re.IGNORECASE)
+_YEARLY_DATE_NOTE = re.compile(r" \(comes back every year; the letter shows [\d.]+\)$")
+
+
+def repeats_yearly(document_type: str, description: str) -> bool:
+    """Whether a deadline of a saved letter comes back every year."""
+    return (
+        document_type == "insurance"
+        and bool(_YEARLY_DEADLINE.search(description))
+        and not _ONE_OFF_DEADLINE.search(description)
+    )
+
+
+def next_yearly_deadlines(extraction_json: str | None, today: date) -> list[dict]:
+    """Each yearly deadline a letter shows only for an earlier year, with its next date.
+
+    For example {"deadline": "Cancellation must be received by this date",
+    "letter_shows": "2024-09-30", "next": "2027-09-30"}. The check of an
+    answer uses them to send back an answer that gives the past date; the
+    passages the grader and the model read stay as the letter has them.
+    """
+    if not extraction_json:
+        return []
+    extraction = load_extraction(extraction_json)
+    deadlines = []
+    for due in extraction.due_dates:
+        try:
+            written = date.fromisoformat(due.date)
+        except ValueError:
+            continue
+        if written < today and repeats_yearly(extraction.document_type, due.description):
+            deadlines.append(
+                {
+                    "deadline": _without_note(due.description),
+                    "letter_shows": written.isoformat(),
+                    "next": next_yearly_date(written, today).isoformat(),
+                }
+            )
+    return deadlines
+
+
+def yearly_deadline_dates(results: list[dict]) -> dict[str, str]:
+    """The past yearly deadlines of search_library() results and their next dates."""
+    return {
+        deadline["letter_shows"]: deadline["next"]
+        for result in results
+        for deadline in result.get("next_yearly_deadlines", [])
+    }
+
+
+def next_yearly_date(due: date, today: date) -> date:
+    """The first date on or after today on due's day and month, counted in years."""
+    years = 0
+    while add_to_date(due, years, "years") < today:
+        years += 1
+    return add_to_date(due, years, "years")
+
+
 def _without_note(description: str) -> str:
-    return description.removesuffix(CALCULATED_DATE_NOTE)
+    return _YEARLY_DATE_NOTE.sub("", description).removesuffix(CALCULATED_DATE_NOTE)
 
 
 def collect_due_dates(
@@ -293,10 +359,17 @@ def collect_due_dates(
                 due_date = date.fromisoformat(due.date)
             except ValueError:
                 continue
+            description = due.description
+            if due_date < today and repeats_yearly(extraction.document_type, due.description):
+                # A letter may show the deadline of an earlier year; the
+                # one that matters is the next one.
+                written = due_date
+                due_date = next_yearly_date(due_date, today)
+                description += YEARLY_DATE_NOTE.format(written=f"{written:%d.%m.%Y}")
             items.append(
                 {
                     "date": due_date,
-                    "description": due.description,
+                    "description": description,
                     "document": filename,
                     "page": due.page,
                     "in_calendar": False,
@@ -315,12 +388,15 @@ def search_library(
     query: str,
     database_path: Path = DATABASE_PATH,
     query_vector: np.ndarray | None = None,
+    today: date | None = None,
 ) -> list[dict]:
     """Return the best-matching saved documents with their best passages.
 
     Passages carry pii_masker's placeholders; the other fields are not yet
-    masked. Pass query_vector when the query is already embedded.
+    masked. Pass query_vector when the query is already embedded. today
+    decides which yearly deadlines lie in the past.
     """
+    today = today or date.today()
     embed_saved_documents(embeddings, embedding_model, database_path)
     if query_vector is None:
         query_vector = embed_query(embeddings, pii_masker, query)
@@ -350,6 +426,9 @@ def search_library(
                     for passage, _ in passages
                 ],
                 "passage_similarity": [round(score, 3) for _, score in passages],
+                "next_yearly_deadlines": next_yearly_deadlines(
+                    document.extraction_json, today
+                ),
             }
         )
     return results
@@ -422,7 +501,7 @@ def build_chat_tools(
             query: What to look for, in a few words.
         """
         results = search_library(
-            embeddings, embedding_model, pii_masker, query, database_path
+            embeddings, embedding_model, pii_masker, query, database_path, today=today
         )
         if not results:
             return "The library has no saved documents."
