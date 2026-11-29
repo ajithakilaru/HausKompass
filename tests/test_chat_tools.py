@@ -629,6 +629,35 @@ class AnswerWithToolsTests(unittest.TestCase):
         self.assertTrue(answer.tool_calls[0].failed)
         self.assertIn("The tool failed", model.received[1][-1].content)
 
+    def test_an_unexpected_tool_error_does_not_abort_the_answer(self) -> None:
+        @tool
+        def list_due_dates(from_date: str) -> str:
+            """List due dates."""
+            return {}["due_dates"]
+
+        model = ScriptedChatModel(
+            AIMessage(
+                content="",
+                tool_calls=[
+                    {
+                        "name": "list_due_dates",
+                        "args": {"from_date": "2026-11-01"},
+                        "id": "call_1",
+                    }
+                ],
+            ),
+            AIMessage(content="I could not read the saved dates."),
+        )
+
+        answer = answer_with_tools(
+            model, [list_due_dates], [], [HumanMessage(content="What is due?")], TODAY
+        )
+
+        self.assertEqual(answer.text, "I could not read the saved dates.")
+        self.assertTrue(answer.tool_calls[0].failed)
+        # The model learns the kind of fault, not its message.
+        self.assertEqual(model.received[1][-1].content, "The tool failed: KeyError")
+
     def test_instructions_in_excerpts_and_tool_results_are_removed(self) -> None:
         @tool
         def search_saved_documents(query: str) -> str:

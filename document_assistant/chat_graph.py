@@ -53,6 +53,7 @@ from langchain_core.tools import BaseTool
 from langchain_openai import ChatOpenAI
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
+from langgraph.errors import GraphBubbleUp
 from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 from langgraph.types import Command, interrupt
@@ -175,6 +176,15 @@ def _run_tools(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
         ) as error:
             # Let the model correct its arguments or answer without it.
             result = f"The tool failed: {error}"
+            failed = True
+            log_error(f"tool {call['name']}", error)
+        except GraphBubbleUp:
+            # A pause or a jump belongs to the graph, not to the tool.
+            raise
+        except Exception as error:  # noqa: BLE001
+            # A fault in the tool itself: the model answers without it. Only
+            # the type is passed on, the message may hold unmasked data.
+            result = f"The tool failed: {type(error).__name__}"
             failed = True
             log_error(f"tool {call['name']}", error)
         result, removed = neutralize_injection(result)
