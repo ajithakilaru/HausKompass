@@ -690,3 +690,24 @@ def add_cash_flow_imports(connection: database.Connection) -> None:
     connection.execute(
         "CREATE INDEX IF NOT EXISTS cash_flow_import_rows_transaction ON cash_flow_import_rows (transaction_id)"
     )
+
+
+def add_document_texts(connection: database.Connection) -> None:
+    """Version 12: the text read from each saved document (document_search.py).
+
+    Search used to read the stored PDF again for every hit, with text
+    recognition for scans, and again after every restart. The text is kept
+    here instead, unmasked like the PDF beside it and encrypted the same way.
+    A document whose text cannot be read is recorded too (unreadable = 1),
+    so it is not tried again on every search. Derived data: it can always be
+    read again from the PDF, so going back drops it.
+    """
+    connection.execute(
+        """
+        CREATE TABLE IF NOT EXISTS document_texts (
+            document_id TEXT PRIMARY KEY,
+            text TEXT NOT NULL,
+            unreadable INTEGER NOT NULL DEFAULT 0
+        )
+        """
+    )

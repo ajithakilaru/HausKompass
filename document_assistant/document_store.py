@@ -31,6 +31,9 @@ from document_assistant.schema_steps import (
     add_contracts as _add_contracts,
 )
 from document_assistant.schema_steps import (
+    add_document_texts as _add_document_texts,
+)
+from document_assistant.schema_steps import (
     add_invoice_settlements as _add_invoice_settlements,
 )
 from document_assistant.schema_steps import (
@@ -227,6 +230,7 @@ _MIGRATIONS: tuple[Callable[[database.Connection], None], ...] = (
     _add_cash_flow_planning,
     _add_invoice_settlements,
     _add_cash_flow_imports,
+    _add_document_texts,
 )
 SCHEMA_VERSION = len(_MIGRATIONS)
 
@@ -379,15 +383,43 @@ def delete_document(
 ) -> bool:
     initialize_database(database_path)
     with closing(_connect(database_path)) as connection, connection:
-        connection.execute(
-            "DELETE FROM document_chunks WHERE document_id = ?",
-            (document_id,),
-        )
+        for derived in ("document_chunks", "document_texts"):
+            connection.execute(f"DELETE FROM {derived} WHERE document_id = ?", (document_id,))
         cursor = connection.execute(
             "DELETE FROM documents WHERE document_id = ?",
             (document_id,),
         )
     return cursor.rowcount == 1
+
+
+def load_document_text(document_id: str, database_path: Path = DATABASE_PATH) -> tuple[str, bool] | None:
+    """The text read from a saved document and whether it was unreadable.
+
+    None when it was not read yet. Reads no PDF.
+    """
+    initialize_database(database_path)
+    with closing(_connect(database_path)) as connection:
+        row = connection.execute(
+            "SELECT text, unreadable FROM document_texts WHERE document_id = ?", (document_id,)
+        ).fetchone()
+    return None if row is None else (row["text"], bool(row["unreadable"]))
+
+
+def save_document_text(
+    document_id: str, text: str, unreadable: bool = False, database_path: Path = DATABASE_PATH
+) -> None:
+    """Keep the text read from a saved document, or that none could be read."""
+    initialize_database(database_path)
+    with closing(_connect(database_path)) as connection, connection:
+        # Only for a document that is still there: it may have been deleted
+        # while its text was being read.
+        connection.execute(
+            """
+            INSERT OR REPLACE INTO document_texts (document_id, text, unreadable)
+            SELECT document_id, ?, ? FROM documents WHERE document_id = ?
+            """,
+            (text, int(unreadable), document_id),
+        )
 
 
 def save_document_embeddings(

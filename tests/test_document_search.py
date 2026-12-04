@@ -19,6 +19,7 @@ from document_assistant.document_search import (
 from document_assistant.document_store import (
     delete_document,
     list_unembedded_document_ids,
+    load_document_text,
     save_document,
 )
 
@@ -148,6 +149,62 @@ class LibrarySearchTests(unittest.TestCase):
         delete_document("strom", self.database_path)
         hits = self._search("Strom")
         self.assertEqual([hit.document_id for hit in hits], ["auto"])
+
+    def test_the_text_is_read_from_the_pdf_once_and_then_from_the_database(self) -> None:
+        self._search("Strom")
+        stored = load_document_text("strom", self.database_path)
+        assert stored is not None
+        self.assertIn("Strom Jahresabrechnung", stored[0])
+        self.assertFalse(stored[1])
+        # As after a restart: nothing in memory, and the PDF is not read again.
+        document_search._cached_saved_document_text.cache_clear()
+        with mock.patch.object(document_search, "_saved_document_text") as read_pdf:
+            passages, _ = document_search.saved_document_passages(
+                self.embeddings, "fake-model", "strom", np.ones(len(VOCABULARY), dtype=np.float32),
+                database_path=self.database_path,
+            )
+        read_pdf.assert_not_called()
+        self.assertIn("Strom", passages[0][0])
+
+    def test_a_document_without_text_is_not_read_again_on_every_search(self) -> None:
+        save_document(
+            document_id="empty",
+            filename="empty.pdf",
+            category="Test",
+            summary="",
+            pdf_bytes=_pdf(""),
+            database_path=self.database_path,
+        )
+        reads = mock.patch.object(
+            document_search, "_saved_document_text", wraps=document_search._saved_document_text
+        )
+        with reads as read_pdf:
+            first = embed_saved_documents(self.embeddings, "fake-model", self.database_path)
+            second = embed_saved_documents(self.embeddings, "fake-model", self.database_path)
+        self.assertEqual(first, ["empty.pdf"])
+        self.assertEqual(second, ["empty.pdf"])
+        # The three letters once each; the second time none of them.
+        self.assertEqual(read_pdf.call_count, 3)
+        self.assertEqual(load_document_text("empty", self.database_path), ("", True))
+
+    def test_the_stored_text_goes_with_its_document(self) -> None:
+        self._search("Strom")
+        delete_document("strom", self.database_path)
+        self.assertIsNone(load_document_text("strom", self.database_path))
+
+    def test_going_back_drops_only_the_stored_texts(self) -> None:
+        from document_assistant.schema_rollback import rollback_database, schema_version
+
+        self._search("Strom")
+        rollback_database(self.database_path, 11)
+        self.assertEqual(schema_version(self.database_path), 11)
+        document_search._cached_saved_document_text.cache_clear()
+        # The newer app takes the database up again and reads the PDF again.
+        hits = self._search("Strom")
+        self.assertEqual(hits[0].document_id, "strom")
+        self.assertIsNone(load_document_text("strom", self.database_path))
+        self.assertIn("Strom", document_search.stored_document_text("strom", self.database_path))
+        self.assertIsNotNone(load_document_text("strom", self.database_path))
 
     def _loads(self):
         """Count how often the vectors are read from the database."""

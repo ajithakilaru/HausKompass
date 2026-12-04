@@ -45,6 +45,8 @@ one transaction per database. What is given up is said by the step:
   holds a payment, also a reversed one, is refused.
 - 11 -> 10 drops the tables of the CSV imports of the cash flow; a database
   that holds an import, also a rolled-back one, is refused.
+- 12 -> 11 drops the text read from the saved documents. Nothing is lost:
+  the earlier app reads it from the PDFs again.
 
 The databases of business workspaces are never taken back: only a version
 of the app that knows workspaces opens them.
@@ -61,6 +63,10 @@ from document_assistant.document_store import SCHEMA_VERSION, _connect
 
 def _drop_workspace_settings(connection: database.Connection) -> None:
     connection.execute("DROP TABLE IF EXISTS workspace_settings")
+
+
+def _drop_document_texts(connection: database.Connection) -> None:
+    connection.execute("DROP TABLE IF EXISTS document_texts")
 
 
 def _drop_empty(connection: database.Connection, tables: tuple[str, ...]) -> None:
@@ -92,6 +98,8 @@ ROLLBACKS: dict[int, Callable[[database.Connection], None]] = {
     ),
     10: lambda connection: _drop_empty(connection, ("invoice_settlements",)),
     11: lambda connection: _drop_empty(connection, ("cash_flow_import_rows", "cash_flow_imports")),
+    # Text read from the PDFs, which are kept: an earlier app reads them again.
+    12: _drop_document_texts,
 }
 
 

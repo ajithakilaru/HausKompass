@@ -54,7 +54,7 @@ from document_assistant.workspaces import workspace_name, workspace_of_account
 # Search data computed from the letters, and the working state of an answer
 # that waits for a decision; they hold no fact the letters and the saved
 # conversations do not.
-_DERIVED_TABLES = {"document_chunks", "knowledge_embeddings", "paused_answers"}
+_DERIVED_TABLES = {"document_chunks", "document_texts", "knowledge_embeddings", "paused_answers"}
 # Where today's AI requests of deleted accounts are kept until the day ends.
 CARRYOVER_NAME = "deleted_accounts_usage.json"
 

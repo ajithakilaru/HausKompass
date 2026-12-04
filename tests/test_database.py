@@ -62,6 +62,23 @@ class EncryptedDatabaseTests(unittest.TestCase):
         conversation = get_conversation("conv", self.database_path)
         self.assertIn(SECRET_NAME, conversation_markdown(conversation))
 
+    def test_a_session_writes_while_another_reads_and_the_log_is_encrypted(self) -> None:
+        save_document("doc", "a.pdf", "Tax", "s", b"%PDF", self.database_path)
+        with closing(database.connect(self.database_path)) as reader:
+            self.assertEqual(reader.execute("PRAGMA journal_mode").fetchone()[0], "wal")
+            self.assertEqual(reader.execute("PRAGMA busy_timeout").fetchone()[0], database.BUSY_TIMEOUT_MS)
+            # A read in progress, as in another session's page.
+            reader.execute("BEGIN")
+            reader.execute("SELECT count(*) FROM documents").fetchone()
+            save_document("doc2", "b.pdf", "Tax", f"Letter to {SECRET_NAME}", b"%PDF", self.database_path)
+            # The reader still sees the library as it was when its read began.
+            self.assertEqual(reader.execute("SELECT count(*) FROM documents").fetchone()[0], 1)
+            reader.execute("COMMIT")
+            log = self.database_path.with_name(self.database_path.name + "-wal")
+            self.assertTrue(log.exists())
+            self.assertNotIn(SECRET_NAME.encode(), log.read_bytes())
+        self.assertIn(SECRET_NAME, get_document("doc2", self.database_path).summary)
+
     def test_wrong_key_is_refused(self) -> None:
         save_document("doc", "a.pdf", "Tax", "s", b"%PDF", self.database_path)
         with (

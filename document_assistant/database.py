@@ -43,6 +43,8 @@ Binary = _sqlcipher.Binary
 
 _PLAINTEXT_HEADER = b"SQLite format 3\x00"
 _KEY_PATTERN = re.compile(r"[0-9a-fA-F]{64}")
+# How long a connection waits for another one's write before it gives up.
+BUSY_TIMEOUT_MS = 10_000
 # One migration at a time, so two sessions never encrypt the same file at once.
 _migration_lock = threading.Lock()
 
@@ -144,6 +146,13 @@ def _open(path: Path, key: str) -> Connection:
             f"{KEY_VARIABLE}. Was the key changed? ({error})"
         ) from error
     connection.row_factory = Row
+    # Sessions of one account share its database: one waits for another's
+    # write instead of failing at once with "database is locked".
+    connection.execute(f"PRAGMA busy_timeout = {BUSY_TIMEOUT_MS}")
+    # Readers no longer wait for a writer, nor a writer for readers. The mode
+    # is stored in the file, so this changes it once; the log of changes
+    # (the -wal file) is encrypted like the database.
+    connection.execute("PRAGMA journal_mode = WAL")
     return connection
 
 
@@ -176,6 +185,9 @@ def connect(path: Path, account: str | None = None) -> Connection:
             pass
         connection = _open(path, master_key)
         try:
+            # Changing the key rewrites every page, which needs the plain
+            # rollback journal; the next open switches back to WAL.
+            connection.execute("PRAGMA journal_mode = DELETE")
             connection.execute(f"PRAGMA rekey = \"x'{key}'\"")
         finally:
             connection.close()

@@ -33,8 +33,10 @@ from document_assistant.document_store import (
     list_documents,
     list_unembedded_document_ids,
     load_document_embeddings,
+    load_document_text,
     resolve_database_path,
     save_document_embeddings,
+    save_document_text,
 )
 from document_assistant.pdf_reader import PdfDocumentError, extract_pdf_text
 from document_assistant.pii_masking import PiiMasker
@@ -111,6 +113,35 @@ def _saved_document_text(pdf_bytes: bytes) -> str:
     return extract_pdf_text(pdf_bytes)
 
 
+_UNREADABLE = "No text could be read from this document."
+
+
+def stored_document_text(document_id: str, database_path: Path = DATABASE_PATH) -> str:
+    """A saved document's text, read from its PDF only the first time.
+
+    The text is kept in the database (document_texts), so a search after a
+    restart needs neither the PDF nor text recognition. A document whose text
+    could not be read is remembered as such and raises PdfDocumentError at
+    once, without its PDF being loaded again.
+    """
+    stored = load_document_text(document_id, database_path)
+    if stored is not None:
+        text, unreadable = stored
+        if unreadable:
+            raise PdfDocumentError(_UNREADABLE)
+        return text
+    document = get_document(document_id, database_path)
+    if document is None:
+        raise PdfDocumentError("The saved document no longer exists.")
+    try:
+        text = _saved_document_text(document.pdf_bytes)
+    except PdfDocumentError:
+        save_document_text(document_id, "", unreadable=True, database_path=database_path)
+        raise
+    save_document_text(document_id, text, database_path=database_path)
+    return text
+
+
 def embed_saved_documents(
     embeddings: OpenAIEmbeddings,
     embedding_model: str,
@@ -121,16 +152,17 @@ def embed_saved_documents(
     Returns the filenames of documents whose text could not be read.
     """
     unreadable_filenames = []
-    for document_id in list_unembedded_document_ids(
-        embedding_model, database_path
-    ):
-        document = get_document(document_id, database_path)
-        if document is None:
+    unembedded = list_unembedded_document_ids(embedding_model, database_path)
+    filenames = (
+        {record.document_id: record.filename for record in list_documents(database_path)} if unembedded else {}
+    )
+    for document_id in unembedded:
+        if document_id not in filenames:
             continue
         try:
-            document_text = _saved_document_text(document.pdf_bytes)
+            document_text = stored_document_text(document_id, database_path)
         except PdfDocumentError:
-            unreadable_filenames.append(document.filename)
+            unreadable_filenames.append(filenames[document_id])
             continue
         index = build_document_index(embeddings, PiiMasker().mask(document_text))
         save_document_embeddings(
@@ -177,12 +209,9 @@ def rank_saved_documents(
 
 @lru_cache(maxsize=64)
 def _cached_saved_document_text(document_id: str, database_path: Path) -> str:
-    # Saved photos need OCR, which takes seconds, so keep recent texts.
+    # The text is in the database; recent ones are also kept in memory.
     # Document IDs are content hashes, so a cached text never goes stale.
-    document = get_document(document_id, database_path)
-    if document is None:
-        raise PdfDocumentError("The saved document no longer exists.")
-    return _saved_document_text(document.pdf_bytes)
+    return stored_document_text(document_id, database_path)
 
 
 def saved_document_passages(

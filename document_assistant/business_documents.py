@@ -301,6 +301,7 @@ def delete_business_document(document_id: str, database_path: Path = DATABASE_PA
             "invoices",
             "business_documents",
             "document_chunks",
+            "document_texts",
             "documents",
         ):
             connection.execute(f"DELETE FROM {table} WHERE document_id = ?", (document_id,))
