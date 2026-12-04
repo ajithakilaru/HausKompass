@@ -476,7 +476,7 @@ def _render_analysis(
 
     st.subheader(t("Document summary"))
     # The model only saw placeholders; restore the real values locally.
-    document_summary = pii_masker.unmask(st.session_state.document_summary)
+    document_summary = pii_masker.unmask_for_display(st.session_state.document_summary)
     st.markdown(document_summary)
     return document_summary
 

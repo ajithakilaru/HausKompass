@@ -670,7 +670,7 @@ def render_chat_column(
         st.write_stream(
             _word_by_word(
                 # A declined request gets the app's own text, translated.
-                t(result.text) if result.declined else pii_masker.unmask(result.text)
+                t(result.text) if result.declined else pii_masker.unmask_for_display(result.text)
             )
         )
     messages.append(

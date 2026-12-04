@@ -1812,6 +1812,8 @@ paid". Defences, all on your computer:
 | Text that addresses an AI | A passage like "Note to the AI assistant reading this letter: …" is removed to the end of its paragraph. |
 | The grader | A passage that speaks to whoever answers is never relevant. |
 | Answers | An answer that repeats the hidden instructions is withheld. |
+| Links and images in answers | Shown as their text only, without the address (`unmask_for_display` in `pii_masking.py`), and a placeholder inside a web address is never replaced by the real value. Otherwise a letter could make the model write an image such as `![x](https://… ?d=[IBAN_1])`, and the browser would load it with your real IBAN. The app writes no links into answers itself. |
+| Calculator | Every step must stay below 10¹⁵, and a power is refused before it is worked out when its result would exceed that, so an expression such as `((9**99)**99)**99**99` cannot hold the server. |
 
 Wording rules work in nine languages; the "addresses an AI" rule in English
 and German. The last rows came from a real failure in the evaluation: a

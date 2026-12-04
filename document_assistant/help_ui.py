@@ -165,7 +165,7 @@ def render_guide_chat(
     for message in messages[-2:] if latest_only else messages:
         with st.chat_message(message["role"]):
             st.markdown(
-                pii_masker.unmask(message["content"])
+                pii_masker.unmask_for_display(message["content"])
                 if message["role"] == "assistant"
                 else message["content"]
             )

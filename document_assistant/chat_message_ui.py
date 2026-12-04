@@ -431,7 +431,7 @@ def render_message(
             # The app's own text for a request it does not take on.
             st.markdown(t(message["content"]))
         else:
-            st.markdown(pii_masker.unmask(message["content"]))
+            st.markdown(pii_masker.unmask_for_display(message["content"]))
         answer = pii_masker.unmask(message["content"])
         excerpts = [
             parse_excerpt(pii_masker.unmask(source))

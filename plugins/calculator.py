@@ -2,6 +2,7 @@
 
 import ast
 import json
+import math
 import operator
 import re
 from collections.abc import Callable
@@ -13,6 +14,11 @@ from document_assistant.plugins import Plugin, PluginContext
 MAX_EXPRESSION_CHARACTERS = 200
 # Keeps a power from running for minutes or filling the memory.
 MAX_EXPONENT = 100
+# No household or business amount comes near this. Every step is checked
+# against it, so a power of a power, such as ((9**99)**99)**99, is refused
+# before it is computed instead of holding the server for minutes.
+MAX_RESULT = 10**15
+_TOO_LARGE = "The result is too large."
 
 _BINARY = {
     ast.Add: operator.add,
@@ -39,18 +45,31 @@ def _value(node: ast.AST) -> float:
         and isinstance(node.value, (int, float))
         and not isinstance(node.value, bool)
     ):
-        return node.value
+        return _bounded(node.value)
     if isinstance(node, ast.UnaryOp) and type(node.op) in _UNARY:
         return _UNARY[type(node.op)](_value(node.operand))
     if isinstance(node, ast.BinOp) and type(node.op) in _BINARY:
         left, right = _value(node.left), _value(node.right)
-        if isinstance(node.op, ast.Pow) and abs(right) > MAX_EXPONENT:
-            raise ValueError(f"The exponent may be at most {MAX_EXPONENT}.")
-        return _BINARY[type(node.op)](left, right)
+        if isinstance(node.op, ast.Pow):
+            if abs(right) > MAX_EXPONENT:
+                raise ValueError(f"The exponent may be at most {MAX_EXPONENT}.")
+            # Estimated from the logarithm, before the power is worked out.
+            if left != 0 and right * math.log10(abs(left)) > math.log10(MAX_RESULT):
+                raise ValueError(_TOO_LARGE)
+        return _bounded(_BINARY[type(node.op)](left, right))
     raise ValueError(
         "Only numbers, + - * / % ** and parentheses are allowed, for example "
         "(92 - 82) / 82 * 100."
     )
+
+
+def _bounded(result: float) -> float:
+    """The result of one step, if it is a real number of a sensible size."""
+    if isinstance(result, complex):
+        raise ValueError("The result is not a real number.")
+    if not math.isfinite(result) or abs(result) > MAX_RESULT:
+        raise ValueError(_TOO_LARGE)
+    return result
 
 
 def evaluate(expression: str) -> float:

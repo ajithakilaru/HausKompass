@@ -176,6 +176,34 @@ def redact(text: str) -> str:
     return text
 
 
+_PLACEHOLDER = re.compile(r"\[[A-Z_]+_\d+\]")
+# A web address, or a placeholder. Addresses are matched first, so a
+# placeholder inside one is left as it is.
+_UNMASKABLE = re.compile(r"(?P<url>(?i:\b[a-z][a-z0-9+.-]*://|\bmailto:|\bwww\.)[^\s<>\"'`]+)|\[[A-Z_]+_\d+\]")
+# Text in brackets, which may itself hold a placeholder in brackets.
+_BRACKETED = r"[^\[\]\n]*(?:\[[^\[\]\n]*\][^\[\]\n]*)*"
+_IMAGE = re.compile(rf"!\[({_BRACKETED})\](?:\([^)\n]*\)|\[[^\]\n]*\])")
+_LINK = re.compile(rf"\[({_BRACKETED})\]\([^)\n]*\)")
+_LINK_DEFINITION = re.compile(r"^[ \t]{0,3}\[[^\]\n]+\]:[ \t]*\S.*$", re.MULTILINE)
+
+
+def _kept_text(match: re.Match[str]) -> str:
+    text = match.group(1)
+    # "[IBAN_1](...)" keeps its brackets, so the value is still restored.
+    return f"[{text}]" if _PLACEHOLDER.fullmatch(f"[{text}]") else text
+
+
+def without_links(text: str) -> str:
+    """Markdown without images and link addresses: their text stays.
+
+    The app writes no links or images into model text, so any there came
+    from the model, possibly told to by a letter.
+    """
+    text = _IMAGE.sub(_kept_text, text)
+    text = _LINK.sub(_kept_text, text)
+    return _LINK_DEFINITION.sub("", text)
+
+
 class PiiMasker:
     """Replace obvious personal data with placeholders such as [NAME_1].
 
@@ -284,12 +312,26 @@ class PiiMasker:
         self._counts = Counter(state["counts"])
 
     def unmask(self, text: str) -> str:
-        """Restore original values for local display only."""
-        return re.sub(
-            r"\[[A-Z_]+_\d+\]",
-            lambda match: self._originals.get(match.group(0), match.group(0)),
-            text,
-        )
+        """Restore original values for local display only.
+
+        A placeholder inside a web address stays a placeholder: a letter could
+        make the model write a link that carries the real value to a server.
+        """
+
+        def restore(match: re.Match[str]) -> str:
+            if match.group("url"):
+                return match.group(0)
+            return self._originals.get(match.group(0), match.group(0))
+
+        return _UNMASKABLE.sub(restore, text)
+
+    def unmask_for_display(self, text: str) -> str:
+        """Model text made safe to show as Markdown, with the original values.
+
+        Images become their description and links their text, so nothing the
+        model wrote makes the browser load or open an address.
+        """
+        return self.unmask(without_links(text))
 
     def adopt(self, masked_text: str, source_masker: "PiiMasker") -> str:
         """Relabel text masked by source_masker with this masker's placeholders.

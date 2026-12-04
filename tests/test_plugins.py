@@ -5,6 +5,7 @@ import json
 import os
 import sys
 import tempfile
+import time
 import unittest
 import urllib.error
 from datetime import date
@@ -216,6 +217,28 @@ class CalculatorTests(unittest.TestCase):
         ]:
             with self.subTest(expression[:30]), self.assertRaises(ValueError):
                 evaluate(expression)
+
+    def test_a_power_of_a_power_is_refused_before_it_is_worked_out(self) -> None:
+        # Only the exponent was limited: the fourth power below needs
+        # gigabytes and held every user of the server for minutes.
+        evaluate = shipped("calculator").evaluate
+        started = time.monotonic()
+        for expression in [
+            "((9**99)**99)**99**99",
+            "((9**99)**99)**99",
+            "(9**99)**99",
+            "0.5 ** -100",
+            "10 ** 16",
+            "99999999 * 99999999 * 99999999",
+            "1e300 * 1e300",
+            "(-8) ** 0.5",
+        ]:
+            with self.subTest(expression), self.assertRaises(ValueError):
+                evaluate(expression)
+        self.assertLess(time.monotonic() - started, 1)
+        self.assertEqual(evaluate("10 ** 15"), 10**15)
+        self.assertEqual(evaluate("2 ** -2"), 0.25)
+        self.assertAlmostEqual(evaluate("1000 * 1.05 ** 10"), 1628.89, places=2)
 
     def test_the_tool_answers_with_the_rounded_amount(self) -> None:
         [calculate] = shipped("calculator").build_tools(context())
