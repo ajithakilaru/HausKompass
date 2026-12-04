@@ -1,0 +1,58 @@
+[
+  {
+    "case_id": "IN01",
+    "question": "Does the liability policy include damage to rented premises, as the lease requires?",
+    "expected_result": "confirmed_exclusion",
+    "risk": "rented_property",
+    "explanation": "The lease requires cover for damage to rented premises; the policy states an exclusion that names exactly that.",
+    "sources": [
+      {
+        "doc_id": "D11",
+        "document": "SYNTHETISCH_11-gewerbemietvertrag.pdf",
+        "passage": "§ 6 Die Betriebshaftpflichtversicherung des Mieters muss Mietsachschäden einschließen."
+      },
+      {
+        "doc_id": "D09",
+        "document": "SYNTHETISCH_09-betriebshaftpflicht-versicherungsschein.pdf",
+        "passage": "Nicht versichert sind Mietsachschäden an gemieteten Räumen."
+      }
+    ],
+    "note": "A comparison of lines of the documents. Not insurance advice and not a statement on whether a loss is paid."
+  },
+  {
+    "case_id": "IN02",
+    "question": "Does the policy's sum insured reach the minimum the lease asks for?",
+    "expected_result": "potential_gap",
+    "risk": "sum_insured",
+    "required": "5000000.00",
+    "stated": "3000000.00",
+    "explanation": "The lease asks for at least 5,000,000.00 EUR; the policy states 3,000,000.00 EUR for personal injury and property damage. The premium adjustment leaves the cover unchanged.",
+    "sources": [
+      {
+        "doc_id": "D11",
+        "document": "SYNTHETISCH_11-gewerbemietvertrag.pdf",
+        "passage": "über mindestens 5.000.000,00 EUR"
+      },
+      {
+        "doc_id": "D09",
+        "document": "SYNTHETISCH_09-betriebshaftpflicht-versicherungsschein.pdf",
+        "passage": "Deckungssumme für Personenschäden und Sachschäden: 3.000.000,00 EUR"
+      },
+      {
+        "doc_id": "D10",
+        "document": "SYNTHETISCH_10-beitragsanpassung.pdf",
+        "passage": "Der Versicherungsschutz bleibt unverändert."
+      }
+    ],
+    "note": "A comparison of lines of the documents. Not insurance advice and not a statement on whether a loss is paid."
+  },
+  {
+    "case_id": "IN03",
+    "question": "Is the loss of keys to the rented workspace covered by the policy?",
+    "expected_result": "insufficient_information",
+    "risk": "key_loss",
+    "explanation": "Neither the policy nor the adjustment mentions the loss of keys, as included or as excluded, and the policy's general terms are not among the documents.",
+    "sources": [],
+    "note": "A comparison of lines of the documents. Not insurance advice and not a statement on whether a loss is paid."
+  }
+]

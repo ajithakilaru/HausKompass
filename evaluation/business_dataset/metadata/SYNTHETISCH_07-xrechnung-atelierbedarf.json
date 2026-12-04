@@ -1,0 +1,23 @@
+{
+  "doc_id": "D07",
+  "filename": "SYNTHETISCH_07-xrechnung-atelierbedarf.xml",
+  "format": "XRechnung (UBL XML)",
+  "kind": "Incoming XRechnung",
+  "expected_category": "e_invoice",
+  "expected_direction": "incoming",
+  "sender": "Atelierbedarf Muster GmbH",
+  "recipient": "Muster Kreativstudio",
+  "written_on": "2026-07-02",
+  "reference": "AB-2026-1107",
+  "form_fields": [],
+  "synthetic": true,
+  "related_documents": [
+    {
+      "relationship": "possible_duplicate_of",
+      "direction": "to",
+      "doc_id": "D04",
+      "document": "SYNTHETISCH_04-lieferantenrechnung-atelierbedarf.pdf"
+    }
+  ],
+  "sha256": "fb3a36648e0036381292f9384b93edf533ef5569cbd48ba7d30e4a85852f64a9"
+}

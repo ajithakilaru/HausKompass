@@ -1,0 +1,218 @@
+{
+  "as_of": "2026-12-03",
+  "deadlines": [
+    {
+      "deadline_id": "DL01",
+      "what": "Pay supplier invoice NF-2026-0418",
+      "due_date": "2026-05-20",
+      "status": "stated in the document",
+      "past_at_as_of": true,
+      "sources": [
+        {
+          "doc_id": "D03",
+          "document": "SYNTHETISCH_03-lieferantenrechnung-naturfarben.pdf",
+          "passage": "Zahlbar bis 20.05.2026"
+        }
+      ],
+      "note": "Replaced by the reminder's later day to pay; it is not a deadline of its own any more.",
+      "replaced_by": "DL02"
+    },
+    {
+      "deadline_id": "DL02",
+      "what": "Pay the reminded amount of invoice NF-2026-0418",
+      "due_date": "2026-06-17",
+      "status": "stated in the document",
+      "past_at_as_of": true,
+      "sources": [
+        {
+          "doc_id": "D08",
+          "document": "SYNTHETISCH_08-mahnung-naturfarben.pdf",
+          "passage": "Bitte zahlen Sie spätestens bis zum 17.06.2026."
+        }
+      ],
+      "note": "The reminder replaces the invoice's own due date; the amount now includes the reminder fee.",
+      "replaced_by": ""
+    },
+    {
+      "deadline_id": "DL03",
+      "what": "Pay supplier invoice AB-2026-1107",
+      "due_date": "2026-07-16",
+      "status": "stated in the document",
+      "past_at_as_of": true,
+      "sources": [
+        {
+          "doc_id": "D04",
+          "document": "SYNTHETISCH_04-lieferantenrechnung-atelierbedarf.pdf",
+          "passage": "Zahlbar bis 16.07.2026"
+        },
+        {
+          "doc_id": "D07",
+          "document": "SYNTHETISCH_07-xrechnung-atelierbedarf.xml",
+          "passage": "<cbc:DueDate>2026-07-16</cbc:DueDate>"
+        }
+      ],
+      "note": "One deadline, not two: the PDF and the XRechnung are the same invoice.",
+      "replaced_by": ""
+    },
+    {
+      "deadline_id": "DL04",
+      "what": "Customer payment of invoice 2026-007 expected",
+      "due_date": "2026-06-29",
+      "status": "stated in the document",
+      "past_at_as_of": true,
+      "sources": [
+        {
+          "doc_id": "D05",
+          "document": "SYNTHETISCH_05-kundenrechnung-sommerfest.pdf",
+          "passage": "Zahlbar bis 29.06.2026"
+        }
+      ],
+      "note": "",
+      "replaced_by": ""
+    },
+    {
+      "deadline_id": "DL05",
+      "what": "Customer payment of invoice 2026-011 expected",
+      "due_date": "2026-09-28",
+      "status": "stated in the document",
+      "past_at_as_of": true,
+      "sources": [
+        {
+          "doc_id": "D06",
+          "document": "SYNTHETISCH_06-kundenrechnung-brauthenna.pdf",
+          "passage": "Zahlbar bis 28.09.2026"
+        }
+      ],
+      "note": "",
+      "replaced_by": ""
+    },
+    {
+      "deadline_id": "DL06",
+      "what": "Last day for the insurer to receive a cancellation of the liability policy",
+      "due_date": "2026-11-30",
+      "status": "stated in the document",
+      "past_at_as_of": true,
+      "sources": [
+        {
+          "doc_id": "D09",
+          "document": "SYNTHETISCH_09-betriebshaftpflicht-versicherungsschein.pdf",
+          "passage": "Die Kündigung muss dem Versicherer spätestens am 30.11.2026 zugehen."
+        }
+      ],
+      "note": "",
+      "replaced_by": ""
+    },
+    {
+      "deadline_id": "DL07",
+      "what": "The liability policy renews for a year",
+      "due_date": "2027-03-01",
+      "status": "stated in the document",
+      "past_at_as_of": false,
+      "sources": [
+        {
+          "doc_id": "D09",
+          "document": "SYNTHETISCH_09-betriebshaftpflicht-versicherungsschein.pdf",
+          "passage": "Ablauf: 01.03.2027. Der Vertrag verlängert sich um jeweils ein Jahr."
+        }
+      ],
+      "note": "",
+      "replaced_by": ""
+    },
+    {
+      "deadline_id": "DL08",
+      "what": "Cancel the policy because of the premium adjustment",
+      "due_date": null,
+      "status": "manual review required",
+      "past_at_as_of": false,
+      "sources": [
+        {
+          "doc_id": "D10",
+          "document": "SYNTHETISCH_10-beitragsanpassung.pdf",
+          "passage": "Sie können den Vertrag innerhalb eines Monats nach Zugang dieser Mitteilung kündigen."
+        }
+      ],
+      "note": "One month from the day the letter arrived. The documents do not say when it arrived, so no date follows from them.",
+      "replaced_by": ""
+    },
+    {
+      "deadline_id": "DL09",
+      "what": "Pay the deposit for the workspace",
+      "due_date": "2026-09-01",
+      "status": "stated in the document",
+      "past_at_as_of": true,
+      "sources": [
+        {
+          "doc_id": "D11",
+          "document": "SYNTHETISCH_11-gewerbemietvertrag.pdf",
+          "passage": "zahlbar bis zum 01.09.2026"
+        }
+      ],
+      "note": "",
+      "replaced_by": ""
+    },
+    {
+      "deadline_id": "DL10",
+      "what": "The lease of the workspace ends",
+      "due_date": "2028-08-31",
+      "status": "stated in the document",
+      "past_at_as_of": false,
+      "sources": [
+        {
+          "doc_id": "D11",
+          "document": "SYNTHETISCH_11-gewerbemietvertrag.pdf",
+          "passage": "Das Mietverhältnis ist befristet bis zum 31.08.2028."
+        }
+      ],
+      "note": "",
+      "replaced_by": ""
+    },
+    {
+      "deadline_id": "DL11",
+      "what": "Last day for the provider to receive a cancellation of the software subscription",
+      "due_date": "2027-02-28",
+      "status": "stated in the document",
+      "past_at_as_of": false,
+      "sources": [
+        {
+          "doc_id": "D12",
+          "document": "SYNTHETISCH_12-software-abonnement.pdf",
+          "passage": "Die Kündigung muss spätestens am 28.02.2027 eingehen."
+        }
+      ],
+      "note": "",
+      "replaced_by": ""
+    },
+    {
+      "deadline_id": "DL12",
+      "what": "Answer the tax office's request for documents",
+      "due_date": "2026-12-04",
+      "status": "stated in the document",
+      "past_at_as_of": false,
+      "sources": [
+        {
+          "doc_id": "D13",
+          "document": "SYNTHETISCH_13-finanzamt-anforderung.pdf",
+          "passage": "Bitte antworten Sie bis zum 04.12.2026."
+        }
+      ],
+      "note": "",
+      "replaced_by": ""
+    },
+    {
+      "deadline_id": "DL13",
+      "what": "Return the supplier onboarding form",
+      "due_date": "2026-06-05",
+      "status": "stated in the document",
+      "past_at_as_of": true,
+      "sources": [
+        {
+          "doc_id": "D15",
+          "document": "SYNTHETISCH_15-lieferantenstammblatt.pdf",
+          "passage": "Bitte senden Sie das ausgefüllte Formular bis zum 05.06.2026 zurück."
+        }
+      ],
+      "note": "",
+      "replaced_by": ""
+    }
+  ]
+}

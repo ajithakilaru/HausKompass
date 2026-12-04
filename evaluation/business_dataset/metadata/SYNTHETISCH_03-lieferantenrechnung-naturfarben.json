@@ -1,0 +1,23 @@
+{
+  "doc_id": "D03",
+  "filename": "SYNTHETISCH_03-lieferantenrechnung-naturfarben.pdf",
+  "format": "PDF",
+  "kind": "Supplier invoice for materials",
+  "expected_category": "supplier_invoice",
+  "expected_direction": "incoming",
+  "sender": "Naturfarben Beispiel GmbH",
+  "recipient": "Muster Kreativstudio",
+  "written_on": "2026-05-06",
+  "reference": "NF-2026-0418",
+  "form_fields": [],
+  "synthetic": true,
+  "related_documents": [
+    {
+      "relationship": "reminds_of",
+      "direction": "from",
+      "doc_id": "D08",
+      "document": "SYNTHETISCH_08-mahnung-naturfarben.pdf"
+    }
+  ],
+  "sha256": "a00cb5a142b975932e28a1f1e1e75854c806b7b55d9b583ccfd235d1e4c6a407"
+}

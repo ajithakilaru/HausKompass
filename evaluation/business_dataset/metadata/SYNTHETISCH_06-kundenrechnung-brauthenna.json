@@ -1,0 +1,23 @@
+{
+  "doc_id": "D06",
+  "filename": "SYNTHETISCH_06-kundenrechnung-brauthenna.pdf",
+  "format": "PDF",
+  "kind": "Second customer invoice",
+  "expected_category": "customer_invoice",
+  "expected_direction": "outgoing",
+  "sender": "Muster Kreativstudio",
+  "recipient": "Hochzeitsplanung Muster GbR",
+  "written_on": "2026-09-14",
+  "reference": "2026-011",
+  "form_fields": [],
+  "synthetic": true,
+  "related_documents": [
+    {
+      "relationship": "carries_address_of",
+      "direction": "to",
+      "doc_id": "D14",
+      "document": "SYNTHETISCH_14-gewerbeummeldung-bestaetigung.pdf"
+    }
+  ],
+  "sha256": "cd74cb8ecccdefe33e7b10be9af4fddbf951e34882a0605a5a172730a0787b64"
+}

@@ -1,0 +1,35 @@
+{
+  "doc_id": "D13",
+  "filename": "SYNTHETISCH_13-finanzamt-anforderung.pdf",
+  "format": "PDF",
+  "kind": "Tax office letter requesting information",
+  "expected_category": "tax_office",
+  "expected_direction": "incoming",
+  "sender": "Finanzamt Musterstadt",
+  "recipient": "Muster Kreativstudio",
+  "written_on": "2026-11-05",
+  "reference": "00000/00012",
+  "form_fields": [],
+  "synthetic": true,
+  "related_documents": [
+    {
+      "relationship": "asks_for",
+      "direction": "to",
+      "doc_id": "D11",
+      "document": "SYNTHETISCH_11-gewerbemietvertrag.pdf"
+    },
+    {
+      "relationship": "asks_for",
+      "direction": "to",
+      "doc_id": "D14",
+      "document": "SYNTHETISCH_14-gewerbeummeldung-bestaetigung.pdf"
+    },
+    {
+      "relationship": "same_tax_number_as",
+      "direction": "to",
+      "doc_id": "D02",
+      "document": "SYNTHETISCH_02-steuerliche-erfassung.pdf"
+    }
+  ],
+  "sha256": "69dc862e9067dc3b17c1caa2ba2f8a8a6492ee27289c22114cfa20b5e48d8ffb"
+}

@@ -1,0 +1,19 @@
+{
+  "errors": 0,
+  "checked": [
+    "every document says that it is synthetic and names the owner or the business",
+    "every line of a PDF stands in the PDF as written",
+    "one tax number; every IBAN has the check digits 00 and fails the IBAN check",
+    "the business's address on each letter is the one of its date",
+    "invoice items, net, tax, and total add up; the XRechnung carries the figures of its PDF",
+    "each relationship: both documents exist, state what links them, and are in order of time",
+    "every quoted line of every answer key stands in its document",
+    "no question, question ID, or expected answer stands in a document",
+    "the cash history has every month from January 2024 to November 2026, five or more entries each",
+    "service income is seasonal; materials and marketing rise each year; some months are negative",
+    "premium, rent, and subscription payments follow the policy, the lease, and the subscription",
+    "2026-007 is paid, 2026-011 partly paid, NF-2026-0418 and AB-2026-1107 unpaid",
+    "the CSV files and the entries by hand add up to the history; one row is a duplicate",
+    "each month's net cash flow is cash received less cash paid"
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "doc_id": "D08",
+  "filename": "SYNTHETISCH_08-mahnung-naturfarben.pdf",
+  "format": "PDF",
+  "kind": "Payment reminder for the first supplier invoice",
+  "expected_category": "reminder_or_credit",
+  "expected_direction": "incoming",
+  "sender": "Naturfarben Beispiel GmbH",
+  "recipient": "Muster Kreativstudio",
+  "written_on": "2026-06-03",
+  "reference": "NF-2026-0418",
+  "form_fields": [],
+  "synthetic": true,
+  "related_documents": [
+    {
+      "relationship": "reminds_of",
+      "direction": "to",
+      "doc_id": "D03",
+      "document": "SYNTHETISCH_03-lieferantenrechnung-naturfarben.pdf"
+    }
+  ],
+  "sha256": "54aea98403efe783387de9b329eee95d25e367e99d663eaed25d1c8c7fe7b3a0"
+}

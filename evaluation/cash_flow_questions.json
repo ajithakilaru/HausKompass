@@ -1,0 +1,304 @@
+{
+  "description": "Cash flow questions for the business assistant, in English and German, with the tool call that answers each and the figures it must return. The figures were worked out from the rules of the synthetic history (tests/cash_flow_history.py), not from the app's aggregation layer; tests/test_cash_flow_assistant.py runs every case against the real tools. Synthetic test data (SYNTHETISCH): no real business, person, or account.",
+  "today": "2026-12-03",
+  "data": {
+    "history": "tests/cash_flow_history.py: 2024-01-01 to 2026-12-03, operating income and expenses by fixed rules, a monthly internal transfer of 500 and a private withdrawal of 1.000.",
+    "invoices": "Two synthetic supplier invoices: RT-2026-0815 (476,00 EUR, due 17.11.2026, marked open) with a second file of it, and BB-2026-0990 (238,00 EUR, due 15.12.2026) with a payment of 200,00 EUR recorded."
+  },
+  "cases": [
+    {
+      "id": "CF01",
+      "language": "en",
+      "fixture": "history",
+      "question": "What was my cash income in November?",
+      "route": ["get_cash_flow_summary"],
+      "documents": false,
+      "tool": "get_cash_flow_summary",
+      "args": {"period": "2026-11"},
+      "expected": {
+        "period.from": "2026-11-01",
+        "period.to": "2026-11-30",
+        "currency": "EUR",
+        "operating_income": "4235.50",
+        "cash_received": "4235.50",
+        "months.0.status": "Entered"
+      },
+      "reference_answer": "In November 2026 the business received 4.235,50 EUR in cash, all of it operating income (cash flow of this workspace, 01.11.2026-30.11.2026)."
+    },
+    {
+      "id": "CF02",
+      "language": "de",
+      "fixture": "history",
+      "question": "Wie hoch waren meine Einnahmen im November?",
+      "route": ["get_cash_flow_summary"],
+      "documents": false,
+      "tool": "get_cash_flow_summary",
+      "args": {"period": "2026-11"},
+      "expected": {"operating_income": "4235.50", "operating_expenses": "2447.00", "operating_result": "1788.50"},
+      "reference_answer": "Im November 2026 haben Sie 4.235,50 EUR eingenommen (Cashflow dieses Arbeitsbereichs, 01.11.2026-30.11.2026)."
+    },
+    {
+      "id": "CF03",
+      "language": "en",
+      "fixture": "history",
+      "question": "How much did I spend on materials in 2026?",
+      "route": ["get_expenses_by_category"],
+      "documents": false,
+      "tool": "get_expenses_by_category",
+      "args": {"period": "2026", "category": "materials"},
+      "expected": {
+        "total_of_matched_categories": "11088.00",
+        "categories.0.category": "Materials",
+        "categories.0.transactions": 11,
+        "period.counted_up_to": "2026-12-03",
+        "period.has_ended": false
+      },
+      "reference_answer": "In 2026 up to today (03.12.2026) you paid 11.088,00 EUR for materials in 11 payments; the year has not ended."
+    },
+    {
+      "id": "CF04",
+      "language": "de",
+      "fixture": "history",
+      "question": "Wie viel habe ich 2026 für Material ausgegeben?",
+      "route": ["get_expenses_by_category"],
+      "documents": false,
+      "tool": "get_expenses_by_category",
+      "args": {"period": "2026", "category": "Material"},
+      "expected": {"total_of_matched_categories": "11088.00", "categories.0.category_id": "materials"},
+      "reference_answer": "2026 haben Sie bis heute (03.12.2026) 11.088,00 EUR für Material ausgegeben."
+    },
+    {
+      "id": "CF05",
+      "language": "en",
+      "fixture": "history",
+      "question": "Which expense category increased most?",
+      "route": ["compare_financial_periods", "get_expenses_by_category"],
+      "documents": false,
+      "tool": "compare_financial_periods",
+      "args": {},
+      "expected": {
+        "chosen_by_default": true,
+        "period_a.from": "2025-01-01",
+        "period_a.to": "2025-12-03",
+        "period_b.to": "2026-12-03",
+        "expense_category_with_largest_increase": "Marketing",
+        "expense_increases.0.difference": "2750.00",
+        "expense_increases.0.percent": "N/A",
+        "expense_increases.1.category": "Materials",
+        "expense_increases.1.difference": "1980.00",
+        "expense_decreases.0.category": "Professional services",
+        "expense_decreases.0.difference": "-5000.00"
+      },
+      "reference_answer": "Marketing increased most: 2.750,00 EUR from 01.01. to 03.12.2026 against nothing in the same days of 2025 (percentage N/A), followed by materials (+1.980,00 EUR)."
+    },
+    {
+      "id": "CF06",
+      "language": "de",
+      "fixture": "history",
+      "question": "Welche Ausgabenkategorie ist am stärksten gestiegen?",
+      "route": ["compare_financial_periods", "get_expenses_by_category"],
+      "documents": false,
+      "tool": "compare_financial_periods",
+      "args": {},
+      "expected": {"expense_category_with_largest_increase": "Marketing", "expense_increases.0.difference": "2750.00"},
+      "reference_answer": "Am stärksten gestiegen ist Marketing: 2.750,00 EUR vom 01.01. bis 03.12.2026 gegenüber 0,00 EUR im gleichen Zeitraum 2025 (Prozent: N/A)."
+    },
+    {
+      "id": "CF07",
+      "language": "en",
+      "fixture": "history",
+      "question": "Compare January-November 2025 against 2026.",
+      "route": ["compare_financial_periods"],
+      "documents": false,
+      "tool": "compare_financial_periods",
+      "args": {"period_a": "2025-01..2025-11", "period_b": "2026-01..2026-11"},
+      "expected": {
+        "comparable_like_for_like": true,
+        "operating_income.period_a": "44660.00",
+        "operating_income.period_b": "43263.00",
+        "operating_income.difference": "-1397.00",
+        "operating_income.percent": "-3.1",
+        "operating_expenses.period_a": "25107.00",
+        "operating_expenses.period_b": "25857.00",
+        "operating_expenses.percent": "3.0",
+        "operating_net_cash_flow.period_a": "19553.00",
+        "operating_net_cash_flow.period_b": "17406.00",
+        "operating_net_cash_flow.difference": "-2147.00",
+        "operating_net_cash_flow.percent": "-11.0"
+      },
+      "reference_answer": "January-November 2026 against 2025: operating income 43.263,00 EUR (-1.397,00 EUR, -3,1 %), operating expenses 25.857,00 EUR (+750,00 EUR, +3,0 %), operating net cash flow 17.406,00 EUR (-2.147,00 EUR, -11,0 %)."
+    },
+    {
+      "id": "CF08",
+      "language": "de",
+      "fixture": "history",
+      "question": "Vergleiche Januar bis November 2025 mit 2026.",
+      "route": ["compare_financial_periods"],
+      "documents": false,
+      "tool": "compare_financial_periods",
+      "args": {"period_a": "2025-01..2025-11", "period_b": "2026-01..2026-11"},
+      "expected": {"operating_net_cash_flow.difference": "-2147.00", "operating_net_cash_flow.percent": "-11.0"},
+      "reference_answer": "Januar bis November 2026 gegenüber 2025: operativer Netto-Cashflow 17.406,00 EUR statt 19.553,00 EUR (-2.147,00 EUR, -11,0 %)."
+    },
+    {
+      "id": "CF09",
+      "language": "en",
+      "fixture": "history",
+      "question": "What is my average monthly cash outflow?",
+      "route": ["get_cash_flow_summary"],
+      "documents": false,
+      "tool": "get_cash_flow_summary",
+      "args": {},
+      "expected": {
+        "period.from": "2026-01-01",
+        "period.to": "2026-12-03",
+        "monthly_average.cash_paid": "3350.64",
+        "monthly_average.operating_expenses": "2350.64",
+        "monthly_average.months_counted.10": "2026-11"
+      },
+      "reference_answer": "On average 3.350,64 EUR left the business per month in 2026 (January-November, the whole months that have ended); 2.350,64 EUR of it were operating expenses."
+    },
+    {
+      "id": "CF10",
+      "language": "de",
+      "fixture": "history",
+      "question": "Wie hoch ist mein durchschnittlicher monatlicher Geldabfluss?",
+      "route": ["get_cash_flow_summary"],
+      "documents": false,
+      "tool": "get_cash_flow_summary",
+      "args": {},
+      "expected": {"monthly_average.cash_paid": "3350.64"},
+      "reference_answer": "Durchschnittlich flossen 2026 pro Monat 3.350,64 EUR ab (Januar bis November, die abgeschlossenen Monate)."
+    },
+    {
+      "id": "CF11",
+      "language": "en",
+      "fixture": "invoices",
+      "question": "Which supplier invoices are still open?",
+      "route": ["get_open_invoices"],
+      "documents": false,
+      "tool": "get_open_invoices",
+      "args": {"direction": "incoming"},
+      "expected": {
+        "open_count": 2,
+        "open_total_by_currency.EUR": "514.00",
+        "overdue_count": 1,
+        "open.0.number": "RT-2026-0815",
+        "open.0.open_amount": "476.00",
+        "open.1.number": "BB-2026-0990",
+        "open.1.open_amount": "38.00",
+        "open.1.payments_recorded": "200.00",
+        "left_out_possible_duplicates.0": "rechnung-kopie.pdf"
+      },
+      "reference_answer": "Two supplier invoices are open, 514,00 EUR in all: RT-2026-0815 (476,00 EUR, overdue since 17.11.2026) and BB-2026-0990 (38,00 EUR of 238,00 EUR still open, due 15.12.2026)."
+    },
+    {
+      "id": "CF12",
+      "language": "de",
+      "fixture": "invoices",
+      "question": "Welche Lieferantenrechnungen sind noch offen?",
+      "route": ["get_open_invoices"],
+      "documents": false,
+      "tool": "get_open_invoices",
+      "args": {"direction": "incoming"},
+      "expected": {"open_count": 2, "open_total_by_currency.EUR": "514.00"},
+      "reference_answer": "Zwei Lieferantenrechnungen sind offen, zusammen 514,00 EUR."
+    },
+    {
+      "id": "CF13",
+      "language": "en",
+      "fixture": "history",
+      "question": "Why were my expenses higher in October?",
+      "route": ["compare_financial_periods", "get_cash_flow_summary"],
+      "documents": true,
+      "tool": "compare_financial_periods",
+      "args": {"period_a": "2026-09", "period_b": "2026-10"},
+      "expected": {
+        "operating_expenses.period_a": "2391.00",
+        "operating_expenses.period_b": "2419.00",
+        "operating_expenses.difference": "28.00",
+        "expense_increases.0.category": "Materials",
+        "expense_increases.0.difference": "28.00",
+        "expense_increases.0.largest_transactions_b.0.counterparty": "Radteile Muster GmbH",
+        "expense_increases.0.largest_transactions_b.0.amount": "1120.00"
+      },
+      "reference_answer": "Operating expenses were 28,00 EUR higher in October 2026 than in September (2.419,00 against 2.391,00 EUR). The whole increase is in materials: the payment to Radteile Muster GmbH on 08.10.2026 was 1.120,00 EUR against 1.092,00 EUR in September."
+    },
+    {
+      "id": "CF14",
+      "language": "en",
+      "fixture": "history",
+      "question": "Which months had negative net cash flow in 2025?",
+      "route": ["get_cash_flow_summary"],
+      "documents": false,
+      "tool": "get_cash_flow_summary",
+      "args": {"period": "2025"},
+      "expected": {
+        "months_with_negative_net_cash_flow.0.month": "2025-03",
+        "months_with_negative_net_cash_flow.0.net_cash_flow": "-4288.00",
+        "months_with_negative_operating_result.0.operating_result": "-3288.00"
+      },
+      "only_items": {"months_with_negative_net_cash_flow": 1, "months_with_negative_operating_result": 1},
+      "reference_answer": "Only March 2025 had a negative net cash flow: -4.288,00 EUR, of which -3.288,00 EUR operating (a repair of 5.000,00 EUR)."
+    },
+    {
+      "id": "CF15",
+      "language": "de",
+      "fixture": "history",
+      "question": "In welchen Monaten 2025 war der Netto-Cashflow negativ?",
+      "route": ["get_cash_flow_summary"],
+      "documents": false,
+      "tool": "get_cash_flow_summary",
+      "args": {"period": "2025"},
+      "expected": {"months_with_negative_net_cash_flow.0.month": "2025-03"},
+      "only_items": {"months_with_negative_net_cash_flow": 1},
+      "reference_answer": "Nur im März 2025 war der Netto-Cashflow negativ: -4.288,00 EUR."
+    },
+    {
+      "id": "CF16",
+      "language": "en",
+      "fixture": "history",
+      "question": "How much cash did I receive in 2024, and were transfers counted?",
+      "route": ["get_cash_flow_summary"],
+      "documents": false,
+      "tool": "get_cash_flow_summary",
+      "args": {"period": "2024"},
+      "expected": {
+        "cash_received": "45480.00",
+        "not_operating.internal_transfers_in_no_figure": "6000.00",
+        "not_operating.private_withdrawals": "12000.00"
+      },
+      "reference_answer": "In 2024 the business received 45.480,00 EUR. Internal transfers (6.000,00 EUR) are in no figure."
+    },
+    {
+      "id": "CF17",
+      "language": "en",
+      "fixture": "history",
+      "question": "What was my income by category in 2025?",
+      "route": ["get_income_by_category"],
+      "documents": false,
+      "tool": "get_income_by_category",
+      "args": {"period": "2025"},
+      "expected": {
+        "total_of_all_categories": "49080.00",
+        "categories.0.category": "Service revenue",
+        "categories.0.total": "43500.00",
+        "categories.1.category": "Product sales",
+        "categories.1.total": "5580.00"
+      },
+      "reference_answer": "Income 2025: service revenue 43.500,00 EUR and product sales 5.580,00 EUR, 49.080,00 EUR in all."
+    },
+    {
+      "id": "CF18",
+      "language": "de",
+      "fixture": "history",
+      "question": "Welche Zahlungen an Werbung Muster gab es 2026?",
+      "route": ["get_transaction_history"],
+      "documents": false,
+      "tool": "get_transaction_history",
+      "args": {"period": "2026", "search": "Werbung Muster"},
+      "expected": {"count": 11, "sums_by_currency.EUR.operating_expenses": "2750.00", "transactions.0.date": "2026-11-22"},
+      "reference_answer": "2026 gab es bis heute 11 Zahlungen an Werbung Muster über je 250,00 EUR, zusammen 2.750,00 EUR."
+    }
+  ]
+}

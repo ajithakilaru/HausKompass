@@ -1,0 +1,171 @@
+{
+  "note": "Hidden ground truth of a fictional business. Not part of any document; not to be uploaded.",
+  "as_of": "2026-12-03",
+  "business": {
+    "name": "Muster Kreativstudio",
+    "owner": "Anna Weber",
+    "federal_state": "Baden-Württemberg",
+    "type": "Gewerbetreibende Einzelunternehmerin",
+    "employees": 0,
+    "activity": "Henna-Kunst und kreative Dienstleistungen",
+    "started_on": "2024-01-01",
+    "small_business_rule": "§ 19 UStG, for this fictional scenario",
+    "tax_number": "00000/00012",
+    "vat_id": null,
+    "first_address": "Musterweg 7, 70000 Musterstadt",
+    "address_since_move": "Atelierstraße 12, 70000 Musterstadt",
+    "moved_on": "2026-09-01"
+  },
+  "invoices": {
+    "D03": {
+      "number": "NF-2026-0418",
+      "seller": "Naturfarben Beispiel GmbH",
+      "issued": "2026-05-06",
+      "service_date": "2026-05-05",
+      "due": "2026-05-20",
+      "items": [
+        {
+          "text": "Tuben Henna-Paste",
+          "quantity": 12,
+          "unit_price": "12.50",
+          "amount": "150.00"
+        },
+        {
+          "text": "Sets Schablonen",
+          "quantity": 6,
+          "unit_price": "15.00",
+          "amount": "90.00"
+        }
+      ],
+      "net": "240.00",
+      "vat_rate": "0.19",
+      "vat": "45.60",
+      "total": "285.60"
+    },
+    "D04": {
+      "number": "AB-2026-1107",
+      "seller": "Atelierbedarf Muster GmbH",
+      "issued": "2026-07-02",
+      "service_date": "2026-07-01",
+      "due": "2026-07-16",
+      "items": [
+        {
+          "text": "Bogen Transferpapier",
+          "quantity": 30,
+          "unit_price": "2.00",
+          "amount": "60.00"
+        },
+        {
+          "text": "Applikatorflaschen",
+          "quantity": 8,
+          "unit_price": "15.00",
+          "amount": "120.00"
+        }
+      ],
+      "net": "180.00",
+      "vat_rate": "0.19",
+      "vat": "34.20",
+      "total": "214.20"
+    },
+    "D05": {
+      "number": "2026-007",
+      "seller": "Muster Kreativstudio",
+      "issued": "2026-06-15",
+      "service_date": "2026-06-13",
+      "due": "2026-06-29",
+      "items": [
+        {
+          "text": "Stunden Henna-Kunst beim Sommerfest",
+          "quantity": 4,
+          "unit_price": "85.00",
+          "amount": "340.00"
+        },
+        {
+          "text": "Anfahrtspauschale",
+          "quantity": 1,
+          "unit_price": "25.00",
+          "amount": "25.00"
+        }
+      ],
+      "net": "365.00",
+      "vat_rate": null,
+      "vat": "0",
+      "total": "365.00"
+    },
+    "D06": {
+      "number": "2026-011",
+      "seller": "Muster Kreativstudio",
+      "issued": "2026-09-14",
+      "service_date": null,
+      "due": "2026-09-28",
+      "items": [
+        {
+          "text": "Pauschale Brauthenna",
+          "quantity": 1,
+          "unit_price": "230.00",
+          "amount": "230.00"
+        },
+        {
+          "text": "Materialpauschale",
+          "quantity": 1,
+          "unit_price": "50.00",
+          "amount": "50.00"
+        }
+      ],
+      "net": "280.00",
+      "vat_rate": null,
+      "vat": "0",
+      "total": "280.00"
+    }
+  },
+  "liability_policy": {
+    "number": "BHV-2026-55021",
+    "begins": "2024-03-01",
+    "renews_on": "2027-03-01",
+    "cancel_by": "2026-11-30",
+    "sum_insured": "3000000.00",
+    "deductible": "150.00",
+    "premium": "189.00",
+    "premium_from_renewal": "214.00",
+    "exclusions": [
+      "Mietsachschäden an gemieteten Räumen",
+      "Farbstoffe ohne dermatologische Prüfung"
+    ]
+  },
+  "lease": {
+    "number": "GM-2026-044",
+    "begins": "2026-09-01",
+    "ends": "2028-08-31",
+    "rent": "420.00",
+    "service_charge": "80.00",
+    "deposit": "1260.00",
+    "required_sum_insured": "5000000.00"
+  },
+  "software_subscription": {
+    "number": "SW-2026-3391",
+    "begins": "2026-04-01",
+    "monthly_net": "19.00",
+    "minimum_term_ends": "2027-03-31",
+    "cancel_by": "2027-02-28"
+  },
+  "built_in_cases": {
+    "possible_duplicate": [
+      "D04",
+      "D07"
+    ],
+    "unresolved_payment": [
+      "D03",
+      "D08"
+    ],
+    "missing_data": [
+      "D06: no service date",
+      "no VAT ID anywhere (D02 says none was issued)"
+    ],
+    "insurance_exclusions": [
+      "D09"
+    ],
+    "price_increase": [
+      "D10"
+    ]
+  }
+}

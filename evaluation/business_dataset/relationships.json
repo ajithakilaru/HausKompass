@@ -1,0 +1,168 @@
+{
+  "documents": [
+    {
+      "doc_id": "D01",
+      "document": "SYNTHETISCH_01-gewerbeanmeldung.pdf",
+      "kind": "Business registration (Gewerbeanmeldung)"
+    },
+    {
+      "doc_id": "D02",
+      "document": "SYNTHETISCH_02-steuerliche-erfassung.pdf",
+      "kind": "Confirmation of the tax registration"
+    },
+    {
+      "doc_id": "D03",
+      "document": "SYNTHETISCH_03-lieferantenrechnung-naturfarben.pdf",
+      "kind": "Supplier invoice for materials"
+    },
+    {
+      "doc_id": "D04",
+      "document": "SYNTHETISCH_04-lieferantenrechnung-atelierbedarf.pdf",
+      "kind": "Second supplier invoice"
+    },
+    {
+      "doc_id": "D05",
+      "document": "SYNTHETISCH_05-kundenrechnung-sommerfest.pdf",
+      "kind": "Customer invoice for an event"
+    },
+    {
+      "doc_id": "D06",
+      "document": "SYNTHETISCH_06-kundenrechnung-brauthenna.pdf",
+      "kind": "Second customer invoice"
+    },
+    {
+      "doc_id": "D07",
+      "document": "SYNTHETISCH_07-xrechnung-atelierbedarf.xml",
+      "kind": "Incoming XRechnung"
+    },
+    {
+      "doc_id": "D08",
+      "document": "SYNTHETISCH_08-mahnung-naturfarben.pdf",
+      "kind": "Payment reminder for the first supplier invoice"
+    },
+    {
+      "doc_id": "D09",
+      "document": "SYNTHETISCH_09-betriebshaftpflicht-versicherungsschein.pdf",
+      "kind": "Business liability insurance policy"
+    },
+    {
+      "doc_id": "D10",
+      "document": "SYNTHETISCH_10-beitragsanpassung.pdf",
+      "kind": "Insurance premium adjustment"
+    },
+    {
+      "doc_id": "D11",
+      "document": "SYNTHETISCH_11-gewerbemietvertrag.pdf",
+      "kind": "Commercial rental agreement for the workspace"
+    },
+    {
+      "doc_id": "D12",
+      "document": "SYNTHETISCH_12-software-abonnement.pdf",
+      "kind": "Software subscription agreement"
+    },
+    {
+      "doc_id": "D13",
+      "document": "SYNTHETISCH_13-finanzamt-anforderung.pdf",
+      "kind": "Tax office letter requesting information"
+    },
+    {
+      "doc_id": "D14",
+      "document": "SYNTHETISCH_14-gewerbeummeldung-bestaetigung.pdf",
+      "kind": "Confirmation of the change of business address"
+    },
+    {
+      "doc_id": "D15",
+      "document": "SYNTHETISCH_15-lieferantenstammblatt.pdf",
+      "kind": "Supplier onboarding form"
+    }
+  ],
+  "relationships": [
+    {
+      "from": "D02",
+      "relationship": "confirms",
+      "to": "D01",
+      "both_state": "Henna-Kunst und kreative Dienstleistungen",
+      "why": "The tax office registers the business the trade office registered."
+    },
+    {
+      "from": "D07",
+      "relationship": "possible_duplicate_of",
+      "to": "D04",
+      "both_state": "AB-2026-1107",
+      "why": "The same invoice number, supplier, and amounts, once as PDF and once as XML."
+    },
+    {
+      "from": "D08",
+      "relationship": "reminds_of",
+      "to": "D03",
+      "both_state": "NF-2026-0418",
+      "why": "The reminder names the invoice number and its amount."
+    },
+    {
+      "from": "D10",
+      "relationship": "adjusts",
+      "to": "D09",
+      "both_state": "BHV-2026-55021",
+      "why": "The same policy number; the yearly premium changes."
+    },
+    {
+      "from": "D11",
+      "relationship": "requires_cover_of",
+      "to": "D09",
+      "both_state": "Betriebshaftpflichtversicherung",
+      "why": "The lease asks for a liability insurance; the policy is the one the business has."
+    },
+    {
+      "from": "D14",
+      "relationship": "changes",
+      "to": "D01",
+      "both_state": "GA-2026-0312",
+      "why": "The registered place of business moves."
+    },
+    {
+      "from": "D14",
+      "relationship": "follows_from",
+      "to": "D11",
+      "both_state": "Atelierstraße 12",
+      "why": "The new place of business is the rented workspace."
+    },
+    {
+      "from": "D13",
+      "relationship": "asks_for",
+      "to": "D11",
+      "both_state": "mietvertrag",
+      "why": "The tax office asks for a copy of the lease."
+    },
+    {
+      "from": "D13",
+      "relationship": "asks_for",
+      "to": "D14",
+      "both_state": "Gewerbeamt",
+      "why": "The tax office asks for the trade office's confirmation of the move."
+    },
+    {
+      "from": "D13",
+      "relationship": "same_tax_number_as",
+      "to": "D02",
+      "both_state": "00000/00012",
+      "why": "Both letters carry the tax number."
+    },
+    {
+      "from": "D05",
+      "relationship": "invoices_sender_of",
+      "to": "D15",
+      "both_state": "Eventagentur Beispiel GmbH",
+      "why": "The agency that sent the form is the invoice's customer."
+    },
+    {
+      "from": "D06",
+      "relationship": "carries_address_of",
+      "to": "D14",
+      "both_state": "Atelierstraße 12",
+      "why": "Written after the move, with the new address."
+    }
+  ],
+  "standalone": [
+    "D12"
+  ]
+}

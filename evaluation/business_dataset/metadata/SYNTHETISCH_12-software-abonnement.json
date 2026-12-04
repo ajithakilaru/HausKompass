@@ -1,0 +1,16 @@
+{
+  "doc_id": "D12",
+  "filename": "SYNTHETISCH_12-software-abonnement.pdf",
+  "format": "PDF",
+  "kind": "Software subscription agreement",
+  "expected_category": "subscription",
+  "expected_direction": "incoming",
+  "sender": "Buchhaltung Beispiel Software GmbH",
+  "recipient": "Muster Kreativstudio",
+  "written_on": "2026-03-25",
+  "reference": "SW-2026-3391",
+  "form_fields": [],
+  "synthetic": true,
+  "related_documents": [],
+  "sha256": "aedefe845a1220669cfa5a2ca369ec3b71d5b991c870768a059d596a05c5294a"
+}

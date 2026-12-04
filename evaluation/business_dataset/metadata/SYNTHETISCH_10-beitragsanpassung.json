@@ -1,0 +1,23 @@
+{
+  "doc_id": "D10",
+  "filename": "SYNTHETISCH_10-beitragsanpassung.pdf",
+  "format": "PDF",
+  "kind": "Insurance premium adjustment",
+  "expected_category": "liability_insurance",
+  "expected_direction": "incoming",
+  "sender": "Muster Versicherung AG",
+  "recipient": "Muster Kreativstudio",
+  "written_on": "2026-10-12",
+  "reference": "BHV-2026-55021",
+  "form_fields": [],
+  "synthetic": true,
+  "related_documents": [
+    {
+      "relationship": "adjusts",
+      "direction": "to",
+      "doc_id": "D09",
+      "document": "SYNTHETISCH_09-betriebshaftpflicht-versicherungsschein.pdf"
+    }
+  ],
+  "sha256": "49b6c0aec3d6ad38de43c4c3caa6d6fd38d2ac5c1a7a3249b144d15c334d7128"
+}

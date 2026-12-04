@@ -1,0 +1,23 @@
+{
+  "doc_id": "D04",
+  "filename": "SYNTHETISCH_04-lieferantenrechnung-atelierbedarf.pdf",
+  "format": "PDF",
+  "kind": "Second supplier invoice",
+  "expected_category": "supplier_invoice",
+  "expected_direction": "incoming",
+  "sender": "Atelierbedarf Muster GmbH",
+  "recipient": "Muster Kreativstudio",
+  "written_on": "2026-07-02",
+  "reference": "AB-2026-1107",
+  "form_fields": [],
+  "synthetic": true,
+  "related_documents": [
+    {
+      "relationship": "possible_duplicate_of",
+      "direction": "from",
+      "doc_id": "D07",
+      "document": "SYNTHETISCH_07-xrechnung-atelierbedarf.xml"
+    }
+  ],
+  "sha256": "de2f85f38962dbc8e9158dac6f8930e922c0e7cb080aa74abdf4a9988e35c8d4"
+}

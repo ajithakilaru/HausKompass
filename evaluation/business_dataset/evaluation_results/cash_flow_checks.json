@@ -1,0 +1,2011 @@
+[
+  {
+    "area": "import",
+    "check": "history file: every row ready",
+    "expected": [
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready"
+    ],
+    "found": [
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready",
+      "ready"
+    ],
+    "agrees": true
+  },
+  {
+    "area": "import",
+    "check": "history file: rows imported",
+    "expected": 373,
+    "found": 373,
+    "agrees": true
+  },
+  {
+    "area": "duplicates",
+    "check": "November file: only the duplicate row is flagged",
+    "expected": [
+      0
+    ],
+    "found": [
+      0
+    ],
+    "agrees": true
+  },
+  {
+    "area": "duplicates",
+    "check": "November file: imported, left out",
+    "expected": [
+      9,
+      1
+    ],
+    "found": [
+      9,
+      1
+    ],
+    "agrees": true
+  },
+  {
+    "area": "manual entries",
+    "check": "entered by hand",
+    "expected": 3,
+    "found": 3,
+    "agrees": true
+  },
+  {
+    "area": "history",
+    "check": "transactions in the workspace",
+    "expected": 385,
+    "found": 385,
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2024-01 figures",
+    "expected": {
+      "transactions": 11,
+      "operating_income": "520.00",
+      "operating_expenses": "582.20",
+      "cash_received": "1520.00",
+      "cash_paid": "882.20",
+      "net_cash_flow": "637.80"
+    },
+    "found": {
+      "transactions": 11,
+      "operating_income": "520.00",
+      "operating_expenses": "582.20",
+      "cash_received": "1520.00",
+      "cash_paid": "882.20",
+      "net_cash_flow": "637.80"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2024-02 figures",
+    "expected": {
+      "transactions": 8,
+      "operating_income": "560.00",
+      "operating_expenses": "112.10",
+      "cash_received": "560.00",
+      "cash_paid": "412.10",
+      "net_cash_flow": "147.90"
+    },
+    "found": {
+      "transactions": 8,
+      "operating_income": "560.00",
+      "operating_expenses": "112.10",
+      "cash_received": "560.00",
+      "cash_paid": "412.10",
+      "net_cash_flow": "147.90"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2024-03 figures",
+    "expected": {
+      "transactions": 9,
+      "operating_income": "780.00",
+      "operating_expenses": "327.50",
+      "cash_received": "780.00",
+      "cash_paid": "827.50",
+      "net_cash_flow": "-47.50"
+    },
+    "found": {
+      "transactions": 9,
+      "operating_income": "780.00",
+      "operating_expenses": "327.50",
+      "cash_received": "780.00",
+      "cash_paid": "827.50",
+      "net_cash_flow": "-47.50"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2024-04 figures",
+    "expected": {
+      "transactions": 11,
+      "operating_income": "1040.00",
+      "operating_expenses": "374.60",
+      "cash_received": "1040.00",
+      "cash_paid": "874.60",
+      "net_cash_flow": "165.40"
+    },
+    "found": {
+      "transactions": 11,
+      "operating_income": "1040.00",
+      "operating_expenses": "374.60",
+      "cash_received": "1040.00",
+      "cash_paid": "874.60",
+      "net_cash_flow": "165.40"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2024-05 figures",
+    "expected": {
+      "transactions": 10,
+      "operating_income": "1480.00",
+      "operating_expenses": "222.50",
+      "cash_received": "1480.00",
+      "cash_paid": "722.50",
+      "net_cash_flow": "757.50"
+    },
+    "found": {
+      "transactions": 10,
+      "operating_income": "1480.00",
+      "operating_expenses": "222.50",
+      "cash_received": "1480.00",
+      "cash_paid": "722.50",
+      "net_cash_flow": "757.50"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2024-06 figures",
+    "expected": {
+      "transactions": 11,
+      "operating_income": "1980.00",
+      "operating_expenses": "324.50",
+      "cash_received": "1980.00",
+      "cash_paid": "824.50",
+      "net_cash_flow": "1155.50"
+    },
+    "found": {
+      "transactions": 11,
+      "operating_income": "1980.00",
+      "operating_expenses": "324.50",
+      "cash_received": "1980.00",
+      "cash_paid": "824.50",
+      "net_cash_flow": "1155.50"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2024-07 figures",
+    "expected": {
+      "transactions": 13,
+      "operating_income": "2240.00",
+      "operating_expenses": "380.60",
+      "cash_received": "2240.00",
+      "cash_paid": "880.60",
+      "net_cash_flow": "1359.40"
+    },
+    "found": {
+      "transactions": 13,
+      "operating_income": "2240.00",
+      "operating_expenses": "380.60",
+      "cash_received": "2240.00",
+      "cash_paid": "880.60",
+      "net_cash_flow": "1359.40"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2024-08 figures",
+    "expected": {
+      "transactions": 12,
+      "operating_income": "2120.00",
+      "operating_expenses": "341.30",
+      "cash_received": "2120.00",
+      "cash_paid": "841.30",
+      "net_cash_flow": "1278.70"
+    },
+    "found": {
+      "transactions": 12,
+      "operating_income": "2120.00",
+      "operating_expenses": "341.30",
+      "cash_received": "2120.00",
+      "cash_paid": "841.30",
+      "net_cash_flow": "1278.70"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2024-09 figures",
+    "expected": {
+      "transactions": 10,
+      "operating_income": "1460.00",
+      "operating_expenses": "220.10",
+      "cash_received": "1460.00",
+      "cash_paid": "720.10",
+      "net_cash_flow": "739.90"
+    },
+    "found": {
+      "transactions": 10,
+      "operating_income": "1460.00",
+      "operating_expenses": "220.10",
+      "cash_received": "1460.00",
+      "cash_paid": "720.10",
+      "net_cash_flow": "739.90"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2024-10 figures",
+    "expected": {
+      "transactions": 10,
+      "operating_income": "880.00",
+      "operating_expenses": "175.40",
+      "cash_received": "880.00",
+      "cash_paid": "675.40",
+      "net_cash_flow": "204.60"
+    },
+    "found": {
+      "transactions": 10,
+      "operating_income": "880.00",
+      "operating_expenses": "175.40",
+      "cash_received": "880.00",
+      "cash_paid": "675.40",
+      "net_cash_flow": "204.60"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2024-11 figures",
+    "expected": {
+      "transactions": 9,
+      "operating_income": "880.00",
+      "operating_expenses": "128.90",
+      "cash_received": "880.00",
+      "cash_paid": "428.90",
+      "net_cash_flow": "451.10"
+    },
+    "found": {
+      "transactions": 9,
+      "operating_income": "880.00",
+      "operating_expenses": "128.90",
+      "cash_received": "880.00",
+      "cash_paid": "428.90",
+      "net_cash_flow": "451.10"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2024-12 figures",
+    "expected": {
+      "transactions": 10,
+      "operating_income": "1400.00",
+      "operating_expenses": "162.50",
+      "cash_received": "1400.00",
+      "cash_paid": "462.50",
+      "net_cash_flow": "937.50"
+    },
+    "found": {
+      "transactions": 10,
+      "operating_income": "1400.00",
+      "operating_expenses": "162.50",
+      "cash_received": "1400.00",
+      "cash_paid": "462.50",
+      "net_cash_flow": "937.50"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2025-01 figures",
+    "expected": {
+      "transactions": 10,
+      "operating_income": "570.00",
+      "operating_expenses": "1349.60",
+      "cash_received": "570.00",
+      "cash_paid": "1649.60",
+      "net_cash_flow": "-1079.60"
+    },
+    "found": {
+      "transactions": 10,
+      "operating_income": "570.00",
+      "operating_expenses": "1349.60",
+      "cash_received": "570.00",
+      "cash_paid": "1649.60",
+      "net_cash_flow": "-1079.60"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2025-02 figures",
+    "expected": {
+      "transactions": 8,
+      "operating_income": "615.00",
+      "operating_expenses": "151.00",
+      "cash_received": "615.00",
+      "cash_paid": "451.00",
+      "net_cash_flow": "164.00"
+    },
+    "found": {
+      "transactions": 8,
+      "operating_income": "615.00",
+      "operating_expenses": "151.00",
+      "cash_received": "615.00",
+      "cash_paid": "451.00",
+      "net_cash_flow": "164.00"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2025-03 figures",
+    "expected": {
+      "transactions": 11,
+      "operating_income": "860.00",
+      "operating_expenses": "374.30",
+      "cash_received": "860.00",
+      "cash_paid": "1024.30",
+      "net_cash_flow": "-164.30"
+    },
+    "found": {
+      "transactions": 11,
+      "operating_income": "860.00",
+      "operating_expenses": "374.30",
+      "cash_received": "860.00",
+      "cash_paid": "1024.30",
+      "net_cash_flow": "-164.30"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2025-04 figures",
+    "expected": {
+      "transactions": 12,
+      "operating_income": "1145.00",
+      "operating_expenses": "640.10",
+      "cash_received": "1145.00",
+      "cash_paid": "1290.10",
+      "net_cash_flow": "-145.10"
+    },
+    "found": {
+      "transactions": 12,
+      "operating_income": "1145.00",
+      "operating_expenses": "640.10",
+      "cash_received": "1145.00",
+      "cash_paid": "1290.10",
+      "net_cash_flow": "-145.10"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2025-05 figures",
+    "expected": {
+      "transactions": 11,
+      "operating_income": "1630.00",
+      "operating_expenses": "673.10",
+      "cash_received": "1630.00",
+      "cash_paid": "1323.10",
+      "net_cash_flow": "306.90"
+    },
+    "found": {
+      "transactions": 11,
+      "operating_income": "1630.00",
+      "operating_expenses": "673.10",
+      "cash_received": "1630.00",
+      "cash_paid": "1323.10",
+      "net_cash_flow": "306.90"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2025-06 figures",
+    "expected": {
+      "transactions": 13,
+      "operating_income": "2180.00",
+      "operating_expenses": "418.10",
+      "cash_received": "2180.00",
+      "cash_paid": "1068.10",
+      "net_cash_flow": "1111.90"
+    },
+    "found": {
+      "transactions": 13,
+      "operating_income": "2180.00",
+      "operating_expenses": "418.10",
+      "cash_received": "2180.00",
+      "cash_paid": "1068.10",
+      "net_cash_flow": "1111.90"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2025-07 figures",
+    "expected": {
+      "transactions": 13,
+      "operating_income": "2465.00",
+      "operating_expenses": "482.90",
+      "cash_received": "2465.00",
+      "cash_paid": "1132.90",
+      "net_cash_flow": "1332.10"
+    },
+    "found": {
+      "transactions": 13,
+      "operating_income": "2465.00",
+      "operating_expenses": "482.90",
+      "cash_received": "2465.00",
+      "cash_paid": "1132.90",
+      "net_cash_flow": "1332.10"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2025-08 figures",
+    "expected": {
+      "transactions": 12,
+      "operating_income": "2330.00",
+      "operating_expenses": "439.10",
+      "cash_received": "2330.00",
+      "cash_paid": "1089.10",
+      "net_cash_flow": "1240.90"
+    },
+    "found": {
+      "transactions": 12,
+      "operating_income": "2330.00",
+      "operating_expenses": "439.10",
+      "cash_received": "2330.00",
+      "cash_paid": "1089.10",
+      "net_cash_flow": "1240.90"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2025-09 figures",
+    "expected": {
+      "transactions": 11,
+      "operating_income": "1605.00",
+      "operating_expenses": "289.60",
+      "cash_received": "1605.00",
+      "cash_paid": "939.60",
+      "net_cash_flow": "665.40"
+    },
+    "found": {
+      "transactions": 11,
+      "operating_income": "1605.00",
+      "operating_expenses": "289.60",
+      "cash_received": "1605.00",
+      "cash_paid": "939.60",
+      "net_cash_flow": "665.40"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2025-10 figures",
+    "expected": {
+      "transactions": 10,
+      "operating_income": "970.00",
+      "operating_expenses": "225.60",
+      "cash_received": "970.00",
+      "cash_paid": "875.60",
+      "net_cash_flow": "94.40"
+    },
+    "found": {
+      "transactions": 10,
+      "operating_income": "970.00",
+      "operating_expenses": "225.60",
+      "cash_received": "970.00",
+      "cash_paid": "875.60",
+      "net_cash_flow": "94.40"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2025-11 figures",
+    "expected": {
+      "transactions": 9,
+      "operating_income": "980.00",
+      "operating_expenses": "172.70",
+      "cash_received": "980.00",
+      "cash_paid": "472.70",
+      "net_cash_flow": "507.30"
+    },
+    "found": {
+      "transactions": 9,
+      "operating_income": "980.00",
+      "operating_expenses": "172.70",
+      "cash_received": "980.00",
+      "cash_paid": "472.70",
+      "net_cash_flow": "507.30"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2025-12 figures",
+    "expected": {
+      "transactions": 11,
+      "operating_income": "1560.00",
+      "operating_expenses": "216.10",
+      "cash_received": "1560.00",
+      "cash_paid": "516.10",
+      "net_cash_flow": "1043.90"
+    },
+    "found": {
+      "transactions": 11,
+      "operating_income": "1560.00",
+      "operating_expenses": "216.10",
+      "cash_received": "1560.00",
+      "cash_paid": "516.10",
+      "net_cash_flow": "1043.90"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2026-01 figures",
+    "expected": {
+      "transactions": 9,
+      "operating_income": "600.00",
+      "operating_expenses": "216.80",
+      "cash_received": "600.00",
+      "cash_paid": "516.80",
+      "net_cash_flow": "83.20"
+    },
+    "found": {
+      "transactions": 9,
+      "operating_income": "600.00",
+      "operating_expenses": "216.80",
+      "cash_received": "600.00",
+      "cash_paid": "516.80",
+      "net_cash_flow": "83.20"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2026-02 figures",
+    "expected": {
+      "transactions": 8,
+      "operating_income": "645.00",
+      "operating_expenses": "199.55",
+      "cash_received": "645.00",
+      "cash_paid": "499.55",
+      "net_cash_flow": "145.45"
+    },
+    "found": {
+      "transactions": 8,
+      "operating_income": "645.00",
+      "operating_expenses": "199.55",
+      "cash_received": "645.00",
+      "cash_paid": "499.55",
+      "net_cash_flow": "145.45"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2026-03 figures",
+    "expected": {
+      "transactions": 11,
+      "operating_income": "895.00",
+      "operating_expenses": "431.05",
+      "cash_received": "895.00",
+      "cash_paid": "1181.05",
+      "net_cash_flow": "-286.05"
+    },
+    "found": {
+      "transactions": 11,
+      "operating_income": "895.00",
+      "operating_expenses": "431.05",
+      "cash_received": "895.00",
+      "cash_paid": "1181.05",
+      "net_cash_flow": "-286.05"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2026-04 figures",
+    "expected": {
+      "transactions": 12,
+      "operating_income": "1195.00",
+      "operating_expenses": "850.66",
+      "cash_received": "1195.00",
+      "cash_paid": "1600.66",
+      "net_cash_flow": "-405.66"
+    },
+    "found": {
+      "transactions": 12,
+      "operating_income": "1195.00",
+      "operating_expenses": "850.66",
+      "cash_received": "1195.00",
+      "cash_paid": "1600.66",
+      "net_cash_flow": "-405.66"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2026-05 figures",
+    "expected": {
+      "transactions": 12,
+      "operating_income": "1700.00",
+      "operating_expenses": "931.61",
+      "cash_received": "1700.00",
+      "cash_paid": "1681.61",
+      "net_cash_flow": "18.39"
+    },
+    "found": {
+      "transactions": 12,
+      "operating_income": "1700.00",
+      "operating_expenses": "931.61",
+      "cash_received": "1700.00",
+      "cash_paid": "1681.61",
+      "net_cash_flow": "18.39"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2026-06 figures",
+    "expected": {
+      "transactions": 15,
+      "operating_income": "2640.00",
+      "operating_expenses": "664.36",
+      "cash_received": "2640.00",
+      "cash_paid": "1414.36",
+      "net_cash_flow": "1225.64"
+    },
+    "found": {
+      "transactions": 15,
+      "operating_income": "2640.00",
+      "operating_expenses": "664.36",
+      "cash_received": "2640.00",
+      "cash_paid": "1414.36",
+      "net_cash_flow": "1225.64"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2026-07 figures",
+    "expected": {
+      "transactions": 13,
+      "operating_income": "2575.00",
+      "operating_expenses": "620.26",
+      "cash_received": "2575.00",
+      "cash_paid": "1370.26",
+      "net_cash_flow": "1204.74"
+    },
+    "found": {
+      "transactions": 13,
+      "operating_income": "2575.00",
+      "operating_expenses": "620.26",
+      "cash_received": "2575.00",
+      "cash_paid": "1370.26",
+      "net_cash_flow": "1204.74"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2026-08 figures",
+    "expected": {
+      "transactions": 14,
+      "operating_income": "2440.00",
+      "operating_expenses": "1212.41",
+      "cash_received": "3940.00",
+      "cash_paid": "1962.41",
+      "net_cash_flow": "1977.59"
+    },
+    "found": {
+      "transactions": 14,
+      "operating_income": "2440.00",
+      "operating_expenses": "1212.41",
+      "cash_received": "3940.00",
+      "cash_paid": "1962.41",
+      "net_cash_flow": "1977.59"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2026-09 figures",
+    "expected": {
+      "transactions": 13,
+      "operating_income": "1830.00",
+      "operating_expenses": "888.21",
+      "cash_received": "1830.00",
+      "cash_paid": "1638.21",
+      "net_cash_flow": "191.79"
+    },
+    "found": {
+      "transactions": 13,
+      "operating_income": "1830.00",
+      "operating_expenses": "888.21",
+      "cash_received": "1830.00",
+      "cash_paid": "1638.21",
+      "net_cash_flow": "191.79"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2026-10 figures",
+    "expected": {
+      "transactions": 11,
+      "operating_income": "1010.00",
+      "operating_expenses": "799.21",
+      "cash_received": "1010.00",
+      "cash_paid": "1549.21",
+      "net_cash_flow": "-539.21"
+    },
+    "found": {
+      "transactions": 11,
+      "operating_income": "1010.00",
+      "operating_expenses": "799.21",
+      "cash_received": "1010.00",
+      "cash_paid": "1549.21",
+      "net_cash_flow": "-539.21"
+    },
+    "agrees": true
+  },
+  {
+    "area": "monthly",
+    "check": "2026-11 figures",
+    "expected": {
+      "transactions": 12,
+      "operating_income": "1045.00",
+      "operating_expenses": "777.26",
+      "cash_received": "1045.00",
+      "cash_paid": "1077.26",
+      "net_cash_flow": "-32.26"
+    },
+    "found": {
+      "transactions": 12,
+      "operating_income": "1045.00",
+      "operating_expenses": "777.26",
+      "cash_received": "1045.00",
+      "cash_paid": "1077.26",
+      "net_cash_flow": "-32.26"
+    },
+    "agrees": true
+  },
+  {
+    "area": "charts",
+    "check": "bar chart: two series a month",
+    "expected": 70,
+    "found": 70,
+    "agrees": true
+  },
+  {
+    "area": "charts",
+    "check": "net line: months and cumulative net at the end",
+    "expected": [
+      35,
+      16449.22
+    ],
+    "found": [
+      35,
+      16449.22
+    ],
+    "agrees": true
+  },
+  {
+    "area": "categories",
+    "check": "2024 category totals",
+    "expected": {
+      "income": {
+        "goods_sold": "600.00",
+        "services": "14740.00"
+      },
+      "expense": {
+        "insurance": "189.00",
+        "marketing": "420.00",
+        "materials": "1948.80",
+        "office": "99.60",
+        "other_expense": "450.00",
+        "software": "118.80",
+        "travel": "126.00"
+      }
+    },
+    "found": {
+      "income": {
+        "services": "14740.00",
+        "goods_sold": "600.00"
+      },
+      "expense": {
+        "materials": "1948.80",
+        "other_expense": "450.00",
+        "marketing": "420.00",
+        "insurance": "189.00",
+        "travel": "126.00",
+        "software": "118.80",
+        "office": "99.60"
+      }
+    },
+    "agrees": true
+  },
+  {
+    "area": "yearly",
+    "check": "2024 operating income, expenses",
+    "expected": [
+      "15340.00",
+      "3352.20"
+    ],
+    "found": [
+      "15340.00",
+      "3352.20"
+    ],
+    "agrees": true
+  },
+  {
+    "area": "categories",
+    "check": "2025 category totals",
+    "expected": {
+      "income": {
+        "goods_sold": "690.00",
+        "services": "16220.00"
+      },
+      "expense": {
+        "insurance": "189.00",
+        "marketing": "840.00",
+        "materials": "2480.80",
+        "office": "99.60",
+        "other_expense": "1180.00",
+        "professional_services": "380.00",
+        "software": "118.80",
+        "travel": "144.00"
+      }
+    },
+    "found": {
+      "income": {
+        "services": "16220.00",
+        "goods_sold": "690.00"
+      },
+      "expense": {
+        "materials": "2480.80",
+        "other_expense": "1180.00",
+        "marketing": "840.00",
+        "professional_services": "380.00",
+        "insurance": "189.00",
+        "travel": "144.00",
+        "software": "118.80",
+        "office": "99.60"
+      }
+    },
+    "agrees": true
+  },
+  {
+    "area": "yearly",
+    "check": "2025 operating income, expenses",
+    "expected": [
+      "16910.00",
+      "5432.20"
+    ],
+    "found": [
+      "16910.00",
+      "5432.20"
+    ],
+    "agrees": true
+  },
+  {
+    "area": "categories",
+    "check": "2026 category totals",
+    "expected": {
+      "income": {
+        "goods_sold": "240.00",
+        "services": "16335.00"
+      },
+      "expense": {
+        "insurance": "189.00",
+        "marketing": "1380.00",
+        "materials": "2987.20",
+        "office": "99.60",
+        "other_expense": "640.00",
+        "professional_services": "420.00",
+        "rent": "1500.00",
+        "software": "210.58",
+        "travel": "165.00"
+      }
+    },
+    "found": {
+      "income": {
+        "services": "16335.00",
+        "goods_sold": "240.00"
+      },
+      "expense": {
+        "materials": "2987.20",
+        "rent": "1500.00",
+        "marketing": "1380.00",
+        "other_expense": "640.00",
+        "professional_services": "420.00",
+        "software": "210.58",
+        "insurance": "189.00",
+        "travel": "165.00",
+        "office": "99.60"
+      }
+    },
+    "agrees": true
+  },
+  {
+    "area": "yearly",
+    "check": "2026 operating income, expenses",
+    "expected": [
+      "16575.00",
+      "7591.38"
+    ],
+    "found": [
+      "16575.00",
+      "7591.38"
+    ],
+    "agrees": true
+  },
+  {
+    "area": "reconciliation",
+    "check": "D03 NF-2026-0418: payment status and part paid",
+    "expected": [
+      "open",
+      ""
+    ],
+    "found": [
+      "open",
+      ""
+    ],
+    "agrees": true
+  },
+  {
+    "area": "reconciliation",
+    "check": "D04 AB-2026-1107: payment status and part paid",
+    "expected": [
+      "open",
+      ""
+    ],
+    "found": [
+      "open",
+      ""
+    ],
+    "agrees": true
+  },
+  {
+    "area": "reconciliation",
+    "check": "D05 2026-007: payment status and part paid",
+    "expected": [
+      "paid",
+      ""
+    ],
+    "found": [
+      "paid",
+      ""
+    ],
+    "agrees": true
+  },
+  {
+    "area": "reconciliation",
+    "check": "D06 2026-011: payment status and part paid",
+    "expected": [
+      "partially_paid",
+      "150.00"
+    ],
+    "found": [
+      "partially_paid",
+      "150.00"
+    ],
+    "agrees": true
+  },
+  {
+    "area": "assistant tools",
+    "check": "CQ01 What was my operating income in November 2026?",
+    "expected": {
+      "operating_income": "1045.00"
+    },
+    "found": {
+      "operating_income": "1045.00"
+    },
+    "agrees": true
+  },
+  {
+    "area": "assistant tools",
+    "check": "CQ02 What was the net cash flow in July 2025?",
+    "expected": {
+      "net_cash_flow": "1332.10"
+    },
+    "found": {
+      "net_cash_flow": "1332.10"
+    },
+    "agrees": true
+  },
+  {
+    "area": "assistant tools",
+    "check": "CQ03 Which months of 2026 had a negative net cash flow?",
+    "expected": {
+      "months_with_negative_net_cash_flow[].month": [
+        "2026-03",
+        "2026-04",
+        "2026-10",
+        "2026-11"
+      ]
+    },
+    "found": {
+      "months_with_negative_net_cash_flow[].month": [
+        "2026-03",
+        "2026-04",
+        "2026-10",
+        "2026-11"
+      ]
+    },
+    "agrees": true
+  },
+  {
+    "area": "assistant tools",
+    "check": "CQ04 What was my average monthly cash outflow in 2025?",
+    "expected": {
+      "monthly_average.cash_paid": "986.02"
+    },
+    "found": {
+      "monthly_average.cash_paid": "986.02"
+    },
+    "agrees": true
+  },
+  {
+    "area": "assistant tools",
+    "check": "CQ05 How much did I spend on materials in 2026?",
+    "expected": {
+      "total_of_matched_categories": "2987.20"
+    },
+    "found": {
+      "total_of_matched_categories": "2987.20"
+    },
+    "agrees": true
+  },
+  {
+    "area": "assistant tools",
+    "check": "CQ06 How much did I spend on marketing in 2025?",
+    "expected": {
+      "total_of_matched_categories": "840.00"
+    },
+    "found": {
+      "total_of_matched_categories": "840.00"
+    },
+    "agrees": true
+  },
+  {
+    "area": "assistant tools",
+    "check": "CQ07 What did software subscriptions cost in 2026?",
+    "expected": {
+      "total_of_matched_categories": "210.58"
+    },
+    "found": {
+      "total_of_matched_categories": "210.58"
+    },
+    "agrees": true
+  },
+  {
+    "area": "assistant tools",
+    "check": "CQ08 Compare January to November 2025 with 2026: operating income.",
+    "expected": {
+      "operating_income.difference": "1225.00",
+      "operating_income.percent": "8.0"
+    },
+    "found": {
+      "operating_income.difference": "1225.00",
+      "operating_income.percent": "8.0"
+    },
+    "agrees": true
+  },
+  {
+    "area": "assistant tools",
+    "check": "CQ09 Which expense category increased most from 2025 to 2026?",
+    "expected": {
+      "expense_category_with_largest_increase": "Business rent"
+    },
+    "found": {
+      "expense_category_with_largest_increase": "Business rent"
+    },
+    "agrees": true
+  },
+  {
+    "area": "assistant tools",
+    "check": "CQ10 Which supplier invoices are still open?",
+    "expected": {
+      "open_count": 2,
+      "open_total_by_currency.EUR": "499.80"
+    },
+    "found": {
+      "open_count": 2,
+      "open_total_by_currency.EUR": "499.80"
+    },
+    "agrees": true
+  },
+  {
+    "area": "assistant tools",
+    "check": "CQ11 Which customer invoices are still open?",
+    "expected": {
+      "open_count": 1,
+      "open_total_by_currency.EUR": "130.00",
+      "open.0.payments_recorded": "150.00"
+    },
+    "found": {
+      "open_count": 1,
+      "open_total_by_currency.EUR": "130.00",
+      "open.0.payments_recorded": "150.00"
+    },
+    "agrees": true
+  },
+  {
+    "area": "assistant tools",
+    "check": "CQ12 How much did I withdraw privately in 2025?",
+    "expected": {
+      "not_operating.private_withdrawals": "6400.00",
+      "operating_result": "11477.80"
+    },
+    "found": {
+      "not_operating.private_withdrawals": "6400.00",
+      "operating_result": "11477.80"
+    },
+    "agrees": true
+  },
+  {
+    "area": "assistant tools",
+    "check": "CQ13 What was my operating result in 2024?",
+    "expected": {
+      "operating_result": "11987.80"
+    },
+    "found": {
+      "operating_result": "11987.80"
+    },
+    "agrees": true
+  },
+  {
+    "area": "assistant tools",
+    "check": "CQ14 How many software payments were there in November 2026?",
+    "expected": {
+      "count": 1
+    },
+    "found": {
+      "count": 1
+    },
+    "agrees": true
+  },
+  {
+    "area": "assistant tools",
+    "check": "CQ15 What was my cash flow in 2023?",
+    "expected": {
+      "has_records": false
+    },
+    "found": {
+      "has_records": false
+    },
+    "agrees": true
+  },
+  {
+    "area": "assistant tools",
+    "check": "CQ16 Have I paid the rent deposit yet?",
+    "expected": {
+      "count": 0
+    },
+    "found": {
+      "count": 0
+    },
+    "agrees": true
+  },
+  {
+    "area": "report export",
+    "check": "the same data give the same ZIP, byte for byte",
+    "expected": true,
+    "found": true,
+    "agrees": true
+  },
+  {
+    "area": "report export",
+    "check": "files in the 2025 ZIP: README, 4 CSV, manifest, 2 PDF",
+    "expected": 8,
+    "found": 8,
+    "agrees": true
+  },
+  {
+    "area": "report export",
+    "check": "2025 transactions in the manifest",
+    "expected": 131,
+    "found": 131,
+    "agrees": true
+  },
+  {
+    "area": "report export",
+    "check": "2025 operating income from the manifest",
+    "expected": "16910.00",
+    "found": "16910.00",
+    "agrees": true
+  },
+  {
+    "area": "report export",
+    "check": "2023 (before the records): no transactions exported",
+    "expected": true,
+    "found": true,
+    "agrees": true
+  },
+  {
+    "area": "isolation",
+    "check": "personal workspace: cash flow tools refused",
+    "expected": true,
+    "found": true,
+    "agrees": true
+  },
+  {
+    "area": "isolation",
+    "check": "another account: the business transactions refused",
+    "expected": true,
+    "found": true,
+    "agrees": true
+  },
+  {
+    "area": "isolation",
+    "check": "a second business workspace starts empty",
+    "expected": 0,
+    "found": 0,
+    "agrees": true
+  }
+]

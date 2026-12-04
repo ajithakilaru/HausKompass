@@ -1,0 +1,63 @@
+{
+  "note": "What HausKompass Business showed for the dataset, run in a temporary folder with no model.",
+  "as_of": "2026-12-03",
+  "documents": {
+    "agree": 42,
+    "checks": 42
+  },
+  "cash_flow": {
+    "agree": 77,
+    "checks": 77
+  },
+  "cash_flow_by_area": {
+    "import": {
+      "agree": 2,
+      "checks": 2
+    },
+    "duplicates": {
+      "agree": 2,
+      "checks": 2
+    },
+    "manual entries": {
+      "agree": 1,
+      "checks": 1
+    },
+    "history": {
+      "agree": 1,
+      "checks": 1
+    },
+    "monthly": {
+      "agree": 35,
+      "checks": 35
+    },
+    "charts": {
+      "agree": 2,
+      "checks": 2
+    },
+    "categories": {
+      "agree": 3,
+      "checks": 3
+    },
+    "yearly": {
+      "agree": 3,
+      "checks": 3
+    },
+    "reconciliation": {
+      "agree": 4,
+      "checks": 4
+    },
+    "assistant tools": {
+      "agree": 16,
+      "checks": 16
+    },
+    "report export": {
+      "agree": 5,
+      "checks": 5
+    },
+    "isolation": {
+      "agree": 3,
+      "checks": 3
+    }
+  },
+  "differences": []
+}

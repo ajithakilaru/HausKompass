@@ -1,0 +1,375 @@
+﻿Hinweis;SYNTHETISCH - Testdaten - keine echten Umsätze
+Buchungstag;Betrag;Art;Kategorie;Gegenpartei;Verwendungszweck
+03.01.2024;1.000,00;Privateinlage;;Anna Weber;Startkapital
+04.01.2024;200,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 01/2024 (1)
+05.01.2024;-35,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 01/2024
+08.01.2024;-37,44;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 01/2024
+09.01.2024;170,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 01/2024 (2)
+10.01.2024;-450,00;Ausgabe;Sonstige Ausgaben;Atelierbedarf Muster GmbH;Startausstattung Atelier
+11.01.2024;-24,90;Ausgabe;Bürobedarf;Bürobedarf Beispiel;Büromaterial 01/2024
+13.01.2024;150,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 01/2024 (3)
+15.01.2024;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 01/2024
+18.01.2024;-24,96;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 01/2024
+28.01.2024;-300,00;Privatentnahme;;Anna Weber;Privatentnahme 01/2024
+04.02.2024;215,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 02/2024 (1)
+05.02.2024;-35,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 02/2024
+08.02.2024;-40,32;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 02/2024
+09.02.2024;180,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 02/2024 (2)
+13.02.2024;165,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 02/2024 (3)
+15.02.2024;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 02/2024
+18.02.2024;-26,88;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 02/2024
+28.02.2024;-300,00;Privatentnahme;;Anna Weber;Privatentnahme 02/2024
+01.03.2024;-189,00;Ausgabe;Versicherung;Muster Versicherung AG;Jahresbeitrag BHV-2026-55021 2024
+04.03.2024;300,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 03/2024 (1)
+05.03.2024;-35,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 03/2024
+08.03.2024;-56,16;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 03/2024
+09.03.2024;250,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 03/2024 (2)
+13.03.2024;230,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 03/2024 (3)
+15.03.2024;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 03/2024
+18.03.2024;-37,44;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 03/2024
+28.03.2024;-500,00;Privatentnahme;;Anna Weber;Privatentnahme 03/2024
+02.04.2024;-180,00;Ausgabe;Material;Naturfarben Beispiel GmbH;Saisonvorrat Henna 2024
+04.04.2024;325,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 04/2024 (1)
+05.04.2024;-35,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 04/2024
+08.04.2024;-74,88;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 04/2024
+09.04.2024;270,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 04/2024 (2)
+11.04.2024;-24,90;Ausgabe;Bürobedarf;Bürobedarf Beispiel;Büromaterial 04/2024
+13.04.2024;245,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 04/2024 (3)
+15.04.2024;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 04/2024
+17.04.2024;200,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 04/2024 (4)
+18.04.2024;-49,92;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 04/2024
+28.04.2024;-500,00;Privatentnahme;;Anna Weber;Privatentnahme 04/2024
+04.05.2024;395,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 05/2024 (1)
+05.05.2024;-35,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 05/2024
+08.05.2024;-106,56;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 05/2024
+09.05.2024;330,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 05/2024 (2)
+13.05.2024;295,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 05/2024 (3)
+15.05.2024;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 05/2024
+17.05.2024;245,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 05/2024 (4)
+18.05.2024;-71,04;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 05/2024
+21.05.2024;215,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 05/2024 (5)
+28.05.2024;-500,00;Privatentnahme;;Anna Weber;Privatentnahme 05/2024
+04.06.2024;530,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 06/2024 (1)
+05.06.2024;-35,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 06/2024
+08.06.2024;-142,56;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 06/2024
+09.06.2024;440,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 06/2024 (2)
+13.06.2024;395,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 06/2024 (3)
+15.06.2024;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 06/2024
+17.06.2024;330,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 06/2024 (4)
+18.06.2024;-95,04;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 06/2024
+20.06.2024;-42,00;Ausgabe;Fahrtkosten;Tankstelle Beispiel;Fahrten zu Sommerfesten 06/2024
+21.06.2024;285,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 06/2024 (5)
+28.06.2024;-500,00;Privatentnahme;;Anna Weber;Privatentnahme 06/2024
+04.07.2024;540,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 07/2024 (1)
+05.07.2024;-35,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 07/2024
+08.07.2024;-161,28;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 07/2024
+09.07.2024;450,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 07/2024 (2)
+11.07.2024;-24,90;Ausgabe;Bürobedarf;Bürobedarf Beispiel;Büromaterial 07/2024
+13.07.2024;405,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 07/2024 (3)
+15.07.2024;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 07/2024
+17.07.2024;335,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 07/2024 (4)
+18.07.2024;-107,52;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 07/2024
+20.07.2024;-42,00;Ausgabe;Fahrtkosten;Tankstelle Beispiel;Fahrten zu Sommerfesten 07/2024
+21.07.2024;290,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 07/2024 (5)
+25.07.2024;220,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 07/2024 (6)
+28.07.2024;-500,00;Privatentnahme;;Anna Weber;Privatentnahme 07/2024
+04.08.2024;510,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 08/2024 (1)
+05.08.2024;-35,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 08/2024
+08.08.2024;-152,64;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 08/2024
+09.08.2024;425,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 08/2024 (2)
+13.08.2024;380,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 08/2024 (3)
+15.08.2024;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 08/2024
+17.08.2024;320,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 08/2024 (4)
+18.08.2024;-101,76;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 08/2024
+20.08.2024;-42,00;Ausgabe;Fahrtkosten;Tankstelle Beispiel;Fahrten zu Sommerfesten 08/2024
+21.08.2024;275,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 08/2024 (5)
+25.08.2024;210,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 08/2024 (6)
+28.08.2024;-500,00;Privatentnahme;;Anna Weber;Privatentnahme 08/2024
+04.09.2024;390,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 09/2024 (1)
+05.09.2024;-35,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 09/2024
+08.09.2024;-105,12;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 09/2024
+09.09.2024;325,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 09/2024 (2)
+13.09.2024;290,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 09/2024 (3)
+15.09.2024;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 09/2024
+17.09.2024;245,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 09/2024 (4)
+18.09.2024;-70,08;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 09/2024
+21.09.2024;210,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 09/2024 (5)
+28.09.2024;-500,00;Privatentnahme;;Anna Weber;Privatentnahme 09/2024
+04.10.2024;275,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 10/2024 (1)
+05.10.2024;-35,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 10/2024
+08.10.2024;-63,36;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 10/2024
+09.10.2024;230,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 10/2024 (2)
+11.10.2024;-24,90;Ausgabe;Bürobedarf;Bürobedarf Beispiel;Büromaterial 10/2024
+13.10.2024;205,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 10/2024 (3)
+15.10.2024;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 10/2024
+17.10.2024;170,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 10/2024 (4)
+18.10.2024;-42,24;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 10/2024
+28.10.2024;-500,00;Privatentnahme;;Anna Weber;Privatentnahme 10/2024
+04.11.2024;270,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 11/2024 (1)
+05.11.2024;-35,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 11/2024
+06.11.2024;180,00;Einnahme;Warenverkauf;Weihnachtsmarkt Musterstadt;Henna-Sets Weihnachtsmarkt 11/2024
+08.11.2024;-50,40;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 11/2024
+09.11.2024;225,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 11/2024 (2)
+13.11.2024;205,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 11/2024 (3)
+15.11.2024;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 11/2024
+18.11.2024;-33,60;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 11/2024
+28.11.2024;-300,00;Privatentnahme;;Anna Weber;Privatentnahme 11/2024
+04.12.2024;305,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 12/2024 (1)
+05.12.2024;-35,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 12/2024
+06.12.2024;420,00;Einnahme;Warenverkauf;Weihnachtsmarkt Musterstadt;Henna-Sets Weihnachtsmarkt 12/2024
+08.12.2024;-70,56;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 12/2024
+09.12.2024;255,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 12/2024 (2)
+13.12.2024;230,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 12/2024 (3)
+15.12.2024;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 12/2024
+17.12.2024;190,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 12/2024 (4)
+18.12.2024;-47,04;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 12/2024
+28.12.2024;-300,00;Privatentnahme;;Anna Weber;Privatentnahme 12/2024
+04.01.2025;220,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 01/2025 (1)
+05.01.2025;-55,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 01/2025
+08.01.2025;-47,88;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 01/2025
+09.01.2025;185,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 01/2025 (2)
+11.01.2025;-24,90;Ausgabe;Bürobedarf;Bürobedarf Beispiel;Büromaterial 01/2025
+13.01.2025;165,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 01/2025 (3)
+14.01.2025;-1.180,00;Ausgabe;Sonstige Ausgaben;Atelierbedarf Muster GmbH;Airbrush-Ausrüstung
+15.01.2025;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 01/2025
+18.01.2025;-31,92;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 01/2025
+28.01.2025;-300,00;Privatentnahme;;Anna Weber;Privatentnahme 01/2025
+04.02.2025;240,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 02/2025 (1)
+05.02.2025;-55,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 02/2025
+08.02.2025;-51,66;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 02/2025
+09.02.2025;200,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 02/2025 (2)
+13.02.2025;175,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 02/2025 (3)
+15.02.2025;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 02/2025
+18.02.2025;-34,44;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 02/2025
+28.02.2025;-300,00;Privatentnahme;;Anna Weber;Privatentnahme 02/2025
+01.03.2025;-189,00;Ausgabe;Versicherung;Muster Versicherung AG;Jahresbeitrag BHV-2026-55021 2025
+04.03.2025;270,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 03/2025 (1)
+05.03.2025;-55,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 03/2025
+08.03.2025;-72,24;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 03/2025
+09.03.2025;225,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 03/2025 (2)
+13.03.2025;200,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 03/2025 (3)
+15.03.2025;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 03/2025
+17.03.2025;165,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 03/2025 (4)
+18.03.2025;-48,16;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 03/2025
+28.03.2025;-650,00;Privatentnahme;;Anna Weber;Privatentnahme 03/2025
+31.03.2025;250,00;Umbuchung;;Eigenes Konto;Bareinzahlung Kasse auf Bank 03/2025
+02.04.2025;-210,00;Ausgabe;Material;Naturfarben Beispiel GmbH;Saisonvorrat Henna 2025
+04.04.2025;355,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 04/2025 (1)
+05.04.2025;-55,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 04/2025
+07.04.2025;-180,00;Ausgabe;Werbung;Druckerei Beispiel;Flyer und Plakate 04/2025
+08.04.2025;-96,18;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 04/2025
+09.04.2025;295,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 04/2025 (2)
+11.04.2025;-24,90;Ausgabe;Bürobedarf;Bürobedarf Beispiel;Büromaterial 04/2025
+13.04.2025;270,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 04/2025 (3)
+15.04.2025;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 04/2025
+17.04.2025;225,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 04/2025 (4)
+18.04.2025;-64,12;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 04/2025
+28.04.2025;-650,00;Privatentnahme;;Anna Weber;Privatentnahme 04/2025
+04.05.2025;435,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 05/2025 (1)
+05.05.2025;-55,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 05/2025
+08.05.2025;-136,92;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 05/2025
+09.05.2025;360,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 05/2025 (2)
+12.05.2025;-380,00;Ausgabe;Beratung;Steuerberatung Beispiel;Steuererklärung 2024
+13.05.2025;325,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 05/2025 (3)
+15.05.2025;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 05/2025
+17.05.2025;270,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 05/2025 (4)
+18.05.2025;-91,28;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 05/2025
+21.05.2025;240,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 05/2025 (5)
+28.05.2025;-650,00;Privatentnahme;;Anna Weber;Privatentnahme 05/2025
+04.06.2025;525,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 06/2025 (1)
+05.06.2025;-55,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 06/2025
+08.06.2025;-183,12;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 06/2025
+09.06.2025;435,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 06/2025 (2)
+13.06.2025;390,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 06/2025 (3)
+15.06.2025;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 06/2025
+17.06.2025;325,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 06/2025 (4)
+18.06.2025;-122,08;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 06/2025
+20.06.2025;-48,00;Ausgabe;Fahrtkosten;Tankstelle Beispiel;Fahrten zu Sommerfesten 06/2025
+21.06.2025;285,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 06/2025 (5)
+25.06.2025;220,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 06/2025 (6)
+28.06.2025;-650,00;Privatentnahme;;Anna Weber;Privatentnahme 06/2025
+30.06.2025;250,00;Umbuchung;;Eigenes Konto;Bareinzahlung Kasse auf Bank 06/2025
+04.07.2025;590,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 07/2025 (1)
+05.07.2025;-55,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 07/2025
+08.07.2025;-207,06;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 07/2025
+09.07.2025;495,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 07/2025 (2)
+11.07.2025;-24,90;Ausgabe;Bürobedarf;Bürobedarf Beispiel;Büromaterial 07/2025
+13.07.2025;445,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 07/2025 (3)
+15.07.2025;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 07/2025
+17.07.2025;370,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 07/2025 (4)
+18.07.2025;-138,04;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 07/2025
+20.07.2025;-48,00;Ausgabe;Fahrtkosten;Tankstelle Beispiel;Fahrten zu Sommerfesten 07/2025
+21.07.2025;320,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 07/2025 (5)
+25.07.2025;245,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 07/2025 (6)
+28.07.2025;-650,00;Privatentnahme;;Anna Weber;Privatentnahme 07/2025
+04.08.2025;560,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 08/2025 (1)
+05.08.2025;-55,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 08/2025
+08.08.2025;-195,72;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 08/2025
+09.08.2025;465,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 08/2025 (2)
+13.08.2025;420,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 08/2025 (3)
+15.08.2025;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 08/2025
+17.08.2025;350,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 08/2025 (4)
+18.08.2025;-130,48;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 08/2025
+20.08.2025;-48,00;Ausgabe;Fahrtkosten;Tankstelle Beispiel;Fahrten zu Sommerfesten 08/2025
+21.08.2025;305,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 08/2025 (5)
+25.08.2025;230,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 08/2025 (6)
+28.08.2025;-650,00;Privatentnahme;;Anna Weber;Privatentnahme 08/2025
+04.09.2025;430,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 09/2025 (1)
+05.09.2025;-55,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 09/2025
+08.09.2025;-134,82;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 09/2025
+09.09.2025;355,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 09/2025 (2)
+13.09.2025;320,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 09/2025 (3)
+15.09.2025;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 09/2025
+17.09.2025;270,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 09/2025 (4)
+18.09.2025;-89,88;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 09/2025
+21.09.2025;230,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 09/2025 (5)
+28.09.2025;-650,00;Privatentnahme;;Anna Weber;Privatentnahme 09/2025
+30.09.2025;250,00;Umbuchung;;Eigenes Konto;Bareinzahlung Kasse auf Bank 09/2025
+04.10.2025;300,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 10/2025 (1)
+05.10.2025;-55,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 10/2025
+08.10.2025;-81,48;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 10/2025
+09.10.2025;250,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 10/2025 (2)
+11.10.2025;-24,90;Ausgabe;Bürobedarf;Bürobedarf Beispiel;Büromaterial 10/2025
+13.10.2025;225,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 10/2025 (3)
+15.10.2025;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 10/2025
+17.10.2025;195,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 10/2025 (4)
+18.10.2025;-54,32;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 10/2025
+28.10.2025;-650,00;Privatentnahme;;Anna Weber;Privatentnahme 10/2025
+04.11.2025;300,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 11/2025 (1)
+05.11.2025;-55,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 11/2025
+06.11.2025;210,00;Einnahme;Warenverkauf;Weihnachtsmarkt Musterstadt;Henna-Sets Weihnachtsmarkt 11/2025
+08.11.2025;-64,68;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 11/2025
+09.11.2025;250,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 11/2025 (2)
+13.11.2025;220,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 11/2025 (3)
+15.11.2025;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 11/2025
+18.11.2025;-43,12;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 11/2025
+28.11.2025;-300,00;Privatentnahme;;Anna Weber;Privatentnahme 11/2025
+04.12.2025;335,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 12/2025 (1)
+05.12.2025;-55,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 12/2025
+06.12.2025;480,00;Einnahme;Warenverkauf;Weihnachtsmarkt Musterstadt;Henna-Sets Weihnachtsmarkt 12/2025
+08.12.2025;-90,72;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 12/2025
+09.12.2025;280,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 12/2025 (2)
+13.12.2025;250,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 12/2025 (3)
+15.12.2025;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 12/2025
+17.12.2025;215,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 12/2025 (4)
+18.12.2025;-60,48;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 12/2025
+28.12.2025;-300,00;Privatentnahme;;Anna Weber;Privatentnahme 12/2025
+31.12.2025;250,00;Umbuchung;;Eigenes Konto;Bareinzahlung Kasse auf Bank 12/2025
+04.01.2026;230,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 01/2026 (1)
+05.01.2026;-80,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 01/2026
+08.01.2026;-61,20;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 01/2026
+09.01.2026;195,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 01/2026 (2)
+11.01.2026;-24,90;Ausgabe;Bürobedarf;Bürobedarf Beispiel;Büromaterial 01/2026
+13.01.2026;175,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 01/2026 (3)
+15.01.2026;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 01/2026
+18.01.2026;-40,80;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 01/2026
+28.01.2026;-300,00;Privatentnahme;;Anna Weber;Privatentnahme 01/2026
+04.02.2026;250,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 02/2026 (1)
+05.02.2026;-80,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 02/2026
+08.02.2026;-65,79;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 02/2026
+09.02.2026;210,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 02/2026 (2)
+13.02.2026;185,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 02/2026 (3)
+15.02.2026;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 02/2026
+18.02.2026;-43,86;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 02/2026
+28.02.2026;-300,00;Privatentnahme;;Anna Weber;Privatentnahme 02/2026
+01.03.2026;-189,00;Ausgabe;Versicherung;Muster Versicherung AG;Jahresbeitrag BHV-2026-55021 2026
+04.03.2026;280,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 03/2026 (1)
+05.03.2026;-80,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 03/2026
+08.03.2026;-91,29;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 03/2026
+09.03.2026;230,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 03/2026 (2)
+13.03.2026;210,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 03/2026 (3)
+15.03.2026;-9,90;Ausgabe;Software;Termin Beispiel App;Online-Terminbuchung 03/2026
+17.03.2026;175,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 03/2026 (4)
+18.03.2026;-60,86;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 03/2026
+28.03.2026;-750,00;Privatentnahme;;Anna Weber;Privatentnahme 03/2026
+31.03.2026;250,00;Umbuchung;;Eigenes Konto;Bareinzahlung Kasse auf Bank 03/2026
+01.04.2026;-22,61;Ausgabe;Software;Buchhaltung Beispiel Software GmbH;Abo SW-2026-3391 04/2026
+02.04.2026;-260,00;Ausgabe;Material;Naturfarben Beispiel GmbH;Saisonvorrat Henna 2026
+04.04.2026;370,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 04/2026 (1)
+05.04.2026;-80,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 04/2026
+07.04.2026;-260,00;Ausgabe;Werbung;Druckerei Beispiel;Flyer und Plakate 04/2026
+08.04.2026;-121,89;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 04/2026
+09.04.2026;310,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 04/2026 (2)
+11.04.2026;-24,90;Ausgabe;Bürobedarf;Bürobedarf Beispiel;Büromaterial 04/2026
+13.04.2026;280,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 04/2026 (3)
+17.04.2026;235,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 04/2026 (4)
+18.04.2026;-81,26;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 04/2026
+28.04.2026;-750,00;Privatentnahme;;Anna Weber;Privatentnahme 04/2026
+01.05.2026;-22,61;Ausgabe;Software;Buchhaltung Beispiel Software GmbH;Abo SW-2026-3391 05/2026
+04.05.2026;455,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 05/2026 (1)
+05.05.2026;-80,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 05/2026
+07.05.2026;-120,00;Ausgabe;Werbung;Druckerei Beispiel;Flyer und Plakate 05/2026
+08.05.2026;-173,40;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 05/2026
+09.05.2026;380,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 05/2026 (2)
+12.05.2026;-420,00;Ausgabe;Beratung;Steuerberatung Beispiel;Steuererklärung 2025
+13.05.2026;340,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 05/2026 (3)
+17.05.2026;285,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 05/2026 (4)
+18.05.2026;-115,60;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 05/2026
+21.05.2026;240,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 05/2026 (5)
+28.05.2026;-750,00;Privatentnahme;;Anna Weber;Privatentnahme 05/2026
+01.06.2026;-22,61;Ausgabe;Software;Buchhaltung Beispiel Software GmbH;Abo SW-2026-3391 06/2026
+04.06.2026;545,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 06/2026 (1)
+05.06.2026;-80,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 06/2026
+07.06.2026;-120,00;Ausgabe;Werbung;Druckerei Beispiel;Flyer und Plakate 06/2026
+08.06.2026;-232,05;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 06/2026
+09.06.2026;455,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 06/2026 (2)
+13.06.2026;410,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 06/2026 (3)
+17.06.2026;340,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 06/2026 (4)
+18.06.2026;-154,70;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 06/2026
+20.06.2026;-55,00;Ausgabe;Fahrtkosten;Tankstelle Beispiel;Fahrten zu Sommerfesten 06/2026
+21.06.2026;295,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 06/2026 (5)
+25.06.2026;230,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 06/2026 (6)
+26.06.2026;365,00;Einnahme;Dienstleistung;Eventagentur Beispiel GmbH;Rechnung 2026-007
+28.06.2026;-750,00;Privatentnahme;;Anna Weber;Privatentnahme 06/2026
+30.06.2026;250,00;Umbuchung;;Eigenes Konto;Bareinzahlung Kasse auf Bank 06/2026
+01.07.2026;-22,61;Ausgabe;Software;Buchhaltung Beispiel Software GmbH;Abo SW-2026-3391 07/2026
+04.07.2026;620,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 07/2026 (1)
+05.07.2026;-80,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 07/2026
+08.07.2026;-262,65;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 07/2026
+09.07.2026;515,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 07/2026 (2)
+11.07.2026;-24,90;Ausgabe;Bürobedarf;Bürobedarf Beispiel;Büromaterial 07/2026
+13.07.2026;465,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 07/2026 (3)
+17.07.2026;385,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 07/2026 (4)
+18.07.2026;-175,10;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 07/2026
+20.07.2026;-55,00;Ausgabe;Fahrtkosten;Tankstelle Beispiel;Fahrten zu Sommerfesten 07/2026
+21.07.2026;335,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 07/2026 (5)
+25.07.2026;255,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 07/2026 (6)
+28.07.2026;-750,00;Privatentnahme;;Anna Weber;Privatentnahme 07/2026
+01.08.2026;-22,61;Ausgabe;Software;Buchhaltung Beispiel Software GmbH;Abo SW-2026-3391 08/2026
+04.08.2026;585,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 08/2026 (1)
+05.08.2026;-80,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 08/2026
+08.08.2026;-248,88;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 08/2026
+09.08.2026;490,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 08/2026 (2)
+13.08.2026;440,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 08/2026 (3)
+17.08.2026;365,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 08/2026 (4)
+18.08.2026;-165,92;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 08/2026
+20.08.2026;-55,00;Ausgabe;Fahrtkosten;Tankstelle Beispiel;Fahrten zu Sommerfesten 08/2026
+20.08.2026;1.500,00;Privateinlage;;Anna Weber;Einlage für den Umzug
+21.08.2026;315,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 08/2026 (5)
+24.08.2026;-640,00;Ausgabe;Sonstige Ausgaben;Transporte Beispiel;Umzug ins Atelier
+25.08.2026;245,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 08/2026 (6)
+28.08.2026;-750,00;Privatentnahme;;Anna Weber;Privatentnahme 08/2026
+01.09.2026;-22,61;Ausgabe;Software;Buchhaltung Beispiel Software GmbH;Abo SW-2026-3391 09/2026
+03.09.2026;-500,00;Ausgabe;Miete;Immobilien Beispiel KG;Miete GM-2026-044 09/2026
+04.09.2026;450,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 09/2026 (1)
+05.09.2026;-80,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 09/2026
+08.09.2026;-171,36;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 09/2026
+09.09.2026;375,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 09/2026 (2)
+13.09.2026;335,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 09/2026 (3)
+17.09.2026;280,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 09/2026 (4)
+18.09.2026;-114,24;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 09/2026
+21.09.2026;240,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 09/2026 (5)
+28.09.2026;-750,00;Privatentnahme;;Anna Weber;Privatentnahme 09/2026
+30.09.2026;250,00;Umbuchung;;Eigenes Konto;Bareinzahlung Kasse auf Bank 09/2026
+30.09.2026;150,00;Einnahme;Dienstleistung;Hochzeitsplanung Muster GbR;Teilzahlung Rechnung 2026-011
+01.10.2026;-22,61;Ausgabe;Software;Buchhaltung Beispiel Software GmbH;Abo SW-2026-3391 10/2026
+03.10.2026;-500,00;Ausgabe;Miete;Immobilien Beispiel KG;Miete GM-2026-044 10/2026
+04.10.2026;315,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 10/2026 (1)
+05.10.2026;-80,00;Ausgabe;Werbung;Social Media Beispiel;Anzeigen 10/2026
+08.10.2026;-103,02;Ausgabe;Material;Naturfarben Beispiel GmbH;Henna-Paste und Öle 10/2026
+09.10.2026;260,00;Einnahme;Dienstleistung;Laufkundschaft;Henna-Termine 10/2026 (2)
+11.10.2026;-24,90;Ausgabe;Bürobedarf;Bürobedarf Beispiel;Büromaterial 10/2026
+13.10.2026;235,00;Einnahme;Dienstleistung;Veranstaltungskundschaft;Henna-Termine 10/2026 (3)
+17.10.2026;200,00;Einnahme;Dienstleistung;Privatkundschaft;Henna-Termine 10/2026 (4)
+18.10.2026;-68,68;Ausgabe;Material;Atelierbedarf Muster GmbH;Schablonen und Zubehör 10/2026
+28.10.2026;-750,00;Privatentnahme;;Anna Weber;Privatentnahme 10/2026

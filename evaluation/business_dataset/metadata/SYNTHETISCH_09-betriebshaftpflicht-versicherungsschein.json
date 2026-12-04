@@ -1,0 +1,29 @@
+{
+  "doc_id": "D09",
+  "filename": "SYNTHETISCH_09-betriebshaftpflicht-versicherungsschein.pdf",
+  "format": "PDF",
+  "kind": "Business liability insurance policy",
+  "expected_category": "liability_insurance",
+  "expected_direction": "incoming",
+  "sender": "Muster Versicherung AG",
+  "recipient": "Muster Kreativstudio",
+  "written_on": "2024-02-20",
+  "reference": "BHV-2026-55021",
+  "form_fields": [],
+  "synthetic": true,
+  "related_documents": [
+    {
+      "relationship": "adjusts",
+      "direction": "from",
+      "doc_id": "D10",
+      "document": "SYNTHETISCH_10-beitragsanpassung.pdf"
+    },
+    {
+      "relationship": "requires_cover_of",
+      "direction": "from",
+      "doc_id": "D11",
+      "document": "SYNTHETISCH_11-gewerbemietvertrag.pdf"
+    }
+  ],
+  "sha256": "d2269ed166ca9dcf387860c376efb7f95058fbee2ea804e3bc9bb5b6a63a6eec"
+}

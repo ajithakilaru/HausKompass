@@ -1,0 +1,434 @@
+[
+  {
+    "check": "D01 category and direction",
+    "expected": [
+      "registration",
+      "incoming"
+    ],
+    "found": [
+      "registration",
+      "incoming"
+    ],
+    "agrees": true
+  },
+  {
+    "check": "D02 category and direction",
+    "expected": [
+      "tax_office",
+      "incoming"
+    ],
+    "found": [
+      "tax_office",
+      "incoming"
+    ],
+    "agrees": true
+  },
+  {
+    "check": "D03 category and direction",
+    "expected": [
+      "supplier_invoice",
+      "incoming"
+    ],
+    "found": [
+      "supplier_invoice",
+      "incoming"
+    ],
+    "agrees": true
+  },
+  {
+    "check": "D04 category and direction",
+    "expected": [
+      "supplier_invoice",
+      "incoming"
+    ],
+    "found": [
+      "supplier_invoice",
+      "incoming"
+    ],
+    "agrees": true
+  },
+  {
+    "check": "D05 category and direction",
+    "expected": [
+      "customer_invoice",
+      "outgoing"
+    ],
+    "found": [
+      "customer_invoice",
+      "outgoing"
+    ],
+    "agrees": true
+  },
+  {
+    "check": "D06 category and direction",
+    "expected": [
+      "customer_invoice",
+      "outgoing"
+    ],
+    "found": [
+      "customer_invoice",
+      "outgoing"
+    ],
+    "agrees": true
+  },
+  {
+    "check": "D07 category and direction",
+    "expected": [
+      "e_invoice",
+      "incoming"
+    ],
+    "found": [
+      "e_invoice",
+      "incoming"
+    ],
+    "agrees": true
+  },
+  {
+    "check": "D08 category and direction",
+    "expected": [
+      "reminder_or_credit",
+      "incoming"
+    ],
+    "found": [
+      "reminder_or_credit",
+      "incoming"
+    ],
+    "agrees": true
+  },
+  {
+    "check": "D09 category and direction",
+    "expected": [
+      "liability_insurance",
+      "incoming"
+    ],
+    "found": [
+      "liability_insurance",
+      "incoming"
+    ],
+    "agrees": true
+  },
+  {
+    "check": "D10 category and direction",
+    "expected": [
+      "liability_insurance",
+      "incoming"
+    ],
+    "found": [
+      "liability_insurance",
+      "incoming"
+    ],
+    "agrees": true
+  },
+  {
+    "check": "D11 category and direction",
+    "expected": [
+      "commercial_rent",
+      "unknown"
+    ],
+    "found": [
+      "commercial_rent",
+      "unknown"
+    ],
+    "agrees": true
+  },
+  {
+    "check": "D12 category and direction",
+    "expected": [
+      "subscription",
+      "incoming"
+    ],
+    "found": [
+      "subscription",
+      "incoming"
+    ],
+    "agrees": true
+  },
+  {
+    "check": "D13 category and direction",
+    "expected": [
+      "tax_office",
+      "incoming"
+    ],
+    "found": [
+      "tax_office",
+      "incoming"
+    ],
+    "agrees": true
+  },
+  {
+    "check": "D14 category and direction",
+    "expected": [
+      "registration",
+      "incoming"
+    ],
+    "found": [
+      "registration",
+      "incoming"
+    ],
+    "agrees": true
+  },
+  {
+    "check": "D15 category and direction",
+    "expected": [
+      "other",
+      "incoming"
+    ],
+    "found": [
+      "other",
+      "incoming"
+    ],
+    "agrees": true
+  },
+  {
+    "check": "D03 invoice figures",
+    "expected": {
+      "number": "NF-2026-0418",
+      "invoice_date": "2026-05-06",
+      "due_date": "2026-05-20",
+      "net": "240.00",
+      "vat": "45.60",
+      "total": "285.60"
+    },
+    "found": {
+      "number": "NF-2026-0418",
+      "invoice_date": "2026-05-06",
+      "due_date": "2026-05-20",
+      "net": "240.00",
+      "vat": "45.60",
+      "total": "285.60"
+    },
+    "agrees": true
+  },
+  {
+    "check": "D04 invoice figures",
+    "expected": {
+      "number": "AB-2026-1107",
+      "invoice_date": "2026-07-02",
+      "due_date": "2026-07-16",
+      "net": "180.00",
+      "vat": "34.20",
+      "total": "214.20"
+    },
+    "found": {
+      "number": "AB-2026-1107",
+      "invoice_date": "2026-07-02",
+      "due_date": "2026-07-16",
+      "net": "180.00",
+      "vat": "34.20",
+      "total": "214.20"
+    },
+    "agrees": true
+  },
+  {
+    "check": "D05 invoice figures",
+    "expected": {
+      "number": "2026-007",
+      "invoice_date": "2026-06-15",
+      "due_date": "2026-06-29",
+      "net": "365.00",
+      "vat": "0.00",
+      "total": "365.00"
+    },
+    "found": {
+      "number": "2026-007",
+      "invoice_date": "2026-06-15",
+      "due_date": "2026-06-29",
+      "net": "365.00",
+      "vat": "0.00",
+      "total": "365.00"
+    },
+    "agrees": true
+  },
+  {
+    "check": "D06 invoice figures",
+    "expected": {
+      "number": "2026-011",
+      "invoice_date": "2026-09-14",
+      "due_date": "2026-09-28",
+      "net": "280.00",
+      "vat": "0.00",
+      "total": "280.00"
+    },
+    "found": {
+      "number": "2026-011",
+      "invoice_date": "2026-09-14",
+      "due_date": "2026-09-28",
+      "net": "280.00",
+      "vat": "0.00",
+      "total": "280.00"
+    },
+    "agrees": true
+  },
+  {
+    "check": "D07 invoice figures",
+    "expected": {
+      "number": "AB-2026-1107",
+      "invoice_date": "2026-07-02",
+      "due_date": "2026-07-16",
+      "net": "180.00",
+      "vat": "34.20",
+      "total": "214.20"
+    },
+    "found": {
+      "number": "AB-2026-1107",
+      "invoice_date": "2026-07-02",
+      "due_date": "2026-07-16",
+      "net": "180.00",
+      "vat": "34.20",
+      "total": "214.20"
+    },
+    "agrees": true
+  },
+  {
+    "check": "D03 invoice findings",
+    "expected": [],
+    "found": [],
+    "agrees": true
+  },
+  {
+    "check": "D05 invoice findings",
+    "expected": [],
+    "found": [],
+    "agrees": true
+  },
+  {
+    "check": "D06 invoice findings",
+    "expected": [
+      "No service or delivery date was found."
+    ],
+    "found": [
+      "No service or delivery date was found."
+    ],
+    "agrees": true
+  },
+  {
+    "check": "possible duplicates",
+    "expected": [
+      [
+        "D04",
+        "D07"
+      ]
+    ],
+    "found": [
+      [
+        "D04",
+        "D07"
+      ]
+    ],
+    "agrees": true
+  },
+  {
+    "check": "D08 reminds of, and the open amount",
+    "expected": [
+      "D03",
+      "290.60"
+    ],
+    "found": [
+      "D03",
+      "290.60"
+    ],
+    "agrees": true
+  },
+  {
+    "check": "DL01 deadline 2026-05-20: replaced, not shown",
+    "expected": false,
+    "found": false,
+    "agrees": true
+  },
+  {
+    "check": "DL02 deadline 2026-06-17: Pay the reminded amount of invoice NF-2026-0418",
+    "expected": true,
+    "found": true,
+    "agrees": true
+  },
+  {
+    "check": "DL03 deadline 2026-07-16: Pay supplier invoice AB-2026-1107",
+    "expected": true,
+    "found": true,
+    "agrees": true
+  },
+  {
+    "check": "DL04 deadline 2026-06-29: Customer payment of invoice 2026-007 expected",
+    "expected": true,
+    "found": true,
+    "agrees": true
+  },
+  {
+    "check": "DL05 deadline 2026-09-28: Customer payment of invoice 2026-011 expected",
+    "expected": true,
+    "found": true,
+    "agrees": true
+  },
+  {
+    "check": "DL06 deadline 2026-11-30: Last day for the insurer to receive a cancellation of the liability policy",
+    "expected": true,
+    "found": true,
+    "agrees": true
+  },
+  {
+    "check": "DL07 deadline 2027-03-01: The liability policy renews for a year",
+    "expected": true,
+    "found": true,
+    "agrees": true
+  },
+  {
+    "check": "DL09 deadline 2026-09-01: Pay the deposit for the workspace",
+    "expected": true,
+    "found": true,
+    "agrees": true
+  },
+  {
+    "check": "DL10 deadline 2028-08-31: The lease of the workspace ends",
+    "expected": true,
+    "found": true,
+    "agrees": true
+  },
+  {
+    "check": "DL11 deadline 2027-02-28: Last day for the provider to receive a cancellation of the software subscription",
+    "expected": true,
+    "found": true,
+    "agrees": true
+  },
+  {
+    "check": "DL12 deadline 2026-12-04: Answer the tax office's request for documents",
+    "expected": true,
+    "found": true,
+    "agrees": true
+  },
+  {
+    "check": "DL13 deadline 2026-06-05: Return the supplier onboarding form",
+    "expected": true,
+    "found": true,
+    "agrees": true
+  },
+  {
+    "check": "IN01 insurance: rented_property",
+    "expected": "confirmed_exclusion",
+    "found": "confirmed_exclusion",
+    "agrees": true
+  },
+  {
+    "check": "IN02 insurance: sum_insured",
+    "expected": "potential_gap",
+    "found": "potential_gap",
+    "agrees": true
+  },
+  {
+    "check": "form fact tax_number, first candidate",
+    "expected": "00000/00012",
+    "found": "00000/00012",
+    "agrees": true
+  },
+  {
+    "check": "form fact site_street, first candidate",
+    "expected": "Atelierstraße 12",
+    "found": "Atelierstraße 12",
+    "agrees": true
+  },
+  {
+    "check": "form fact start_date, first candidate",
+    "expected": "01.01.2024",
+    "found": "01.01.2024",
+    "agrees": true
+  }
+]

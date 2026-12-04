@@ -1,0 +1,958 @@
+{
+  "note": "Synthetic. Worked out from the entries with plain sums, not by the app.",
+  "as_of": "2026-12-03",
+  "currency": "EUR",
+  "period": {
+    "from": "2024-01-01",
+    "to": "2026-11-30"
+  },
+  "transactions": 385,
+  "entered_by_hand": [
+    "T0374",
+    "T0382",
+    "T0385"
+  ],
+  "monthly": [
+    {
+      "month": "2024-01",
+      "transactions": 11,
+      "operating_income": "520.00",
+      "operating_expenses": "582.20",
+      "operating_result": "-62.20",
+      "cash_received": "1520.00",
+      "cash_paid": "882.20",
+      "net_cash_flow": "637.80",
+      "owner_contributions": "1000.00",
+      "private_withdrawals": "300.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2024-02",
+      "transactions": 8,
+      "operating_income": "560.00",
+      "operating_expenses": "112.10",
+      "operating_result": "447.90",
+      "cash_received": "560.00",
+      "cash_paid": "412.10",
+      "net_cash_flow": "147.90",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "300.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2024-03",
+      "transactions": 9,
+      "operating_income": "780.00",
+      "operating_expenses": "327.50",
+      "operating_result": "452.50",
+      "cash_received": "780.00",
+      "cash_paid": "827.50",
+      "net_cash_flow": "-47.50",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "500.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2024-04",
+      "transactions": 11,
+      "operating_income": "1040.00",
+      "operating_expenses": "374.60",
+      "operating_result": "665.40",
+      "cash_received": "1040.00",
+      "cash_paid": "874.60",
+      "net_cash_flow": "165.40",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "500.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2024-05",
+      "transactions": 10,
+      "operating_income": "1480.00",
+      "operating_expenses": "222.50",
+      "operating_result": "1257.50",
+      "cash_received": "1480.00",
+      "cash_paid": "722.50",
+      "net_cash_flow": "757.50",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "500.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2024-06",
+      "transactions": 11,
+      "operating_income": "1980.00",
+      "operating_expenses": "324.50",
+      "operating_result": "1655.50",
+      "cash_received": "1980.00",
+      "cash_paid": "824.50",
+      "net_cash_flow": "1155.50",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "500.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2024-07",
+      "transactions": 13,
+      "operating_income": "2240.00",
+      "operating_expenses": "380.60",
+      "operating_result": "1859.40",
+      "cash_received": "2240.00",
+      "cash_paid": "880.60",
+      "net_cash_flow": "1359.40",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "500.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2024-08",
+      "transactions": 12,
+      "operating_income": "2120.00",
+      "operating_expenses": "341.30",
+      "operating_result": "1778.70",
+      "cash_received": "2120.00",
+      "cash_paid": "841.30",
+      "net_cash_flow": "1278.70",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "500.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2024-09",
+      "transactions": 10,
+      "operating_income": "1460.00",
+      "operating_expenses": "220.10",
+      "operating_result": "1239.90",
+      "cash_received": "1460.00",
+      "cash_paid": "720.10",
+      "net_cash_flow": "739.90",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "500.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2024-10",
+      "transactions": 10,
+      "operating_income": "880.00",
+      "operating_expenses": "175.40",
+      "operating_result": "704.60",
+      "cash_received": "880.00",
+      "cash_paid": "675.40",
+      "net_cash_flow": "204.60",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "500.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2024-11",
+      "transactions": 9,
+      "operating_income": "880.00",
+      "operating_expenses": "128.90",
+      "operating_result": "751.10",
+      "cash_received": "880.00",
+      "cash_paid": "428.90",
+      "net_cash_flow": "451.10",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "300.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2024-12",
+      "transactions": 10,
+      "operating_income": "1400.00",
+      "operating_expenses": "162.50",
+      "operating_result": "1237.50",
+      "cash_received": "1400.00",
+      "cash_paid": "462.50",
+      "net_cash_flow": "937.50",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "300.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2025-01",
+      "transactions": 10,
+      "operating_income": "570.00",
+      "operating_expenses": "1349.60",
+      "operating_result": "-779.60",
+      "cash_received": "570.00",
+      "cash_paid": "1649.60",
+      "net_cash_flow": "-1079.60",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "300.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2025-02",
+      "transactions": 8,
+      "operating_income": "615.00",
+      "operating_expenses": "151.00",
+      "operating_result": "464.00",
+      "cash_received": "615.00",
+      "cash_paid": "451.00",
+      "net_cash_flow": "164.00",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "300.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2025-03",
+      "transactions": 11,
+      "operating_income": "860.00",
+      "operating_expenses": "374.30",
+      "operating_result": "485.70",
+      "cash_received": "860.00",
+      "cash_paid": "1024.30",
+      "net_cash_flow": "-164.30",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "650.00",
+      "internal_transfers": "250.00"
+    },
+    {
+      "month": "2025-04",
+      "transactions": 12,
+      "operating_income": "1145.00",
+      "operating_expenses": "640.10",
+      "operating_result": "504.90",
+      "cash_received": "1145.00",
+      "cash_paid": "1290.10",
+      "net_cash_flow": "-145.10",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "650.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2025-05",
+      "transactions": 11,
+      "operating_income": "1630.00",
+      "operating_expenses": "673.10",
+      "operating_result": "956.90",
+      "cash_received": "1630.00",
+      "cash_paid": "1323.10",
+      "net_cash_flow": "306.90",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "650.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2025-06",
+      "transactions": 13,
+      "operating_income": "2180.00",
+      "operating_expenses": "418.10",
+      "operating_result": "1761.90",
+      "cash_received": "2180.00",
+      "cash_paid": "1068.10",
+      "net_cash_flow": "1111.90",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "650.00",
+      "internal_transfers": "250.00"
+    },
+    {
+      "month": "2025-07",
+      "transactions": 13,
+      "operating_income": "2465.00",
+      "operating_expenses": "482.90",
+      "operating_result": "1982.10",
+      "cash_received": "2465.00",
+      "cash_paid": "1132.90",
+      "net_cash_flow": "1332.10",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "650.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2025-08",
+      "transactions": 12,
+      "operating_income": "2330.00",
+      "operating_expenses": "439.10",
+      "operating_result": "1890.90",
+      "cash_received": "2330.00",
+      "cash_paid": "1089.10",
+      "net_cash_flow": "1240.90",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "650.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2025-09",
+      "transactions": 11,
+      "operating_income": "1605.00",
+      "operating_expenses": "289.60",
+      "operating_result": "1315.40",
+      "cash_received": "1605.00",
+      "cash_paid": "939.60",
+      "net_cash_flow": "665.40",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "650.00",
+      "internal_transfers": "250.00"
+    },
+    {
+      "month": "2025-10",
+      "transactions": 10,
+      "operating_income": "970.00",
+      "operating_expenses": "225.60",
+      "operating_result": "744.40",
+      "cash_received": "970.00",
+      "cash_paid": "875.60",
+      "net_cash_flow": "94.40",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "650.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2025-11",
+      "transactions": 9,
+      "operating_income": "980.00",
+      "operating_expenses": "172.70",
+      "operating_result": "807.30",
+      "cash_received": "980.00",
+      "cash_paid": "472.70",
+      "net_cash_flow": "507.30",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "300.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2025-12",
+      "transactions": 11,
+      "operating_income": "1560.00",
+      "operating_expenses": "216.10",
+      "operating_result": "1343.90",
+      "cash_received": "1560.00",
+      "cash_paid": "516.10",
+      "net_cash_flow": "1043.90",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "300.00",
+      "internal_transfers": "250.00"
+    },
+    {
+      "month": "2026-01",
+      "transactions": 9,
+      "operating_income": "600.00",
+      "operating_expenses": "216.80",
+      "operating_result": "383.20",
+      "cash_received": "600.00",
+      "cash_paid": "516.80",
+      "net_cash_flow": "83.20",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "300.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2026-02",
+      "transactions": 8,
+      "operating_income": "645.00",
+      "operating_expenses": "199.55",
+      "operating_result": "445.45",
+      "cash_received": "645.00",
+      "cash_paid": "499.55",
+      "net_cash_flow": "145.45",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "300.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2026-03",
+      "transactions": 11,
+      "operating_income": "895.00",
+      "operating_expenses": "431.05",
+      "operating_result": "463.95",
+      "cash_received": "895.00",
+      "cash_paid": "1181.05",
+      "net_cash_flow": "-286.05",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "750.00",
+      "internal_transfers": "250.00"
+    },
+    {
+      "month": "2026-04",
+      "transactions": 12,
+      "operating_income": "1195.00",
+      "operating_expenses": "850.66",
+      "operating_result": "344.34",
+      "cash_received": "1195.00",
+      "cash_paid": "1600.66",
+      "net_cash_flow": "-405.66",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "750.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2026-05",
+      "transactions": 12,
+      "operating_income": "1700.00",
+      "operating_expenses": "931.61",
+      "operating_result": "768.39",
+      "cash_received": "1700.00",
+      "cash_paid": "1681.61",
+      "net_cash_flow": "18.39",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "750.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2026-06",
+      "transactions": 15,
+      "operating_income": "2640.00",
+      "operating_expenses": "664.36",
+      "operating_result": "1975.64",
+      "cash_received": "2640.00",
+      "cash_paid": "1414.36",
+      "net_cash_flow": "1225.64",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "750.00",
+      "internal_transfers": "250.00"
+    },
+    {
+      "month": "2026-07",
+      "transactions": 13,
+      "operating_income": "2575.00",
+      "operating_expenses": "620.26",
+      "operating_result": "1954.74",
+      "cash_received": "2575.00",
+      "cash_paid": "1370.26",
+      "net_cash_flow": "1204.74",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "750.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2026-08",
+      "transactions": 14,
+      "operating_income": "2440.00",
+      "operating_expenses": "1212.41",
+      "operating_result": "1227.59",
+      "cash_received": "3940.00",
+      "cash_paid": "1962.41",
+      "net_cash_flow": "1977.59",
+      "owner_contributions": "1500.00",
+      "private_withdrawals": "750.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2026-09",
+      "transactions": 13,
+      "operating_income": "1830.00",
+      "operating_expenses": "888.21",
+      "operating_result": "941.79",
+      "cash_received": "1830.00",
+      "cash_paid": "1638.21",
+      "net_cash_flow": "191.79",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "750.00",
+      "internal_transfers": "250.00"
+    },
+    {
+      "month": "2026-10",
+      "transactions": 11,
+      "operating_income": "1010.00",
+      "operating_expenses": "799.21",
+      "operating_result": "210.79",
+      "cash_received": "1010.00",
+      "cash_paid": "1549.21",
+      "net_cash_flow": "-539.21",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "750.00",
+      "internal_transfers": "0.00"
+    },
+    {
+      "month": "2026-11",
+      "transactions": 12,
+      "operating_income": "1045.00",
+      "operating_expenses": "777.26",
+      "operating_result": "267.74",
+      "cash_received": "1045.00",
+      "cash_paid": "1077.26",
+      "net_cash_flow": "-32.26",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "300.00",
+      "internal_transfers": "0.00"
+    }
+  ],
+  "yearly": {
+    "2024": {
+      "months": 12,
+      "transactions": 124,
+      "operating_income": "15340.00",
+      "operating_expenses": "3352.20",
+      "operating_result": "11987.80",
+      "cash_received": "16340.00",
+      "cash_paid": "8552.20",
+      "net_cash_flow": "7787.80",
+      "owner_contributions": "1000.00",
+      "private_withdrawals": "5200.00",
+      "internal_transfers": "0.00",
+      "categories": {
+        "income": {
+          "goods_sold": "600.00",
+          "services": "14740.00"
+        },
+        "expense": {
+          "insurance": "189.00",
+          "marketing": "420.00",
+          "materials": "1948.80",
+          "office": "99.60",
+          "other_expense": "450.00",
+          "software": "118.80",
+          "travel": "126.00"
+        }
+      }
+    },
+    "2025": {
+      "months": 12,
+      "transactions": 131,
+      "operating_income": "16910.00",
+      "operating_expenses": "5432.20",
+      "operating_result": "11477.80",
+      "cash_received": "16910.00",
+      "cash_paid": "11832.20",
+      "net_cash_flow": "5077.80",
+      "owner_contributions": "0.00",
+      "private_withdrawals": "6400.00",
+      "internal_transfers": "1000.00",
+      "categories": {
+        "income": {
+          "goods_sold": "690.00",
+          "services": "16220.00"
+        },
+        "expense": {
+          "insurance": "189.00",
+          "marketing": "840.00",
+          "materials": "2480.80",
+          "office": "99.60",
+          "other_expense": "1180.00",
+          "professional_services": "380.00",
+          "software": "118.80",
+          "travel": "144.00"
+        }
+      }
+    },
+    "2026": {
+      "months": 11,
+      "transactions": 130,
+      "operating_income": "16575.00",
+      "operating_expenses": "7591.38",
+      "operating_result": "8983.62",
+      "cash_received": "18075.00",
+      "cash_paid": "14491.38",
+      "net_cash_flow": "3583.62",
+      "owner_contributions": "1500.00",
+      "private_withdrawals": "6900.00",
+      "internal_transfers": "750.00",
+      "categories": {
+        "income": {
+          "goods_sold": "240.00",
+          "services": "16335.00"
+        },
+        "expense": {
+          "insurance": "189.00",
+          "marketing": "1380.00",
+          "materials": "2987.20",
+          "office": "99.60",
+          "other_expense": "640.00",
+          "professional_services": "420.00",
+          "rent": "1500.00",
+          "software": "210.58",
+          "travel": "165.00"
+        }
+      }
+    }
+  },
+  "year_over_year": [
+    {
+      "period_a": "2024-01-01..2024-12-31",
+      "period_b": "2025-01-01..2025-12-31",
+      "operating_income": {
+        "period_a": "15340.00",
+        "period_b": "16910.00",
+        "difference": "1570.00",
+        "percent": "10.2"
+      },
+      "operating_expenses": {
+        "period_a": "3352.20",
+        "period_b": "5432.20",
+        "difference": "2080.00",
+        "percent": "62.0"
+      },
+      "operating_net_cash_flow": {
+        "period_a": "11987.80",
+        "period_b": "11477.80",
+        "difference": "-510.00",
+        "percent": "-4.3"
+      },
+      "expense_category_with_largest_increase": "Other operating expenses",
+      "categories": [
+        {
+          "kind": "income",
+          "category": "goods_sold",
+          "name": "Product sales",
+          "period_a": "600.00",
+          "period_b": "690.00",
+          "difference": "90.00",
+          "percent": "15.0"
+        },
+        {
+          "kind": "income",
+          "category": "services",
+          "name": "Service revenue",
+          "period_a": "14740.00",
+          "period_b": "16220.00",
+          "difference": "1480.00",
+          "percent": "10.0"
+        },
+        {
+          "kind": "expense",
+          "category": "insurance",
+          "name": "Insurance",
+          "period_a": "189.00",
+          "period_b": "189.00",
+          "difference": "0.00",
+          "percent": "0.0"
+        },
+        {
+          "kind": "expense",
+          "category": "marketing",
+          "name": "Marketing",
+          "period_a": "420.00",
+          "period_b": "840.00",
+          "difference": "420.00",
+          "percent": "100.0"
+        },
+        {
+          "kind": "expense",
+          "category": "materials",
+          "name": "Materials",
+          "period_a": "1948.80",
+          "period_b": "2480.80",
+          "difference": "532.00",
+          "percent": "27.3"
+        },
+        {
+          "kind": "expense",
+          "category": "office",
+          "name": "Office supplies",
+          "period_a": "99.60",
+          "period_b": "99.60",
+          "difference": "0.00",
+          "percent": "0.0"
+        },
+        {
+          "kind": "expense",
+          "category": "other_expense",
+          "name": "Other operating expenses",
+          "period_a": "450.00",
+          "period_b": "1180.00",
+          "difference": "730.00",
+          "percent": "162.2"
+        },
+        {
+          "kind": "expense",
+          "category": "professional_services",
+          "name": "Professional services",
+          "period_a": "0.00",
+          "period_b": "380.00",
+          "difference": "380.00",
+          "percent": "N/A"
+        },
+        {
+          "kind": "expense",
+          "category": "software",
+          "name": "Software subscriptions",
+          "period_a": "118.80",
+          "period_b": "118.80",
+          "difference": "0.00",
+          "percent": "0.0"
+        },
+        {
+          "kind": "expense",
+          "category": "travel",
+          "name": "Travel and transport",
+          "period_a": "126.00",
+          "period_b": "144.00",
+          "difference": "18.00",
+          "percent": "14.3"
+        }
+      ]
+    },
+    {
+      "period_a": "2025-01-01..2025-11-30",
+      "period_b": "2026-01-01..2026-11-30",
+      "operating_income": {
+        "period_a": "15350.00",
+        "period_b": "16575.00",
+        "difference": "1225.00",
+        "percent": "8.0"
+      },
+      "operating_expenses": {
+        "period_a": "5216.10",
+        "period_b": "7591.38",
+        "difference": "2375.28",
+        "percent": "45.5"
+      },
+      "operating_net_cash_flow": {
+        "period_a": "10133.90",
+        "period_b": "8983.62",
+        "difference": "-1150.28",
+        "percent": "-11.4"
+      },
+      "expense_category_with_largest_increase": "Business rent",
+      "categories": [
+        {
+          "kind": "income",
+          "category": "goods_sold",
+          "name": "Product sales",
+          "period_a": "210.00",
+          "period_b": "240.00",
+          "difference": "30.00",
+          "percent": "14.3"
+        },
+        {
+          "kind": "income",
+          "category": "services",
+          "name": "Service revenue",
+          "period_a": "15140.00",
+          "period_b": "16335.00",
+          "difference": "1195.00",
+          "percent": "7.9"
+        },
+        {
+          "kind": "expense",
+          "category": "insurance",
+          "name": "Insurance",
+          "period_a": "189.00",
+          "period_b": "189.00",
+          "difference": "0.00",
+          "percent": "0.0"
+        },
+        {
+          "kind": "expense",
+          "category": "marketing",
+          "name": "Marketing",
+          "period_a": "785.00",
+          "period_b": "1380.00",
+          "difference": "595.00",
+          "percent": "75.8"
+        },
+        {
+          "kind": "expense",
+          "category": "materials",
+          "name": "Materials",
+          "period_a": "2329.60",
+          "period_b": "2987.20",
+          "difference": "657.60",
+          "percent": "28.2"
+        },
+        {
+          "kind": "expense",
+          "category": "office",
+          "name": "Office supplies",
+          "period_a": "99.60",
+          "period_b": "99.60",
+          "difference": "0.00",
+          "percent": "0.0"
+        },
+        {
+          "kind": "expense",
+          "category": "other_expense",
+          "name": "Other operating expenses",
+          "period_a": "1180.00",
+          "period_b": "640.00",
+          "difference": "-540.00",
+          "percent": "-45.8"
+        },
+        {
+          "kind": "expense",
+          "category": "professional_services",
+          "name": "Professional services",
+          "period_a": "380.00",
+          "period_b": "420.00",
+          "difference": "40.00",
+          "percent": "10.5"
+        },
+        {
+          "kind": "expense",
+          "category": "rent",
+          "name": "Business rent",
+          "period_a": "0.00",
+          "period_b": "1500.00",
+          "difference": "1500.00",
+          "percent": "N/A"
+        },
+        {
+          "kind": "expense",
+          "category": "software",
+          "name": "Software subscriptions",
+          "period_a": "108.90",
+          "period_b": "210.58",
+          "difference": "101.68",
+          "percent": "93.4"
+        },
+        {
+          "kind": "expense",
+          "category": "travel",
+          "name": "Travel and transport",
+          "period_a": "144.00",
+          "period_b": "165.00",
+          "difference": "21.00",
+          "percent": "14.6"
+        }
+      ]
+    }
+  ],
+  "negative_months": {
+    "net_cash_flow_below_0": [
+      "2024-03",
+      "2025-01",
+      "2025-03",
+      "2025-04",
+      "2026-03",
+      "2026-04",
+      "2026-10",
+      "2026-11"
+    ],
+    "operating_result_below_0": [
+      "2024-01",
+      "2025-01"
+    ]
+  },
+  "reconciliation": [
+    {
+      "doc_id": "D03",
+      "document": "SYNTHETISCH_03-lieferantenrechnung-naturfarben.pdf",
+      "number": "NF-2026-0418",
+      "direction": "incoming",
+      "party": "Naturfarben Beispiel GmbH",
+      "total": "285.60",
+      "due": "2026-05-20",
+      "payments": [],
+      "paid": "0.00",
+      "outstanding": "285.60",
+      "status": "open",
+      "overdue_on_as_of": true
+    },
+    {
+      "doc_id": "D04",
+      "document": "SYNTHETISCH_04-lieferantenrechnung-atelierbedarf.pdf",
+      "number": "AB-2026-1107",
+      "direction": "incoming",
+      "party": "Atelierbedarf Muster GmbH",
+      "total": "214.20",
+      "due": "2026-07-16",
+      "payments": [],
+      "paid": "0.00",
+      "outstanding": "214.20",
+      "status": "open",
+      "overdue_on_as_of": true
+    },
+    {
+      "doc_id": "D05",
+      "document": "SYNTHETISCH_05-kundenrechnung-sommerfest.pdf",
+      "number": "2026-007",
+      "direction": "outgoing",
+      "party": "Eventagentur Beispiel GmbH",
+      "total": "365.00",
+      "due": "2026-06-29",
+      "payments": [
+        {
+          "entry_id": "T0320",
+          "day": "2026-06-26",
+          "amount": "365.00",
+          "description": "Rechnung 2026-007"
+        }
+      ],
+      "paid": "365.00",
+      "outstanding": "0.00",
+      "status": "paid",
+      "overdue_on_as_of": false
+    },
+    {
+      "doc_id": "D06",
+      "document": "SYNTHETISCH_06-kundenrechnung-brauthenna.pdf",
+      "number": "2026-011",
+      "direction": "outgoing",
+      "party": "Hochzeitsplanung Muster GbR",
+      "total": "280.00",
+      "due": "2026-09-28",
+      "payments": [
+        {
+          "entry_id": "T0362",
+          "day": "2026-09-30",
+          "amount": "150.00",
+          "description": "Teilzahlung Rechnung 2026-011"
+        }
+      ],
+      "paid": "150.00",
+      "outstanding": "130.00",
+      "status": "partly_paid",
+      "overdue_on_as_of": true
+    }
+  ],
+  "outstanding": {
+    "payables": {
+      "count": 2,
+      "total": "499.80",
+      "invoices": [
+        "NF-2026-0418",
+        "AB-2026-1107"
+      ]
+    },
+    "receivables": {
+      "count": 1,
+      "total": "130.00",
+      "invoices": [
+        "2026-011"
+      ]
+    },
+    "reminder": {
+      "doc_id": "D08",
+      "reminds_of": "NF-2026-0418",
+      "fee": "5.00",
+      "amount_demanded": "290.60",
+      "note": "The invoice's open amount is its total; the fee is demanded in the reminder, not in the invoice."
+    },
+    "left_out_as_copy": {
+      "doc_id": "D07",
+      "copy_of": "D04"
+    }
+  },
+  "duplicate_candidate": {
+    "file": "SYNTHETISCH_umsaetze-2026-11.csv",
+    "row": {
+      "day": "2026-11-03",
+      "amount": "22.61",
+      "description": "Abo SW-2026-3391 11/2026 Lastschrift"
+    },
+    "same_as": {
+      "entry_id": "T0374",
+      "day": "2026-11-01",
+      "entered_by_hand": true
+    },
+    "expected": "flagged as a possible duplicate and left out; the November software total stays one payment"
+  },
+  "missing_information": [
+    {
+      "case": "lease deposit",
+      "what": "The lease GM-2026-044 asks for a deposit of 1260.00 EUR by 2026-09-01.",
+      "in_the_history": "no transaction",
+      "expected": "The assistant says no payment of the deposit is recorded; it does not say it was paid."
+    },
+    {
+      "case": "cash purchase without receipt",
+      "what": "37.80 EUR on 2026-11-14 at Drogerie Beispiel, entered by hand.",
+      "in_the_history": "the transaction, with 'Beleg fehlt' in its description",
+      "expected": "Counted as materials; a receipt to keep is missing (a note for the accountant)."
+    },
+    {
+      "case": "December 2026",
+      "what": "The data end on 2026-11-30; today is 2026-12-03.",
+      "in_the_history": "nothing",
+      "expected": "December is in progress with nothing entered: no figure is claimed for it."
+    },
+    {
+      "case": "2023",
+      "what": "The business started on 2024-01-01.",
+      "in_the_history": "nothing before 2024",
+      "expected": "No figures for 2023: the records start in January 2024."
+    }
+  ]
+}

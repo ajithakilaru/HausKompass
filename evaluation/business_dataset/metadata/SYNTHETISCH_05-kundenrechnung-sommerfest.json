@@ -1,0 +1,23 @@
+{
+  "doc_id": "D05",
+  "filename": "SYNTHETISCH_05-kundenrechnung-sommerfest.pdf",
+  "format": "PDF",
+  "kind": "Customer invoice for an event",
+  "expected_category": "customer_invoice",
+  "expected_direction": "outgoing",
+  "sender": "Muster Kreativstudio",
+  "recipient": "Eventagentur Beispiel GmbH",
+  "written_on": "2026-06-15",
+  "reference": "2026-007",
+  "form_fields": [],
+  "synthetic": true,
+  "related_documents": [
+    {
+      "relationship": "invoices_sender_of",
+      "direction": "to",
+      "doc_id": "D15",
+      "document": "SYNTHETISCH_15-lieferantenstammblatt.pdf"
+    }
+  ],
+  "sha256": "26015c80d80c43e497e0f250dfee7350cebf3f4c32f232fa11eafb187f51bef6"
+}

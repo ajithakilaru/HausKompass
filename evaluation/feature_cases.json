@@ -1,0 +1,110 @@
+[
+  {
+    "filename": "SYNTHETISCH_01-privathaftpflicht.pdf",
+    "document_types": ["insurance"],
+    "tax_required": ["other_insurance"],
+    "tax_allowed": []
+  },
+  {
+    "filename": "SYNTHETISCH_02-hausrat.pdf",
+    "document_types": ["insurance"],
+    "tax_required": [],
+    "tax_allowed": []
+  },
+  {
+    "filename": "SYNTHETISCH_03-rechtsschutz.pdf",
+    "document_types": ["insurance"],
+    "tax_required": [],
+    "tax_allowed": ["work_costs"]
+  },
+  {
+    "filename": "SYNTHETISCH_04-beitragsanpassung.pdf",
+    "document_types": ["insurance"],
+    "tax_required": ["other_insurance"],
+    "tax_allowed": []
+  },
+  {
+    "filename": "SYNTHETISCH_05-schadenablehnung.pdf",
+    "document_types": ["insurance"],
+    "tax_required": [],
+    "tax_allowed": []
+  },
+  {
+    "filename": "SYNTHETISCH_06-mietvertrag.pdf",
+    "document_types": ["rental"],
+    "tax_required": [],
+    "tax_allowed": []
+  },
+  {
+    "filename": "SYNTHETISCH_07-nebenkostenabrechnung.pdf",
+    "document_types": ["rental"],
+    "tax_required": ["household_services"],
+    "tax_allowed": ["craftsman_services"]
+  },
+  {
+    "filename": "SYNTHETISCH_08-mieterhoehung.pdf",
+    "document_types": ["rental"],
+    "tax_required": [],
+    "tax_allowed": []
+  },
+  {
+    "filename": "SYNTHETISCH_09-stromliefervertrag.pdf",
+    "document_types": ["utility"],
+    "tax_required": [],
+    "tax_allowed": []
+  },
+  {
+    "filename": "SYNTHETISCH_10-stromabrechnung.pdf",
+    "document_types": ["utility"],
+    "tax_required": [],
+    "tax_allowed": []
+  },
+  {
+    "filename": "SYNTHETISCH_11-strompreiserhoehung.pdf",
+    "document_types": ["utility"],
+    "tax_required": [],
+    "tax_allowed": []
+  },
+  {
+    "filename": "SYNTHETISCH_12-internetvertrag.pdf",
+    "document_types": ["utility", "other"],
+    "tax_required": [],
+    "tax_allowed": ["work_telecom"]
+  },
+  {
+    "filename": "SYNTHETISCH_13-gehaltsabrechnung.pdf",
+    "document_types": ["other"],
+    "tax_required": [],
+    "tax_allowed": ["health_care_insurance", "retirement_contributions", "church_tax", "other_insurance"]
+  },
+  {
+    "filename": "SYNTHETISCH_14-kindergeldbescheid.pdf",
+    "document_types": ["other"],
+    "tax_required": [],
+    "tax_allowed": []
+  },
+  {
+    "filename": "SYNTHETISCH_15-kita-vertrag.pdf",
+    "document_types": ["other"],
+    "tax_required": ["childcare"],
+    "tax_allowed": []
+  },
+  {
+    "filename": "SYNTHETISCH_16-kita-gebuehrenaenderung.pdf",
+    "document_types": ["other"],
+    "tax_required": ["childcare"],
+    "tax_allowed": []
+  },
+  {
+    "filename": "SYNTHETISCH_17-kfz-versicherung.pdf",
+    "document_types": ["insurance"],
+    "tax_required": ["other_insurance"],
+    "tax_allowed": []
+  },
+  {
+    "filename": "SYNTHETISCH_18-zahlungserinnerung.pdf",
+    "document_types": ["rental", "other"],
+    "tax_required": [],
+    "tax_allowed": ["household_services"]
+  }
+]

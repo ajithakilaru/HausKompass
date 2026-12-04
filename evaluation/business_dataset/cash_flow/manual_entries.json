@@ -1,0 +1,35 @@
+{
+  "note": "Enter these by hand on the Cash flow page, after importing the first file and before the second.",
+  "entries": [
+    {
+      "transaction_date": "2026-11-01",
+      "transaction_type": "operating_expense",
+      "amount": "22.61",
+      "currency": "EUR",
+      "category": "software",
+      "description": "Abo SW-2026-3391 11/2026",
+      "counterparty": "Buchhaltung Beispiel Software GmbH",
+      "payment_method": "bank_transfer"
+    },
+    {
+      "transaction_date": "2026-11-14",
+      "transaction_type": "operating_expense",
+      "amount": "37.80",
+      "currency": "EUR",
+      "category": "materials",
+      "description": "Barkauf Hennaöl, Beleg fehlt",
+      "counterparty": "Drogerie Beispiel",
+      "payment_method": "cash"
+    },
+    {
+      "transaction_date": "2026-11-28",
+      "transaction_type": "private_withdrawal",
+      "amount": "300.00",
+      "currency": "EUR",
+      "category": "",
+      "description": "Privatentnahme 11/2026",
+      "counterparty": "Anna Weber",
+      "payment_method": "bank_transfer"
+    }
+  ]
+}

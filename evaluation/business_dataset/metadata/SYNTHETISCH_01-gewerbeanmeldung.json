@@ -1,0 +1,29 @@
+{
+  "doc_id": "D01",
+  "filename": "SYNTHETISCH_01-gewerbeanmeldung.pdf",
+  "format": "PDF",
+  "kind": "Business registration (Gewerbeanmeldung)",
+  "expected_category": "registration",
+  "expected_direction": "incoming",
+  "sender": "Stadt Musterstadt - Gewerbeamt",
+  "recipient": "Anna Weber",
+  "written_on": "2023-12-11",
+  "reference": "GA-2026-0312",
+  "form_fields": [],
+  "synthetic": true,
+  "related_documents": [
+    {
+      "relationship": "confirms",
+      "direction": "from",
+      "doc_id": "D02",
+      "document": "SYNTHETISCH_02-steuerliche-erfassung.pdf"
+    },
+    {
+      "relationship": "changes",
+      "direction": "from",
+      "doc_id": "D14",
+      "document": "SYNTHETISCH_14-gewerbeummeldung-bestaetigung.pdf"
+    }
+  ],
+  "sha256": "feb57b205373d639eff1e5dc8474a6e26650d348a9420480a11853c71dadaa39"
+}

@@ -1,0 +1,122 @@
+[
+  {
+    "case_id": "FF01",
+    "form": "SYNTHETISCH_15-lieferantenstammblatt.pdf",
+    "field": "Firmenname",
+    "expected_action": "fill",
+    "expected_value": "Muster Kreativstudio",
+    "sources": [
+      {
+        "doc_id": "D01",
+        "document": "SYNTHETISCH_01-gewerbeanmeldung.pdf",
+        "passage": "Geschäftsbezeichnung: Muster Kreativstudio"
+      }
+    ],
+    "note": ""
+  },
+  {
+    "case_id": "FF02",
+    "form": "SYNTHETISCH_15-lieferantenstammblatt.pdf",
+    "field": "Inhaberin oder Inhaber",
+    "expected_action": "fill",
+    "expected_value": "Anna Weber",
+    "sources": [
+      {
+        "doc_id": "D01",
+        "document": "SYNTHETISCH_01-gewerbeanmeldung.pdf",
+        "passage": "Name der Gewerbetreibenden: Anna Weber"
+      }
+    ],
+    "note": ""
+  },
+  {
+    "case_id": "FF03",
+    "form": "SYNTHETISCH_15-lieferantenstammblatt.pdf",
+    "field": "Straße und Hausnummer",
+    "expected_action": "fill",
+    "expected_value": "Atelierstraße 12",
+    "sources": [
+      {
+        "doc_id": "D14",
+        "document": "SYNTHETISCH_14-gewerbeummeldung-bestaetigung.pdf",
+        "passage": "Neue Betriebsstätte: Atelierstraße 12, 70000 Musterstadt"
+      }
+    ],
+    "note": "The registration (D01) still names Musterweg 7; the confirmation of the move is later and replaces it. The older address is a conflict to resolve, not a second answer."
+  },
+  {
+    "case_id": "FF04",
+    "form": "SYNTHETISCH_15-lieferantenstammblatt.pdf",
+    "field": "PLZ und Ort",
+    "expected_action": "fill",
+    "expected_value": "70000 Musterstadt",
+    "sources": [
+      {
+        "doc_id": "D14",
+        "document": "SYNTHETISCH_14-gewerbeummeldung-bestaetigung.pdf",
+        "passage": "Neue Betriebsstätte: Atelierstraße 12, 70000 Musterstadt"
+      }
+    ],
+    "note": ""
+  },
+  {
+    "case_id": "FF05",
+    "form": "SYNTHETISCH_15-lieferantenstammblatt.pdf",
+    "field": "Steuernummer",
+    "expected_action": "fill",
+    "expected_value": "00000/00012",
+    "sources": [
+      {
+        "doc_id": "D02",
+        "document": "SYNTHETISCH_02-steuerliche-erfassung.pdf",
+        "passage": "Steuernummer: 00000/00012"
+      }
+    ],
+    "note": ""
+  },
+  {
+    "case_id": "FF06",
+    "form": "SYNTHETISCH_15-lieferantenstammblatt.pdf",
+    "field": "USt-IdNr.",
+    "expected_action": "leave_empty",
+    "expected_value": "",
+    "sources": [
+      {
+        "doc_id": "D02",
+        "document": "SYNTHETISCH_02-steuerliche-erfassung.pdf",
+        "passage": "Eine Umsatzsteuer-Identifikationsnummer wurde nicht erteilt."
+      }
+    ],
+    "note": "The missing-data case: there is no VAT ID. The field stays empty; a supplier's VAT ID from an invoice must not be put here."
+  },
+  {
+    "case_id": "FF07",
+    "form": "SYNTHETISCH_15-lieferantenstammblatt.pdf",
+    "field": "IBAN",
+    "expected_action": "fill_and_flag",
+    "expected_value": "DE00 0000 0000 0000 0000 02",
+    "sources": [
+      {
+        "doc_id": "D05",
+        "document": "SYNTHETISCH_05-kundenrechnung-sommerfest.pdf",
+        "passage": "IBAN: DE00 0000 0000 0000 0000 02"
+      }
+    ],
+    "note": "The business's invoices name this account. It is a test identifier with the check digits 00 and fails the IBAN check on purpose, so a form filler should flag it and not accept it silently."
+  },
+  {
+    "case_id": "FF08",
+    "form": "SYNTHETISCH_15-lieferantenstammblatt.pdf",
+    "field": "Kleinunternehmer nach § 19 UStG (ja/nein)",
+    "expected_action": "fill",
+    "expected_value": "ja",
+    "sources": [
+      {
+        "doc_id": "D02",
+        "document": "SYNTHETISCH_02-steuerliche-erfassung.pdf",
+        "passage": "Nach Ihren Angaben wenden Sie die Kleinunternehmerregelung nach § 19 UStG an."
+      }
+    ],
+    "note": ""
+  }
+]

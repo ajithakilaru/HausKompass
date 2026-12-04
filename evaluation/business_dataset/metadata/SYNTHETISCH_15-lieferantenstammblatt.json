@@ -1,0 +1,32 @@
+{
+  "doc_id": "D15",
+  "filename": "SYNTHETISCH_15-lieferantenstammblatt.pdf",
+  "format": "PDF",
+  "kind": "Supplier onboarding form",
+  "expected_category": "other",
+  "expected_direction": "incoming",
+  "sender": "Eventagentur Beispiel GmbH",
+  "recipient": "Muster Kreativstudio",
+  "written_on": "2026-05-20",
+  "reference": "LS-2026-118",
+  "form_fields": [
+    "Firmenname",
+    "Inhaberin oder Inhaber",
+    "Straße und Hausnummer",
+    "PLZ und Ort",
+    "Steuernummer",
+    "USt-IdNr.",
+    "IBAN",
+    "Kleinunternehmer nach § 19 UStG (ja/nein)"
+  ],
+  "synthetic": true,
+  "related_documents": [
+    {
+      "relationship": "invoices_sender_of",
+      "direction": "from",
+      "doc_id": "D05",
+      "document": "SYNTHETISCH_05-kundenrechnung-sommerfest.pdf"
+    }
+  ],
+  "sha256": "2a18d8883de1d4ab0c72458aa13272b909516d42fc419dfa16511e94271690f6"
+}

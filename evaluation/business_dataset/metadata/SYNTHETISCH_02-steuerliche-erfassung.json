@@ -1,0 +1,29 @@
+{
+  "doc_id": "D02",
+  "filename": "SYNTHETISCH_02-steuerliche-erfassung.pdf",
+  "format": "PDF",
+  "kind": "Confirmation of the tax registration",
+  "expected_category": "tax_office",
+  "expected_direction": "incoming",
+  "sender": "Finanzamt Musterstadt",
+  "recipient": "Muster Kreativstudio",
+  "written_on": "2024-01-22",
+  "reference": "00000/00012",
+  "form_fields": [],
+  "synthetic": true,
+  "related_documents": [
+    {
+      "relationship": "confirms",
+      "direction": "to",
+      "doc_id": "D01",
+      "document": "SYNTHETISCH_01-gewerbeanmeldung.pdf"
+    },
+    {
+      "relationship": "same_tax_number_as",
+      "direction": "from",
+      "doc_id": "D13",
+      "document": "SYNTHETISCH_13-finanzamt-anforderung.pdf"
+    }
+  ],
+  "sha256": "9d298ee9a517e3b251ff26ba10632ba18596db2a53f007047f0696733c9d8510"
+}

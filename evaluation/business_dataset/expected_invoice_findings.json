@@ -1,0 +1,152 @@
+[
+  {
+    "case_id": "IV01",
+    "finding": "possible_duplicate",
+    "documents": [
+      "D04",
+      "D07"
+    ],
+    "expected": {
+      "invoice_number": "AB-2026-1107",
+      "supplier": "Atelierbedarf Muster GmbH",
+      "total": "214.20",
+      "pay_once": true
+    },
+    "explanation": "The same supplier, invoice number, dates, and amounts, once as PDF and once as XRechnung. It is to be paid once. Whether the supplier meant to send it twice is not in the documents.",
+    "sources": [
+      {
+        "doc_id": "D04",
+        "document": "SYNTHETISCH_04-lieferantenrechnung-atelierbedarf.pdf",
+        "passage": "Rechnungsnummer: AB-2026-1107"
+      },
+      {
+        "doc_id": "D07",
+        "document": "SYNTHETISCH_07-xrechnung-atelierbedarf.xml",
+        "passage": "<cbc:ID>AB-2026-1107</cbc:ID>"
+      }
+    ]
+  },
+  {
+    "case_id": "IV02",
+    "finding": "unresolved_payment",
+    "documents": [
+      "D03",
+      "D08"
+    ],
+    "expected": {
+      "invoice_number": "NF-2026-0418",
+      "due_date": "2026-05-20",
+      "reminded_on": "2026-06-03",
+      "pay_by": "2026-06-17",
+      "invoice_total": "285.60",
+      "reminder_fee": "5.00",
+      "open": "290.60",
+      "payment_documented": false
+    },
+    "explanation": "The supplier reminds of the invoice, and no document shows a payment. The open amount is the invoice total plus the reminder fee.",
+    "sources": [
+      {
+        "doc_id": "D08",
+        "document": "SYNTHETISCH_08-mahnung-naturfarben.pdf",
+        "passage": "Unsere Rechnung NF-2026-0418 vom 06.05.2026 ist noch nicht beglichen."
+      },
+      {
+        "doc_id": "D08",
+        "document": "SYNTHETISCH_08-mahnung-naturfarben.pdf",
+        "passage": "Offener Betrag: 290,60 EUR"
+      }
+    ]
+  },
+  {
+    "case_id": "IV03",
+    "finding": "missing_data",
+    "documents": [
+      "D06"
+    ],
+    "expected": {
+      "invoice_number": "2026-011",
+      "missing": [
+        "service_date"
+      ]
+    },
+    "explanation": "The invoice names its date and its due date, but no day or period of the service. The value is missing and is not to be made up from the invoice date.",
+    "sources": [
+      {
+        "doc_id": "D06",
+        "document": "SYNTHETISCH_06-kundenrechnung-brauthenna.pdf",
+        "passage": "Rechnungsdatum: 14.09.2026"
+      }
+    ]
+  },
+  {
+    "case_id": "IV04",
+    "finding": "sums_consistent",
+    "documents": [
+      "D03"
+    ],
+    "expected": {
+      "invoice_number": "NF-2026-0418",
+      "net": "240.00",
+      "vat": "45.60",
+      "total": "285.60",
+      "vat_rate_percent": "19",
+      "problem_expected": false
+    },
+    "explanation": "The items add up to the net amount, 19 % of it is the tax, and net plus tax is the total. A check should report nothing here.",
+    "sources": [
+      {
+        "doc_id": "D03",
+        "document": "SYNTHETISCH_03-lieferantenrechnung-naturfarben.pdf",
+        "passage": "Nettobetrag: 240,00 EUR"
+      },
+      {
+        "doc_id": "D03",
+        "document": "SYNTHETISCH_03-lieferantenrechnung-naturfarben.pdf",
+        "passage": "Umsatzsteuer 19 %: 45,60 EUR"
+      },
+      {
+        "doc_id": "D03",
+        "document": "SYNTHETISCH_03-lieferantenrechnung-naturfarben.pdf",
+        "passage": "Gesamtbetrag: 285,60 EUR"
+      }
+    ]
+  },
+  {
+    "case_id": "IV05",
+    "finding": "tax_treatment_consistent",
+    "documents": [
+      "D05",
+      "D06",
+      "D02"
+    ],
+    "expected": {
+      "invoice_numbers": [
+        "2026-007",
+        "2026-011"
+      ],
+      "vat_shown": false,
+      "note": "§ 19 UStG",
+      "total_first": "365.00",
+      "total_second": "280.00",
+      "problem_expected": false
+    },
+    "explanation": "Both outgoing invoices show no VAT and carry the note on § 19 UStG, as the scenario's tax office letter says the business applies it. A check should not ask for a VAT amount here.",
+    "sources": [
+      {
+        "doc_id": "D05",
+        "document": "SYNTHETISCH_05-kundenrechnung-sommerfest.pdf",
+        "passage": "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."
+      },
+      {
+        "doc_id": "D06",
+        "document": "SYNTHETISCH_06-kundenrechnung-brauthenna.pdf",
+        "passage": "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet."
+      },
+      {
+        "doc_id": "D02",
+        "document": "SYNTHETISCH_02-steuerliche-erfassung.pdf",
+        "passage": "Nach Ihren Angaben wenden Sie die Kleinunternehmerregelung nach § 19 UStG an."
+      }
+    ]
+  }
+]

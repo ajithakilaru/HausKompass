@@ -1,0 +1,35 @@
+{
+  "doc_id": "D11",
+  "filename": "SYNTHETISCH_11-gewerbemietvertrag.pdf",
+  "format": "PDF",
+  "kind": "Commercial rental agreement for the workspace",
+  "expected_category": "commercial_rent",
+  "expected_direction": "unknown",
+  "sender": "Immobilien Beispiel KG",
+  "recipient": "Anna Weber",
+  "written_on": "2026-08-01",
+  "reference": "GM-2026-044",
+  "form_fields": [],
+  "synthetic": true,
+  "related_documents": [
+    {
+      "relationship": "requires_cover_of",
+      "direction": "to",
+      "doc_id": "D09",
+      "document": "SYNTHETISCH_09-betriebshaftpflicht-versicherungsschein.pdf"
+    },
+    {
+      "relationship": "follows_from",
+      "direction": "from",
+      "doc_id": "D14",
+      "document": "SYNTHETISCH_14-gewerbeummeldung-bestaetigung.pdf"
+    },
+    {
+      "relationship": "asks_for",
+      "direction": "from",
+      "doc_id": "D13",
+      "document": "SYNTHETISCH_13-finanzamt-anforderung.pdf"
+    }
+  ],
+  "sha256": "df3a726ddf1b739b6e89f2bea4693dcac251b6ac413dbd3df82f13b67845f67c"
+}

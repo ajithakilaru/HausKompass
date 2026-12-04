@@ -1,0 +1,41 @@
+{
+  "doc_id": "D14",
+  "filename": "SYNTHETISCH_14-gewerbeummeldung-bestaetigung.pdf",
+  "format": "PDF",
+  "kind": "Confirmation of the change of business address",
+  "expected_category": "registration",
+  "expected_direction": "incoming",
+  "sender": "Stadt Musterstadt - Gewerbeamt",
+  "recipient": "Anna Weber",
+  "written_on": "2026-09-02",
+  "reference": "GU-2026-0907",
+  "form_fields": [],
+  "synthetic": true,
+  "related_documents": [
+    {
+      "relationship": "changes",
+      "direction": "to",
+      "doc_id": "D01",
+      "document": "SYNTHETISCH_01-gewerbeanmeldung.pdf"
+    },
+    {
+      "relationship": "follows_from",
+      "direction": "to",
+      "doc_id": "D11",
+      "document": "SYNTHETISCH_11-gewerbemietvertrag.pdf"
+    },
+    {
+      "relationship": "asks_for",
+      "direction": "from",
+      "doc_id": "D13",
+      "document": "SYNTHETISCH_13-finanzamt-anforderung.pdf"
+    },
+    {
+      "relationship": "carries_address_of",
+      "direction": "from",
+      "doc_id": "D06",
+      "document": "SYNTHETISCH_06-kundenrechnung-brauthenna.pdf"
+    }
+  ],
+  "sha256": "3b0347f175910a0b27e975ee68c3b6e910d72c71f1f757285cfe38e239815ae1"
+}
