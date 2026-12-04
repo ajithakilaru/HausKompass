@@ -5,10 +5,12 @@ from datetime import date
 from pathlib import Path
 
 import database_key  # noqa: F401  (a key for the temporary test databases)
+from speed import slow
 from streamlit.testing.v1 import AppTest
 from test_document_search import RecordingEmbeddings, _pdf
 
-from document_assistant.chat_tools import CurrentDocument, build_chat_tools
+from document_assistant.chat_records import CurrentDocument
+from document_assistant.chat_tools import build_chat_tools
 from document_assistant.document_extraction import (
     Amount,
     DueDate,
@@ -41,9 +43,7 @@ def _insurance(
         tax_id=None,
         personal_id_number=None,
         insurance_type=insurance_type,
-        premium=Amount(amount=premium, billing_period="yearly", page=1)
-        if premium
-        else None,
+        premium=Amount(amount=premium, billing_period="yearly", page=1) if premium else None,
         coverage_amount="75.000,00 EUR",
         deductible=None,
         requested_documents=[],
@@ -139,9 +139,7 @@ class ReviewInsuranceTests(unittest.TestCase):
         )
 
         self._save("c", "haftpflicht_b.pdf", _insurance(liability, "XY-9"))
-        [double] = review_insurance(TODAY, None, self.database_path)[
-            "possible_double_cover"
-        ]
+        [double] = review_insurance(TODAY, None, self.database_path)["possible_double_cover"]
         self.assertEqual(double["policies"], 2)
         self.assertEqual(len(double["documents"]), 3)
 
@@ -189,9 +187,7 @@ class ReviewToolTests(unittest.TestCase):
             TODAY,
             self.database_path,
         )
-        review_tool = {chat_tool.name: chat_tool for chat_tool in tools}[
-            "review_my_insurance"
-        ]
+        review_tool = {chat_tool.name: chat_tool for chat_tool in tools}["review_my_insurance"]
 
         result = review_tool.invoke({})
 
@@ -203,9 +199,7 @@ class ReviewToolTests(unittest.TestCase):
         )
         [policy] = review["policies"]
         # Fixed cover names are not mistaken for names.
-        self.assertEqual(
-            policy["cover"], "Household contents insurance (Hausratversicherung)"
-        )
+        self.assertEqual(policy["cover"], "Household contents insurance (Hausratversicherung)")
 
 
 def _review_view_app(result: str) -> None:
@@ -214,6 +208,7 @@ def _review_view_app(result: str) -> None:
     tool_result_view("review_my_insurance", {}, result)()
 
 
+@slow
 class ReviewViewTests(unittest.TestCase):
     def test_the_review_shows_policies_gaps_and_platform_links(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -231,9 +226,7 @@ class ReviewViewTests(unittest.TestCase):
                 Path(directory) / "documents.db",
             )
 
-        app = AppTest.from_function(
-            _review_view_app, args=(json.dumps(review),), default_timeout=30
-        ).run()
+        app = AppTest.from_function(_review_view_app, args=(json.dumps(review),), default_timeout=30).run()
 
         self.assertEqual(len(app.exception), 0)
         self.assertEqual(len(app.dataframe), 1)

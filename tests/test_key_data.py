@@ -4,6 +4,7 @@ import tempfile
 import unittest
 
 import database_key  # noqa: F401  (a key for the temporary test databases)
+from speed import slow
 from streamlit.testing.v1 import AppTest
 
 from document_assistant.document_extraction import Amount, build_extraction_model
@@ -43,14 +44,18 @@ class GroupByPersonTests(unittest.TestCase):
                 (
                     "haftpflicht.pdf",
                     _insurance(
-                        "Frau Laura Beispiel", "Blumenweg 17, 74072 Heilbronn", "H-1",
+                        "Frau Laura Beispiel",
+                        "Blumenweg 17, 74072 Heilbronn",
+                        "H-1",
                         personal_id="12 345678 B 901",
                     ),
                 ),
                 (
                     "hausrat.pdf",
                     _insurance(
-                        "Beispiel, Laura", "Blumenweg 17,  74072 heilbronn", "H-2",
+                        "Beispiel, Laura",
+                        "Blumenweg 17,  74072 heilbronn",
+                        "H-2",
                         tax_id="12 345 678 901",
                     ),
                 ),
@@ -58,9 +63,7 @@ class GroupByPersonTests(unittest.TestCase):
             ]
         )
 
-        self.assertEqual(
-            [person.name for person in people], ["Laura Beispiel", "Max Muster", None]
-        )
+        self.assertEqual([person.name for person in people], ["Laura Beispiel", "Max Muster", None])
         laura = people[0]
         self.assertEqual(
             [filename for filename, _ in laura.documents],
@@ -105,14 +108,20 @@ def _key_data_page(directory: str, with_documents: bool) -> None:
                 st.session_state.seeded = True
                 documents = {
                     "laura.pdf": _insurance(
-                        "Frau Laura Beispiel", "Blumenweg 17, 74072 Heilbronn", "H-1",
+                        "Frau Laura Beispiel",
+                        "Blumenweg 17, 74072 Heilbronn",
+                        "H-1",
                         personal_id="12 345678 B 901",
                     ),
                     "max.pdf": _insurance("Herr Max Muster", None, "K-1"),
                 }
                 for filename, extraction in documents.items():
                     save_document(
-                        filename, filename, "Insurance", "Summary", b"%PDF-1",
+                        filename,
+                        filename,
+                        "Insurance",
+                        "Summary",
+                        b"%PDF-1",
                         extraction_json=extraction.model_dump_json(),
                     )
                 # Saved by an earlier version, without the person fields.
@@ -120,7 +129,11 @@ def _key_data_page(directory: str, with_documents: bool) -> None:
                 for name in ("recipient_name", "recipient_address", "tax_id", "personal_id_number"):
                     del older[name]
                 save_document(
-                    "alt.pdf", "alt.pdf", "Insurance", "Summary", b"%PDF-1",
+                    "alt.pdf",
+                    "alt.pdf",
+                    "Insurance",
+                    "Summary",
+                    b"%PDF-1",
                     extraction_json=json.dumps(older),
                 )
             render_key_data_page(None)
@@ -128,6 +141,7 @@ def _key_data_page(directory: str, with_documents: bool) -> None:
             set_user_id_provider(None)
 
 
+@slow
 class KeyDataPageTests(unittest.TestCase):
     def setUp(self) -> None:
         directory = tempfile.TemporaryDirectory()
@@ -135,9 +149,7 @@ class KeyDataPageTests(unittest.TestCase):
         self.directory = directory.name
 
     def _page(self, with_documents: bool) -> AppTest:
-        app = AppTest.from_function(
-            _key_data_page, args=(self.directory, with_documents), default_timeout=30
-        ).run()
+        app = AppTest.from_function(_key_data_page, args=(self.directory, with_documents), default_timeout=30).run()
         self.assertEqual(len(app.exception), 0, app.exception)
         return app
 
@@ -159,9 +171,7 @@ class KeyDataPageTests(unittest.TestCase):
             [list(table["Document"]) for table in tables],
             [["laura.pdf"], ["max.pdf"], ["alt.pdf"]],
         )
-        self.assertEqual(
-            list(tables[0]["Insurance or reference number"]), ["H-1"]
-        )
+        self.assertEqual(list(tables[0]["Insurance or reference number"]), ["H-1"])
         values = [element.value for element in app.markdown]
         self.assertIn("**Blumenweg 17, 74072 Heilbronn**", values)
         self.assertIn("**12 345678 B 901**", values)

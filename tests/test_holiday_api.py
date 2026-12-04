@@ -34,20 +34,56 @@ from document_assistant.pii_masking import PiiMasker
 TODAY = date(2026, 11, 22)
 # As the API sends them.
 PAYLOAD = [
-    {"date": "2026-12-25", "localName": "Erster Weihnachtstag", "name": "Christmas Day",
-     "global": True, "counties": None, "types": ["Public"]},
-    {"date": "2026-12-26", "localName": "Zweiter Weihnachtstag", "name": "St. Stephen's Day",
-     "global": True, "counties": None, "types": ["Public"]},
-    {"date": "2026-11-18", "localName": "Buß- und Bettag", "name": "Repentance and Prayer Day",
-     "global": False, "counties": ["DE-SN"], "types": ["Public"]},
-    {"date": "2026-12-24", "localName": "Heiligabend", "name": "Christmas Eve",
-     "global": True, "counties": None, "types": ["Bank"]},
+    {
+        "date": "2026-12-25",
+        "localName": "Erster Weihnachtstag",
+        "name": "Christmas Day",
+        "global": True,
+        "counties": None,
+        "types": ["Public"],
+    },
+    {
+        "date": "2026-12-26",
+        "localName": "Zweiter Weihnachtstag",
+        "name": "St. Stephen's Day",
+        "global": True,
+        "counties": None,
+        "types": ["Public"],
+    },
+    {
+        "date": "2026-11-18",
+        "localName": "Buß- und Bettag",
+        "name": "Repentance and Prayer Day",
+        "global": False,
+        "counties": ["DE-SN"],
+        "types": ["Public"],
+    },
+    {
+        "date": "2026-12-24",
+        "localName": "Heiligabend",
+        "name": "Christmas Eve",
+        "global": True,
+        "counties": None,
+        "types": ["Bank"],
+    },
 ]
 NEXT_YEAR = [
-    {"date": "2027-01-01", "localName": "Neujahr", "name": "New Year's Day",
-     "global": True, "counties": None, "types": ["Public"]},
-    {"date": "2027-01-06", "localName": "Heilige Drei Könige", "name": "Epiphany",
-     "global": False, "counties": ["DE-BW", "DE-BY", "DE-ST"], "types": ["Public"]},
+    {
+        "date": "2027-01-01",
+        "localName": "Neujahr",
+        "name": "New Year's Day",
+        "global": True,
+        "counties": None,
+        "types": ["Public"],
+    },
+    {
+        "date": "2027-01-06",
+        "localName": "Heilige Drei Könige",
+        "name": "Epiphany",
+        "global": False,
+        "counties": ["DE-BW", "DE-BY", "DE-ST"],
+        "types": ["Public"],
+    },
 ]
 
 
@@ -199,30 +235,38 @@ class ToolTests(unittest.TestCase):
     def test_the_chat_has_the_tool_and_is_told_when_to_use_it(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             tools = build_chat_tools(
-                RecordingEmbeddings(), "test-model", PiiMasker(), None, TODAY,
-                Path(directory) / "documents.db", fetch_holidays=fake_fetch,
+                RecordingEmbeddings(),
+                "test-model",
+                PiiMasker(),
+                None,
+                TODAY,
+                Path(directory) / "documents.db",
+                fetch_holidays=fake_fetch,
             )
         names = [tool.name for tool in tools]
 
         self.assertIn("check_working_day", names)
         # Every tool has a label for the chat.
         self.assertEqual(set(names) - set(TOOL_LABELS), set())
-        self.assertIn("check_working_day", chat_instructions(TODAY, "x", "c", None))
+        self.assertIn("check_working_day", chat_instructions("x", "c", None))
 
     def _answer(self, fetch):
         model = ScriptedChatModel(
             AIMessage(
                 content="",
-                tool_calls=[
-                    {"name": "check_working_day", "args": {"day": "2026-12-26"}, "id": "call_1"}
-                ],
+                tool_calls=[{"name": "check_working_day", "args": {"day": "2026-12-26"}, "id": "call_1"}],
             ),
             AIMessage(content="The period ends on 28.12.2026, the next working day."),
         )
         with tempfile.TemporaryDirectory() as directory:
             tools = build_chat_tools(
-                RecordingEmbeddings(), "test-model", PiiMasker(), None, TODAY,
-                Path(directory) / "documents.db", fetch_holidays=fetch,
+                RecordingEmbeddings(),
+                "test-model",
+                PiiMasker(),
+                None,
+                TODAY,
+                Path(directory) / "documents.db",
+                fetch_holidays=fetch,
             )
             answer = answer_question(
                 ChatContext(model, tools, lambda: Retrieved([]), TODAY),

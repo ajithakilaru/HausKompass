@@ -4,6 +4,7 @@ import ast
 import json
 import operator
 import re
+from collections.abc import Callable
 
 from langchain_core.tools import tool
 
@@ -21,7 +22,10 @@ _BINARY = {
     ast.Mod: operator.mod,
     ast.Pow: operator.pow,
 }
-_UNARY = {ast.UAdd: operator.pos, ast.USub: operator.neg}
+_UNARY: dict[type[ast.unaryop], Callable[[float], float]] = {
+    ast.UAdd: operator.pos,
+    ast.USub: operator.neg,
+}
 # 2026-11-26 would be read as a subtraction.
 _DATE = re.compile(r"\d{4}-\d{1,2}-\d{1,2}|\d{1,2}\.\d{1,2}\.\d{4}")
 

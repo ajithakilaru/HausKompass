@@ -4,6 +4,7 @@ import tempfile
 import unittest
 
 import database_key  # noqa: F401  (a key for the temporary test databases)
+from speed import slow
 from streamlit.testing.v1 import AppTest
 
 from document_assistant.help_ui import (
@@ -56,9 +57,7 @@ def _first_steps(directory: str, saved: bool, deadline: bool, asked: bool) -> No
             if saved:
                 save_document("doc", "strom.pdf", "Energy", "Summary", b"%PDF-1")
             if deadline:
-                add_calendar_events(
-                    [NewCalendarEvent("doc", "strom.pdf", date(2026, 12, 1), "Pay", 1, 7)]
-                )
+                add_calendar_events([NewCalendarEvent("doc", "strom.pdf", date(2026, 12, 1), "Pay", 1, 7)])
             if asked:
                 save_conversation("conversation", "library", "Saved documents", [])
             render_first_steps()
@@ -66,15 +65,19 @@ def _first_steps(directory: str, saved: bool, deadline: bool, asked: bool) -> No
             set_user_id_provider(None)
 
 
+@slow
 class GuideHelperTests(unittest.TestCase):
     def test_every_page_question_is_one_the_guide_can_answer(self) -> None:
-        guide = " ".join(
-            f"{section.title} {section.body}"
-            for section in load_knowledge_sections(GUIDE_DIRECTORY)
-        )
+        guide = " ".join(f"{section.title} {section.body}" for section in load_knowledge_sections(GUIDE_DIRECTORY))
         for words in [
-            "Key data", "Form assistant", "Tax deductions", "Proof still needed",
-            "Workflow", "Reference notes", "Analytics", "reminder",
+            "Key data",
+            "Form assistant",
+            "Tax deductions",
+            "Proof still needed",
+            "Workflow",
+            "Reference notes",
+            "Analytics",
+            "reminder",
         ]:
             with self.subTest(words):
                 self.assertIn(words, guide)
@@ -119,14 +122,13 @@ class GuideHelperTests(unittest.TestCase):
         self.assertIn("The Help page shows the whole conversation.", captions)
 
     def test_without_an_api_key_the_helper_says_what_is_missing(self) -> None:
-        app = AppTest.from_function(
-            _helper, args=("documents", False), default_timeout=30
-        ).run()
+        app = AppTest.from_function(_helper, args=("documents", False), default_timeout=30).run()
 
         self.assertIn("OpenRouter API key", app.sidebar.info[0].value)
         self.assertEqual(len(app.sidebar.chat_input), 0)
 
 
+@slow
 class FirstStepsTests(unittest.TestCase):
     def _app(self, saved: bool, deadline: bool, asked: bool) -> AppTest:
         directory = tempfile.TemporaryDirectory()

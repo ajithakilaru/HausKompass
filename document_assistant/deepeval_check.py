@@ -1,6 +1,6 @@
 """A cross-check of the RAG evaluation with DeepEval.
 
-The app's own judge (rag_evaluation.py) scores each answer with one call in
+The app's own judge (evaluation_judge.py) scores each answer with one call in
 the style of RAGAs. This module scores the same answers a second time with
 DeepEval's metrics, which work in several steps (claims, verdicts, scores),
 and compares the two. Where both agree, the app's judge is backed by an
@@ -28,13 +28,8 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
 
 from document_assistant.document_ai import MASKED_PII_INSTRUCTION, named
-from document_assistant.rag_evaluation import (
-    METRICS,
-    CaseResult,
-    CrossJudge,
-    EvaluationRun,
-    JudgeInput,
-)
+from document_assistant.evaluation_cases import METRICS, CaseResult, EvaluationRun
+from document_assistant.evaluation_judge import CrossJudge, JudgeInput
 
 # The app's metrics that DeepEval scores too, with DeepEval's metric for each.
 DEEPEVAL_METRICS = {
@@ -57,7 +52,7 @@ OWN_METHOD = {
 AGREEMENT = 0.2
 DISAGREEMENT = 0.3
 
-# The same rules the app's judge follows for correctness (rag_evaluation.py).
+# The same rules the app's judge follows for correctness (evaluation_judge.py).
 CORRECTNESS_STEPS = [
     (
         "Compare the facts in the actual output (dates, amounts, deadlines, rules, "

@@ -6,8 +6,6 @@ saved here applies to every account; the people who use the app see none
 of it.
 """
 
-from datetime import date
-
 import streamlit as st
 
 from document_assistant.app_settings import (
@@ -253,7 +251,6 @@ def render_developer_page() -> None:
         )
         st.code(
             chat_instructions(
-                date.today(),
                 "the user's saved documents",
                 "(a random marker)",
                 current_language(),

@@ -14,9 +14,7 @@ class RetrievalTraceTests(unittest.TestCase):
             vectors=np.array([[1, 0], [0, 1], [0.8, 0.6]], dtype=np.float32),
         )
 
-        trace = document_trace(
-            index, np.array([1, 0], dtype=np.float32), "masked", "test-model", 2
-        )
+        trace = document_trace(index, np.array([1, 0], dtype=np.float32), "masked", "test-model", 2)
 
         self.assertEqual(trace.dimensions, 2)
         self.assertEqual(trace.searched, "3 passages of this document")
@@ -63,11 +61,7 @@ class CitationCheckTests(unittest.TestCase):
     def test_page_section_sign_or_document_name_counts_as_citation(self) -> None:
         self.assertFalse(lacks_citation("Pay 768,00 EUR (Page 1).", []))
         self.assertFalse(lacks_citation("Within one month (§ 40 VVG), by 20.11.2026.", []))
-        self.assertFalse(
-            lacks_citation(
-                "kfz.pdf asks for 768,00 EUR.", ["Document: kfz.pdf (category x)"]
-            )
-        )
+        self.assertFalse(lacks_citation("kfz.pdf asks for 768,00 EUR.", ["Document: kfz.pdf (category x)"]))
 
     def test_answers_without_dates_or_amounts_need_no_citation(self) -> None:
         self.assertFalse(lacks_citation("I could not find this letter.", []))

@@ -9,6 +9,7 @@ from unittest import mock
 
 import database_key  # noqa: F401  (a key for the temporary test databases)
 import pymupdf
+from speed import slow
 from streamlit.testing.v1 import AppTest
 
 from document_assistant import database, pdf_reader
@@ -44,6 +45,7 @@ def _scanned_pdf(text: str = "Rechnung Nummer 4711") -> bytes:
     return scan.tobytes()
 
 
+@slow
 class ScannedPdfTests(unittest.TestCase):
     def setUp(self) -> None:
         pdf_reader._ocr_cache.clear()
@@ -61,9 +63,7 @@ class ScannedPdfTests(unittest.TestCase):
 
     def test_a_scan_is_recognised_once(self) -> None:
         scan = _scanned_pdf()
-        with mock.patch.object(
-            pdf_reader, "read_image_text", return_value="Seite"
-        ) as recognise:
+        with mock.patch.object(pdf_reader, "read_image_text", return_value="Seite") as recognise:
             self.assertEqual(extract_pdf_text(scan), extract_pdf_text(scan))
 
         self.assertEqual(recognise.call_count, 1)
@@ -72,9 +72,7 @@ class ScannedPdfTests(unittest.TestCase):
         document = pymupdf.open()
         for _ in range(pdf_reader.MAX_OCR_PAGES + 3):
             document.new_page()
-        with mock.patch.object(
-            pdf_reader, "read_image_text", return_value="Seite"
-        ) as recognise:
+        with mock.patch.object(pdf_reader, "read_image_text", return_value="Seite") as recognise:
             text = extract_pdf_text(document.tobytes())
 
         self.assertEqual(recognise.call_count, pdf_reader.MAX_OCR_PAGES)
@@ -89,9 +87,7 @@ class ScannedPdfTests(unittest.TestCase):
 
 def _protected_pdf() -> bytes:
     with _text_pdf() as document:
-        return document.tobytes(
-            encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="geheim", owner_pw="owner"
-        )
+        return document.tobytes(encryption=pymupdf.PDF_ENCRYPT_AES_256, user_pw="geheim", owner_pw="owner")
 
 
 class ProtectedPdfTests(unittest.TestCase):
@@ -125,11 +121,10 @@ def _password_page(pdf_hex: str) -> None:
     st.text(extract_pdf_text(unlocked_pdf(bytes.fromhex(pdf_hex), "test")))
 
 
+@slow
 class PasswordPageTests(unittest.TestCase):
     def test_the_page_waits_for_the_right_password(self) -> None:
-        app = AppTest.from_function(
-            _password_page, args=(_protected_pdf().hex(),), default_timeout=30
-        ).run()
+        app = AppTest.from_function(_password_page, args=(_protected_pdf().hex(),), default_timeout=30).run()
         # Nothing is read before a password is entered.
         self.assertEqual(len(app.text), 0)
         self.assertIn("password-protected", app.text_input[0].label)
@@ -154,6 +149,7 @@ def _limited_page(database_path: str) -> None:
     st.text(f"allowed: {allowed}")
 
 
+@slow
 class DailyLimitTests(unittest.TestCase):
     def setUp(self) -> None:
         self.directory = tempfile.TemporaryDirectory()
@@ -182,9 +178,7 @@ class DailyLimitTests(unittest.TestCase):
 
     def test_a_request_over_the_limit_is_refused_and_not_counted(self) -> None:
         with mock.patch.dict(os.environ, {LIMIT_VARIABLE: "2"}):
-            app = AppTest.from_function(
-                _limited_page, args=(str(self.database_path),), default_timeout=30
-            )
+            app = AppTest.from_function(_limited_page, args=(str(self.database_path),), default_timeout=30)
             self.assertEqual(app.run().text[0].value, "allowed: True")
             self.assertEqual(app.run().text[0].value, "allowed: True")
 
@@ -196,9 +190,7 @@ class DailyLimitTests(unittest.TestCase):
 
     def test_without_a_limit_every_request_is_allowed(self) -> None:
         with mock.patch.dict(os.environ, {LIMIT_VARIABLE: "0"}):
-            app = AppTest.from_function(
-                _limited_page, args=(str(self.database_path),), default_timeout=30
-            )
+            app = AppTest.from_function(_limited_page, args=(str(self.database_path),), default_timeout=30)
             for _ in range(3):
                 self.assertEqual(app.run().text[0].value, "allowed: True")
             self.assertEqual(len(app.warning), 0)
@@ -223,9 +215,7 @@ class KeyFileTests(unittest.TestCase):
         self.assertEqual(self._key_from_file(), self.key)
 
         # The line that the key generator prints is accepted as it is.
-        self.key_file.write_text(
-            f"{database.KEY_VARIABLE}={self.key}\n", encoding="utf-8"
-        )
+        self.key_file.write_text(f"{database.KEY_VARIABLE}={self.key}\n", encoding="utf-8")
         self.assertEqual(self._key_from_file(), self.key)
 
     def test_a_missing_or_wrong_key_file_stops_the_app(self) -> None:

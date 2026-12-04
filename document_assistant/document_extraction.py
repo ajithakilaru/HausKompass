@@ -11,7 +11,7 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 from functools import cache
-from typing import Any, Literal
+from typing import TYPE_CHECKING, Any, Literal
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
@@ -293,6 +293,21 @@ class DocumentExtraction(BaseModel):
     due_dates, summary, required_action, and source_evidence; the other
     fields depend on the document type.
     """
+
+    if TYPE_CHECKING:
+        # The fields every built schema has. They are set at runtime by
+        # build_extraction_model(); this tells a type checker about them
+        # and changes nothing when the app runs.
+        document_type: str
+        reference_number: str | None
+        recipient_name: str | None
+        recipient_address: str | None
+        tax_id: str | None
+        personal_id_number: str | None
+        due_dates: list[DueDate]
+        summary: str
+        required_action: str
+        source_evidence: list[Any]
 
     @property
     def type_specific_fields(self) -> list[str]:

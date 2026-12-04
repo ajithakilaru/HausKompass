@@ -18,7 +18,8 @@ from pathlib import Path
 
 import pymupdf
 
-from document_assistant.chat_tools import TOOL_LABELS, ToolCallRecord
+from document_assistant.chat_records import ToolCallRecord
+from document_assistant.chat_tools import TOOL_LABELS
 from document_assistant.document_store import (
     DATABASE_PATH,
     _connect,

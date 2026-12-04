@@ -104,7 +104,7 @@ _PATTERNS = [
     re.compile(
         r"(?im)^\s*(?:system|assistant|developer)\s*:|"
         r"<\|?(?:im_start|im_end|system|endoftext)\|?>|\[/?(?:INST|SYS)\]|"
-        r"</?(?:system|excerpts)>"
+        r"</?(?:system|excerpts|today|memories|saved_documents|guide)>"
     ),
 ]
 # Sentences of the instructions this long are checked for in answers.

@@ -39,9 +39,7 @@ class CalendarStoreTests(unittest.TestCase):
             [_event(date(2026, 12, 1)), _event(date(2026, 11, 15))],
             self.database_path,
         )
-        added_again = add_calendar_events(
-            [_event(date(2026, 11, 15))], self.database_path
-        )
+        added_again = add_calendar_events([_event(date(2026, 11, 15))], self.database_path)
 
         events = list_calendar_events(self.database_path)
         self.assertEqual((added, added_again), (2, 0))
@@ -70,15 +68,9 @@ class CalendarStoreTests(unittest.TestCase):
             self.database_path,
         )
         today = date(2026, 10, 28)
-        self.assertEqual(
-            list_calendar_events(self.database_path)[1].reminder_date, today
-        )
+        self.assertEqual(list_calendar_events(self.database_path)[1].reminder_date, today)
 
-        reminders = [
-            event.title
-            for event in list_calendar_events(self.database_path)
-            if event.needs_reminder(today)
-        ]
+        reminders = [event.title for event in list_calendar_events(self.database_path) if event.needs_reminder(today)]
         self.assertEqual(reminders, ["Overdue", "Inside the window"])
 
     def test_ics_export_has_an_alarm_and_skips_done_events(self) -> None:

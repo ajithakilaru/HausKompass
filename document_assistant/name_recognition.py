@@ -23,8 +23,10 @@ German is no longer masked by this module. Words a chat message often opens
 with ("Please", "Lütfen", "Merci") are never names.
 """
 
+import hashlib
 import re
 import threading
+from collections import OrderedDict
 from collections.abc import Iterator
 from dataclasses import dataclass
 from functools import lru_cache
@@ -59,7 +61,7 @@ _COMPANY_WORDS = re.compile(
 # add ..." became "[NAME_1] add ..."). None of them is a given name, so
 # leaving them alone costs no privacy.
 SENTENCE_OPENERS = frozenset(
-    ["please", "sorry", "thanks", "thank", "hello", "hi", "hey", "okay", "ok", "yes", "no", "remember", "remind", "add", "show", "tell", "explain", "check", "translate", "could", "why", "what", "when", "which", "how", "also", "bitte", "danke", "hallo", "entschuldigung", "ja", "nein", "zeige", "erkläre", "füge", "merke", "prüfe", "lütfen", "teşekkürler", "teşekkür", "merhaba", "evet", "hayır", "tamam", "ekle", "hatırla", "göster", "açıkla", "gracias", "hola", "perdón", "sí", "añade", "recuerda", "muestra", "explica", "merci", "bonjour", "salut", "pardon", "oui", "non", "ajoute", "ajoutez", "rappelle", "montre", "explique", "grazie", "ciao", "buongiorno", "scusa", "sì", "aggiungi", "ricorda", "mostra", "spiega", "proszę", "dziękuję", "cześć", "przepraszam", "tak", "nie", "dodaj", "pamiętaj", "pokaż", "wyjaśnij", "пожалуйста", "спасибо", "привет", "здравствуйте", "извините", "да", "нет", "добавь", "запомни", "покажи", "объясни"]
+    ["please", "sorry", "thanks", "thank", "hello", "hi", "hey", "okay", "ok", "yes", "no", "remember", "remind", "add", "show", "tell", "explain", "check", "translate", "could", "why", "what", "when", "which", "how", "also", "bitte", "danke", "hallo", "entschuldigung", "ja", "nein", "zeige", "erkläre", "füge", "merke", "prüfe", "lütfen", "teşekkürler", "teşekkür", "merhaba", "evet", "hayır", "tamam", "ekle", "hatırla", "göster", "açıkla", "gracias", "hola", "perdón", "sí", "añade", "recuerda", "muestra", "explica", "merci", "bonjour", "salut", "pardon", "oui", "non", "ajoute", "ajoutez", "rappelle", "montre", "explique", "grazie", "ciao", "buongiorno", "scusa", "sì", "aggiungi", "ricorda", "mostra", "spiega", "proszę", "dziękuję", "cześć", "przepraszam", "tak", "nie", "dodaj", "pamiętaj", "pokaż", "wyjaśnij", "пожалуйста", "спасибо", "привет", "здравствуйте", "извините", "да", "нет", "добавь", "запомни", "покажи", "объясни"]  # noqa: E501
 )
 # STTS tags of the German tagger that mark a word as a possible name: proper
 # noun, foreign word, or unknown token (e.g. Cyrillic or Arabic script).
@@ -256,10 +258,36 @@ def _with_surname(text: str, german, start: int, end: int) -> tuple[int, int]:
     return start, surname_end
 
 
+# Where the names stand in the texts read last, by a hash of the text.
+# The same letter is read again and again: when it is saved, before every
+# question, and for each passage shown. Running both models over it takes
+# about a tenth of a second per page, so the result is kept. Only the hash
+# and the positions are kept, neither the text nor the names.
+REMEMBERED_TEXTS = 512
+_remembered: OrderedDict[bytes, tuple[tuple[int, int], ...]] = OrderedDict()
+_remembered_lock = threading.Lock()
+
+
 def find_person_names(text: str) -> list[NameSpan]:
     """Return the person names in text, without overlaps, in text order."""
     if not text.strip():
         return []
+    key = hashlib.sha256(text.encode("utf-8", "surrogatepass")).digest()
+    with _remembered_lock:
+        positions = _remembered.get(key)
+        if positions is not None:
+            _remembered.move_to_end(key)
+    if positions is None:
+        positions = _name_positions(text)
+        with _remembered_lock:
+            _remembered[key] = positions
+            while len(_remembered) > REMEMBERED_TEXTS:
+                _remembered.popitem(last=False)
+    return [NameSpan(start, end, text[start:end]) for start, end in positions]
+
+
+def _name_positions(text: str) -> tuple[tuple[int, int], ...]:
+    """Where the person names stand in text, found with both models."""
     models = _models()
     with models.lock:
         german = models.german(text)
@@ -326,4 +354,4 @@ def find_person_names(text: str) -> list[NameSpan]:
             merged[-1][1] = max(merged[-1][1], end)
         else:
             merged.append([start, end])
-    return [NameSpan(start, end, text[start:end]) for start, end in merged]
+    return tuple((start, end) for start, end in merged)

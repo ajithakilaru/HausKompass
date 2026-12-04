@@ -39,7 +39,7 @@ def _source(event: CalendarEvent) -> str:
     return source_label(event.filename, event.page)
 
 
-def _when(days: int) -> str:
+def when_due(days: int) -> str:
     if days < 0:
         return t("{count} day(s) overdue", count=-days)
     if days == 0:
@@ -64,7 +64,7 @@ def render_deadline_reminders() -> None:
             show(
                 f"**{t('Deadline reminder')}**\n\n"
                 + "\n".join(
-                    f"- **{event.due_date:%d.%m.%Y}** ({_when(event.days_until(today))}): "
+                    f"- **{event.due_date:%d.%m.%Y}** ({when_due(event.days_until(today))}): "
                     f"{event.title} · 📄 {_source(event)}"
                     for event in events_group
                 ),
@@ -89,7 +89,7 @@ def _render_upcoming_reminders(events: list[CalendarEvent], today: date) -> None
                 f"- **{event.reminder_date:%d.%m.%Y}**: {event.title} · "
                 f"📄 {_source(event)} ("
                 + t("deadline {date}", date=f"{event.due_date:%d.%m.%Y}")
-                + f", {_when(event.days_until(today))})"
+                + f", {when_due(event.days_until(today))})"
                 for event in upcoming
             ),
             icon="🔔",
@@ -276,7 +276,7 @@ def _render_source_document(event: CalendarEvent) -> None:
 def _render_event_row(event: CalendarEvent, today: date) -> None:
     date_column, text_column, done_column, delete_column = st.columns([2, 6, 2, 2])
     date_column.markdown(f"**{event.due_date:%d.%m.%Y}**")
-    status = t("done") if event.done else _when(event.days_until(today))
+    status = t("done") if event.done else when_due(event.days_until(today))
     with text_column:
         st.markdown(event.title)
         source_link(
@@ -303,7 +303,8 @@ def _render_event_row(event: CalendarEvent, today: date) -> None:
     )
 
 
-def render_calendar_page() -> None:
+def render_calendar_page(extra_events: list[CalendarEvent] | None = None) -> None:
+    """The calendar; extra_events are shown in the month view and managed elsewhere."""
     st.title(t("Deadline calendar"))
     render_deadline_reminders()
     try:
@@ -324,7 +325,14 @@ def render_calendar_page() -> None:
         unsafe_allow_html=True,
     )
     next_column.button("▶", key="calendar_next", on_click=_shift_month, args=(1,))
-    st.html(_month_grid(year, month, events))
+    st.html(_month_grid(year, month, [*events, *(extra_events or [])]))
+    if extra_events:
+        st.caption(
+            t(
+                "The month view also shows the deadlines of the Action center. "
+                "Complete, snooze, or reschedule them there."
+            )
+        )
 
     if not events:
         st.info(

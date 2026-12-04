@@ -7,9 +7,10 @@ from pathlib import Path
 
 import database_key  # noqa: F401  (a key for the temporary test databases)
 import pymupdf
+from speed import slow
 from streamlit.testing.v1 import AppTest
 
-from document_assistant.chat_tools import ToolCallRecord
+from document_assistant.chat_records import ToolCallRecord
 from document_assistant.conversation_store import (
     EXPORT_FORMATS,
     conversation_csv,
@@ -110,9 +111,7 @@ class ConversationStoreTests(unittest.TestCase):
     def test_json_export_is_plain_json(self) -> None:
         save_conversation("c1", "document", "brief.pdf", MESSAGES, self.database_path)
 
-        exported = json.loads(
-            conversation_json(get_conversation("c1", self.database_path))
-        )
+        exported = json.loads(conversation_json(get_conversation("c1", self.database_path)))
 
         answer = exported["messages"][1]
         self.assertEqual(answer["tool_calls"][0]["name"], "calculate_date")
@@ -174,27 +173,22 @@ def _conversations_page(database_path: str) -> None:
     def list_from_test_database():
         return conversation_store.list_conversations(Path(database_path))
 
-    with mock.patch.object(
-        conversations_ui, "list_conversations", list_from_test_database
-    ):
+    with mock.patch.object(conversations_ui, "list_conversations", list_from_test_database):
         conversations_ui.render_conversations_page()
 
 
+@slow
 class ConversationsPageTests(unittest.TestCase):
     def test_page_shows_a_saved_conversation_with_downloads(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
             database_path = Path(directory) / "documents.db"
             save_conversation("c1", "document", "brief.pdf", MESSAGES, database_path)
 
-            app = AppTest.from_function(
-                _conversations_page, args=(str(database_path),), default_timeout=30
-            ).run()
+            app = AppTest.from_function(_conversations_page, args=(str(database_path),), default_timeout=30).run()
 
             self.assertEqual(len(app.exception), 0)
             self.assertEqual(app.selectbox[0].value, "c1")
-            self.assertIn(
-                "Until when can I cancel?", [element.value for element in app.markdown]
-            )
+            self.assertIn("Until when can I cancel?", [element.value for element in app.markdown])
             self.assertEqual(len(app.get("download_button")), 4)
             self.assertEqual(len(app.chat_message), 2)
 

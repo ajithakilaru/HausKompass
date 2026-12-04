@@ -144,7 +144,7 @@ Lina Nadia Heba Samira Reem Aya Iman Hanan Ghada Yasmin Yasmina
 # (Italian "woman"), "Adel" (German "nobility"), "Rana" (Spanish "frog").
 AMBIGUOUS = frozenset(
     word.casefold()
-    for word in ["Ben", "Ella", "Mia", "Leo", "Alba", "Isla", "Rana", "Adel", "Gloria", "Donna", "Linda", "Regina", "Jasmin", "Austin", "Madison", "Harper", "Florence", "Poppy", "Jade", "Santiago", "Ginevra", "Sultan", "Emir", "Concepción", "Inmaculada", "Clémence", "Pascal", "Franco", "Bruno", "Angelo", "Aurora", "Massimo", "Salvatore", "Rabia", "Sevgi", "Hilal", "Derya", "Onur", "Volkan", "Berk", "Yiğit", "Ramazan", "Recep", "Özlem", "Gamze", "Ebru", "Hülya", "Gizem", "Seda", "Aslı", "Dilek", "Filiz", "Yasemin", "Hacer", "نبيل", "سامي", "عادل", "مراد", "هبة", "آية", "إيمان", "حنان", "منيرة"]
+    for word in ["Ben", "Ella", "Mia", "Leo", "Alba", "Isla", "Rana", "Adel", "Gloria", "Donna", "Linda", "Regina", "Jasmin", "Austin", "Madison", "Harper", "Florence", "Poppy", "Jade", "Santiago", "Ginevra", "Sultan", "Emir", "Concepción", "Inmaculada", "Clémence", "Pascal", "Franco", "Bruno", "Angelo", "Aurora", "Massimo", "Salvatore", "Rabia", "Sevgi", "Hilal", "Derya", "Onur", "Volkan", "Berk", "Yiğit", "Ramazan", "Recep", "Özlem", "Gamze", "Ebru", "Hülya", "Gizem", "Seda", "Aslı", "Dilek", "Filiz", "Yasemin", "Hacer", "نبيل", "سامي", "عادل", "مراد", "هبة", "آية", "إيمان", "حنان", "منيرة"]  # noqa: E501
 )
 
 GIVEN_NAMES = frozenset(

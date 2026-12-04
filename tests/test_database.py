@@ -14,7 +14,7 @@ from document_assistant.conversation_store import (
     get_conversation,
     save_conversation,
 )
-from document_assistant.document_store import get_document, save_document
+from document_assistant.document_store import SCHEMA_VERSION, get_document, save_document
 
 SECRET_NAME = "Laura Beispiel"
 
@@ -93,11 +93,10 @@ class EncryptedDatabaseTests(unittest.TestCase):
                 "extraction_json TEXT)"
             )
             connection.execute(
-                "INSERT INTO documents VALUES ('old', 'old.pdf', 'Tax', ?, "
-                "'2026-01-01', x'00', NULL)",
+                "INSERT INTO documents VALUES ('old', 'old.pdf', 'Tax', ?, '2026-01-01', x'00', NULL)",
                 (f"Letter to {SECRET_NAME}",),
             )
-            connection.execute("PRAGMA user_version = 3")
+            # No schema version: a database from before versions were kept.
         self.assertTrue(database.is_plaintext(self.database_path))
 
         stored = get_document("old", self.database_path)
@@ -109,10 +108,20 @@ class EncryptedDatabaseTests(unittest.TestCase):
             [path.name for path in self.database_path.parent.iterdir()],
             ["documents.db"],
         )
+        # Opened by the store, it was also brought up to the current schema.
         with closing(database.connect(self.database_path)) as connection:
-            self.assertEqual(
-                connection.execute("PRAGMA user_version").fetchone()[0], 3
-            )
+            self.assertEqual(connection.execute("PRAGMA user_version").fetchone()[0], SCHEMA_VERSION)
+
+    def test_encrypting_keeps_the_schema_version(self) -> None:
+        with closing(sqlite3.connect(self.database_path)) as connection, connection:
+            connection.execute("CREATE TABLE notes (text TEXT)")
+            connection.execute("PRAGMA user_version = 3")
+
+        with closing(database.connect(self.database_path)) as connection:
+            version = connection.execute("PRAGMA user_version").fetchone()[0]
+
+        self.assertFalse(database.is_plaintext(self.database_path))
+        self.assertEqual(version, 3)
 
 
 class AccountKeyTests(unittest.TestCase):
@@ -160,9 +169,7 @@ class AccountKeyTests(unittest.TestCase):
         # Later opens, and new data, use the account's key.
         self._write("alice", "Second letter")
         self.assertEqual(len(self._read("alice")), 2)
-        self.assertEqual(
-            [path.name for path in self.database_path.parent.iterdir()], ["documents.db"]
-        )
+        self.assertEqual([path.name for path in self.database_path.parent.iterdir()], ["documents.db"])
 
     def test_a_database_of_another_installation_is_still_refused(self) -> None:
         self._write("alice", "Letter")

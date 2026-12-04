@@ -25,6 +25,11 @@ SUMMARY_SECTION_CHARACTERS = 80_000
 _SUMMARY_INSTRUCTIONS = (
     "Summarize the document accurately, then provide "
     "separate sections for deadlines and payment amounts. "
+    "The summary names the terms that decide what the "
+    "document is worth to the reader: for an insurance, "
+    "the sums insured, the limits of named risks (such as "
+    "lost keys), and the deductible; for a decision, its "
+    "reason and the clause it cites. "
     "For each deadline or amount, include what it refers "
     "to and the source page number shown in the text. "
     "Distinguish due dates from other dates, and amounts "

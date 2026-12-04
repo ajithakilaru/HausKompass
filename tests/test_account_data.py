@@ -11,6 +11,7 @@ from unittest import mock
 
 import database_key  # noqa: F401  (a key for the temporary test databases)
 import numpy as np
+from speed import slow
 from streamlit.testing.v1 import AppTest
 
 from document_assistant import document_store
@@ -83,11 +84,7 @@ class _AccountTestCase(unittest.TestCase):
         )
         save_document_embeddings("doc-1", "test-model", np.array([[0.1, 0.2]]))
         add_calendar_events(
-            [
-                NewCalendarEvent(
-                    "doc-1", "strom.pdf", date(2026, 11, 15), "Pay the electricity bill", 1, 3
-                )
-            ]
+            [NewCalendarEvent("doc-1", "strom.pdf", date(2026, 11, 15), "Pay the electricity bill", 1, 3)]
         )
         save_conversation(
             "conversation-1",
@@ -176,7 +173,7 @@ class DeleteTests(_AccountTestCase):
         other_folder = user_database_path(OTHER_USER).parent
         set_user_id_provider(lambda: USER)
 
-        delete_account()
+        delete_account(confirmed_by_user=True)
 
         self.assertFalse(self.folder.exists())
         self.assertTrue((other_folder / "documents.db").exists())
@@ -185,7 +182,7 @@ class DeleteTests(_AccountTestCase):
         self._seed()
         today = date.today()
 
-        delete_account(today=today)
+        delete_account(today=today, confirmed_by_user=True)
 
         # A new, empty account under the same sign-in still has today's count.
         self.assertEqual(requests_today(), 3)
@@ -196,14 +193,14 @@ class DeleteTests(_AccountTestCase):
         save_document("doc-1", "x.pdf", "Other", "Summary", b"%PDF-1", outside / "documents.db")
 
         with self.assertRaises(AccountDeletionError):
-            delete_account(outside / "documents.db")
+            delete_account(outside / "documents.db", confirmed_by_user=True)
         with self.assertRaises(AccountDeletionError):
-            delete_account(self.users / "documents.db")
+            delete_account(self.users / "documents.db", confirmed_by_user=True)
 
         self.assertTrue((outside / "documents.db").exists())
 
     def test_deleting_an_account_without_data_does_nothing(self) -> None:
-        delete_account()
+        delete_account(confirmed_by_user=True)
 
         self.assertFalse(self.folder.exists())
 
@@ -224,6 +221,7 @@ def _your_data_page() -> None:
     render_your_data_page()
 
 
+@slow
 class YourDataPageTests(_AccountTestCase):
     def _page(self) -> AppTest:
         app = AppTest.from_function(_your_data_page, default_timeout=30).run()

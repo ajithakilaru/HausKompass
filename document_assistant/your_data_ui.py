@@ -28,7 +28,7 @@ def _delete() -> None:
     if not st.session_state.get(CONFIRM_KEY):
         return
     try:
-        delete_account()
+        delete_account(confirmed_by_user=True)
     except (AccountDeletionError, database.Error, OSError) as error:
         log_error("delete account", error)
         st.session_state[NOTICE_KEY] = str(error)

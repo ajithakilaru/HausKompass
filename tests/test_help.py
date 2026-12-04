@@ -25,9 +25,7 @@ Personal data is masked before anything is sent.
 
 class GuideContentTests(unittest.TestCase):
     def test_the_shipped_guide_covers_every_page(self) -> None:
-        text = " ".join(
-            section.body for section in load_knowledge_sections(GUIDE_DIRECTORY)
-        )
+        text = " ".join(section.body for section in load_knowledge_sections(GUIDE_DIRECTORY))
         for page in ["Documents", "Calendar", "Conversations", "Analytics", "Reference notes"]:
             with self.subTest(page):
                 self.assertIn(page, text)
@@ -67,7 +65,10 @@ class AnswerGuideQuestionTests(unittest.TestCase):
         )
         sent = model.received[0]
         self.assertIsInstance(sent[0], SystemMessage)
-        self.assertIn("Calendar and reminders", sent[0].content)
+        # The guide sections are data, in a message of their own.
+        self.assertNotIn("Calendar and reminders", sent[0].content)
+        self.assertIn("<guide>\n## ", sent[-2].content)
+        self.assertIn("Calendar and reminders", sent[-2].content)
         self.assertNotIn("Laura", sent[-1].content)
         self.assertNotIn("Laura", "".join(embeddings.received))
 

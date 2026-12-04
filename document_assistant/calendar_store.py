@@ -35,6 +35,10 @@ class CalendarEvent:
     page: int | None
     remind_days_before: int
     done: bool
+    # More days before the due date on which a reminder is wanted, for the calendar file.
+    extra_reminder_days: tuple[int, ...] = ()
+    # Of an entry that is not a row of calendar_events: its ID in a calendar file.
+    uid: str = ""
 
     @property
     def reminder_date(self) -> date:
@@ -171,17 +175,20 @@ def calendar_ics(events: list[CalendarEvent]) -> str:
         page = f", page {event.page}" if event.page else ""
         lines += [
             "BEGIN:VEVENT",
-            f"UID:hauskompass-{event.event_id}@localhost",
+            f"UID:{event.uid or f'hauskompass-{event.event_id}@localhost'}",
             f"DTSTAMP:{stamp}",
             f"DTSTART;VALUE=DATE:{event.due_date:%Y%m%d}",
             f"SUMMARY:{_ics_text(event.title)}",
             f"DESCRIPTION:{_ics_text(f'From {event.filename}{page}')}",
-            "BEGIN:VALARM",
-            "ACTION:DISPLAY",
-            f"DESCRIPTION:{_ics_text(event.title)}",
-            f"TRIGGER:{_alarm_trigger(event.remind_days_before)}",
-            "END:VALARM",
-            "END:VEVENT",
         ]
+        for days in (event.remind_days_before, *event.extra_reminder_days):
+            lines += [
+                "BEGIN:VALARM",
+                "ACTION:DISPLAY",
+                f"DESCRIPTION:{_ics_text(event.title)}",
+                f"TRIGGER:{_alarm_trigger(days)}",
+                "END:VALARM",
+            ]
+        lines.append("END:VEVENT")
     lines.append("END:VCALENDAR")
     return "\r\n".join(lines) + "\r\n"

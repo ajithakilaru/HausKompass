@@ -132,24 +132,16 @@ class PiiMaskerTests(unittest.TestCase):
     def test_recognised_names_reuse_placeholders(self) -> None:
         masker = PiiMasker()
         letter = masker.mask("Sehr geehrter Herr Schulz, Ihr Berater ist Jens Wagner.")
-        self.assertEqual(
-            letter, "Sehr geehrter Herr [NAME_1], Ihr Berater ist [NAME_2]."
-        )
+        self.assertEqual(letter, "Sehr geehrter Herr [NAME_1], Ihr Berater ist [NAME_2].")
         # A recognised full name is masked again when it reappears.
-        self.assertEqual(
-            masker.mask("Wann ruft Jens Wagner an?"), "Wann ruft [NAME_2] an?"
-        )
-        self.assertEqual(masker.unmask(letter), (
-            "Sehr geehrter Herr Schulz, Ihr Berater ist Jens Wagner."
-        ))
+        self.assertEqual(masker.mask("Wann ruft Jens Wagner an?"), "Wann ruft [NAME_2] an?")
+        self.assertEqual(masker.unmask(letter), ("Sehr geehrter Herr Schulz, Ihr Berater ist Jens Wagner."))
 
     def test_number_failing_card_checksum_is_kept(self) -> None:
         self.assertIn("1234 5678 9012 3456", PiiMasker().mask("Ref 1234 5678 9012 3456"))
 
     def test_unmask_restores_original_values(self) -> None:
-        self.assertEqual(self.masker.unmask(self.masked), LETTER.replace(
-            "Frau Beispiel", "Frau Laura Beispiel"
-        ))
+        self.assertEqual(self.masker.unmask(self.masked), LETTER.replace("Frau Beispiel", "Frau Laura Beispiel"))
 
 
 if __name__ == "__main__":

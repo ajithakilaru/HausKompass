@@ -31,8 +31,10 @@ agreed.
 
 The graph is compiled once. What differs per question (the model, the tools
 bound to the chat's PiiMasker, how to search) is passed in as ChatContext, so
-nothing personal is kept between questions. A paused answer waits in memory
-only, never on disk, and is removed as soon as the answer is complete.
+nothing personal is kept between questions. A paused answer waits in the
+checkpointer, in memory, and is removed as soon as the answer is complete.
+So that it survives a restart, the chat also keeps a copy in the account's
+encrypted database (paused_answers.py).
 """
 
 import json
@@ -61,6 +63,7 @@ from openai import APIError
 from pydantic import ValidationError
 
 from document_assistant import database
+from document_assistant.ai_events import TOOL_FAILED, note_event
 from document_assistant.answer_checks import (
     REFUSAL_NOTE,
     cite_sources,
@@ -68,6 +71,11 @@ from document_assistant.answer_checks import (
     unverified_dates,
 )
 from document_assistant.app_log import log_error
+from document_assistant.calendar_suggestions import (
+    CALENDAR_SUGGESTION_TOOL,
+    parse_calendar_suggestion,
+)
+from document_assistant.chat_records import ChatAnswer, ToolCallRecord
 from document_assistant.chat_retrieval import (
     grade,
     retrieve,
@@ -78,12 +86,6 @@ from document_assistant.chat_retrieval import (
 
 # ChatContext and Retrieved are part of this module's interface.
 from document_assistant.chat_state import ChatContext, ChatState, Retrieved
-from document_assistant.chat_tools import (
-    CALENDAR_SUGGESTION_TOOL,
-    ChatAnswer,
-    ToolCallRecord,
-    parse_calendar_suggestion,
-)
 from document_assistant.document_ai import named
 from document_assistant.memory_store import (
     ACCOUNT_STORE,
@@ -98,6 +100,7 @@ from document_assistant.prompt_injection import (
     leaks_instructions,
     neutralize_injection,
 )
+from document_assistant.rag_trace import RetrievalTrace, RetrievedPassage
 from document_assistant.scope_guard import (
     DECLINED_MESSAGES,
     declined_reason,
@@ -142,7 +145,16 @@ class Resume:
 
 
 def _prompt(state: ChatState) -> list[BaseMessage]:
-    return [SystemMessage(content=state["system_prompt"]), *state["messages"]]
+    """The instructions, then the conversation with the context message
+    in front of the latest question."""
+    messages = state["messages"]
+    question = max(state["history_messages"] - 1, 0)
+    return [
+        SystemMessage(content=state["instructions"]),
+        *messages[:question],
+        HumanMessage(content=state["context"]),
+        *messages[question:],
+    ]
 
 
 def _call_model(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
@@ -177,7 +189,7 @@ def _run_tools(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
             # Let the model correct its arguments or answer without it.
             result = f"The tool failed: {error}"
             failed = True
-            log_error(f"tool {call['name']}", error)
+            log_error(f"tool {call['name']}", error, node="tools")
         except GraphBubbleUp:
             # A pause or a jump belongs to the graph, not to the tool.
             raise
@@ -186,15 +198,15 @@ def _run_tools(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
             # the type is passed on, the message may hold unmasked data.
             result = f"The tool failed: {type(error).__name__}"
             failed = True
-            log_error(f"tool {call['name']}", error)
+            log_error(f"tool {call['name']}", error, node="tools")
+        if failed:
+            note_event(TOOL_FAILED, node="tools", tool=call["name"])
         result, removed = neutralize_injection(result)
         removed_instructions += removed
         records.append(ToolCallRecord(call["name"], call["args"], result, failed))
         # The ID lets the confirm node replace the message with the outcome.
         message_id = f"tool-{call['id']}"
-        messages.append(
-            ToolMessage(content=result, tool_call_id=call["id"], id=message_id)
-        )
+        messages.append(ToolMessage(content=result, tool_call_id=call["id"], id=message_id))
         suggests_entry = (
             context.add_calendar_entry is not None
             and call["name"] == CALENDAR_SUGGESTION_TOOL
@@ -459,15 +471,16 @@ def _revise(state: ChatState) -> dict:
 
 
 # Holds an answer only while it waits for the user's decision. It lives in
-# memory, so masked letter text is never written to disk outside the
-# encrypted database.
+# memory; paused_answers.py copies a paused thread into the account's
+# encrypted database and back, so masked letter text is never written to
+# disk outside that database.
 CHECKPOINTER = InMemorySaver(
     serde=JsonPlusSerializer(
+        # Named by the classes themselves, so a class that moves to
+        # another file is still allowed.
         allowed_msgpack_modules=[
-            ("document_assistant.chat_tools", "ToolCallRecord"),
-            ("document_assistant.chat_tools", "ChatAnswer"),
-            ("document_assistant.rag_trace", "RetrievalTrace"),
-            ("document_assistant.rag_trace", "RetrievedPassage"),
+            (record.__module__, record.__name__)
+            for record in (ToolCallRecord, ChatAnswer, RetrievalTrace, RetrievedPassage)
         ]
     )
 )

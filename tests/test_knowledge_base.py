@@ -105,9 +105,7 @@ class SearchKnowledgeTests(unittest.TestCase):
 
     def test_an_edited_note_is_embedded_again(self) -> None:
         self._search("Miete")
-        (self.notes_directory / "rental.md").write_text(
-            RENTAL_NOTES.replace("20 %", "15 %"), "utf-8"
-        )
+        (self.notes_directory / "rental.md").write_text(RENTAL_NOTES.replace("20 %", "15 %"), "utf-8")
         self._search("Miete")
         self.assertEqual(len(self.embeddings.received), 3 + 1 + 1 + 1)
 
@@ -126,16 +124,12 @@ class SearchKnowledgeTests(unittest.TestCase):
             self.database_path,
             self.notes_directory,
         )
-        look_up = {chat_tool.name: chat_tool for chat_tool in tools}[
-            "look_up_household_rules"
-        ]
+        look_up = {chat_tool.name: chat_tool for chat_tool in tools}["look_up_household_rules"]
 
         result = json.loads(look_up.invoke({"query": "Versicherung kündigen"}))
 
         self.assertIn("not legal advice", result["notice"])
-        self.assertEqual(
-            result["notes"][0]["note"].split(" - ")[0], "Insurance (Versicherung)"
-        )
+        self.assertEqual(result["notes"][0]["note"].split(" - ")[0], "Insurance (Versicherung)")
         self.assertIn("Sources:", result["notes"][0]["text"])
 
 

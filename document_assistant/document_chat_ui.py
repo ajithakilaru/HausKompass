@@ -11,6 +11,7 @@ from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from streamlit.delta_generator import DeltaGenerator
 
 from document_assistant.app_settings import load_settings, style_instructions
+from document_assistant.business_events import workspace_id_of
 from document_assistant.chat_graph import (
     ChatContext,
     PendingConfirmation,
@@ -19,14 +20,7 @@ from document_assistant.chat_graph import (
     StepCallback,
     answer_question,
 )
-from document_assistant.chat_tools import (
-    ChatAnswer,
-    CurrentDocument,
-    library_excerpts,
-    library_overview,
-    search_library,
-    yearly_deadline_dates,
-)
+from document_assistant.chat_records import ChatAnswer, CurrentDocument
 from document_assistant.chat_ui import (
     AnswerFunction,
     ChatSession,
@@ -41,7 +35,9 @@ from document_assistant.document_embeddings import (
 )
 from document_assistant.document_search import learn_saved_document_values
 from document_assistant.document_store import list_documents
+from document_assistant.due_dates import yearly_deadline_dates
 from document_assistant.i18n import current_language, t
+from document_assistant.library_search import library_excerpts, library_overview, search_library
 from document_assistant.observability import graph_config
 from document_assistant.passage_grading import build_grader
 from document_assistant.pii_masking import PiiMasker
@@ -67,6 +63,12 @@ LIBRARY_SUGGESTIONS = (
     "Which deadlines are coming up?",
     "What do I have to pay this month?",
     "What are my regular monthly costs?",
+)
+# In a business workspace, where the chat has the business tools.
+BUSINESS_SUGGESTIONS = (
+    "Which supplier invoices are due this month?",
+    "Which customer invoices have no confirmed payment?",
+    "Which contracts renew soon?",
 )
 
 
@@ -155,7 +157,7 @@ def _document_answer(
         # The tools and plugins that are switched on, for this question.
         toolset = chat_toolset(
             embeddings, embedding_model, pii_masker, current_document, today,
-            current_language(),
+            current_language(), question=retrieval_query,
         )
 
         def search(query: str) -> Retrieved:
@@ -232,7 +234,8 @@ def render_library_chat(
         today = date.today()
         settings = load_settings()
         toolset = chat_toolset(
-            embeddings, embedding_model, pii_masker, None, today, current_language()
+            embeddings, embedding_model, pii_masker, None, today, current_language(),
+            question=retrieval_query,
         )
 
         def search(query: str) -> Retrieved:
@@ -286,12 +289,10 @@ def render_library_chat(
         pii_masker,
         t("Ask about your saved documents"),
         answer,
-        ChatSession("library_conversation_id", "library", "All saved documents"),
+        ChatSession("library_conversation_id", "library", "All saved documents", restorable=True),
         # Learn the personal data of saved documents first, so names typed
         # into a question are masked before anything is sent.
-        prepare_masker=lambda: learn_saved_document_values(
-            pii_masker, learned_document_ids
-        ),
-        suggestions=LIBRARY_SUGGESTIONS,
+        prepare_masker=lambda: learn_saved_document_values(pii_masker, learned_document_ids),
+        suggestions=BUSINESS_SUGGESTIONS if workspace_id_of() else LIBRARY_SUGGESTIONS,
         graph_panel=graph_panel,
     )

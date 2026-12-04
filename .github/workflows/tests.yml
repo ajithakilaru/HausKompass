@@ -19,6 +19,10 @@ jobs:
       # dependencies, including the two local spaCy models, and DeepEval
       # for the tests of the evaluation's cross-check.
       - run: uv sync --locked --group evaluation
+      # Style and likely bugs (the rules are in pyproject.toml).
+      - run: uv run ruff check .
+      # Types, in every file that is not on the list in pyproject.toml.
+      - run: uv run mypy
       # No API key is needed: the tests use scripted models and create their
       # own database key and temporary databases.
       - run: uv run python -m unittest discover -s tests

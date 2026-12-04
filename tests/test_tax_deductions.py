@@ -6,6 +6,7 @@ from unittest import mock
 
 import database_key  # noqa: F401  (a key for the temporary test databases)
 import pymupdf
+from speed import slow
 from streamlit.testing.v1 import AppTest
 
 from document_assistant import document_store
@@ -177,22 +178,38 @@ class VerifyTaxItemsTests(unittest.TestCase):
         self.assertIsNone(claim.tax_year)
 
     def test_a_long_list_of_unstated_categories_is_dropped(self) -> None:
-        letter_about_receipts = self._verify(
-            unstated=["childcare", "church_tax", "donations", "work_costs"]
-        )
+        letter_about_receipts = self._verify(unstated=["childcare", "church_tax", "donations", "work_costs"])
         statement = self._verify(unstated=["household_services"])
 
         self.assertEqual(letter_about_receipts.unstated_categories, [])
         self.assertEqual(statement.unstated_categories, ["household_services"])
 
     def test_an_amount_the_model_also_calls_unstated_is_dropped(self) -> None:
-        scanned = self._verify(
-            _item(category="other_insurance"), unstated=["other_insurance"]
-        )
+        scanned = self._verify(_item(category="other_insurance"), unstated=["other_insurance"])
 
         self.assertEqual(scanned.claims, [])
         self.assertEqual(scanned.removed_items, 1)
-        self.assertEqual(scanned.unstated_categories, ["other_insurance"])
+        # A service charge statement names no insurance of that kind, so the category goes too.
+        self.assertEqual(scanned.unstated_categories, [])
+
+    def test_a_category_named_without_an_amount_needs_a_bill_of_its_kind(self) -> None:
+        # A statement of service charges names no liability insurance and no childcare.
+        scanned = self._verify(unstated=["other_insurance", "childcare", "household_services"])
+
+        self.assertEqual(scanned.unstated_categories, ["household_services"])
+
+    def test_legal_expenses_insurance_is_never_other_insurance(self) -> None:
+        policy = "[Page 1]\nVersicherungsschein Rechtsschutzversicherung\nMonatliche Rate 28,00 EUR"
+        item = _item(category="other_insurance", amount_text="28,00 EUR", quote="Monatliche Rate 28,00 EUR")
+        result = TaxScanResult(items=[item], unstated_categories=[])
+
+        scanned = verify_tax_items(result, policy, "doc", "rs.pdf", PiiMasker())
+
+        self.assertEqual((scanned.claims, scanned.removed_items), ([], 1))
+        # A policy that also names a liability cover keeps it.
+        both = policy + "\nPrivathaftpflicht eingeschlossen"
+        [claim] = verify_tax_items(result, both, "doc", "rs.pdf", PiiMasker()).claims
+        self.assertEqual(claim.category, "other_insurance")
 
     def test_recurring_amounts_keep_their_frequency(self) -> None:
         [claim] = self._verify(_item(payments_per_year=12)).claims
@@ -212,9 +229,7 @@ class VerifyTaxItemsTests(unittest.TestCase):
 
 class ScanTests(unittest.TestCase):
     def test_the_model_gets_the_categories_and_rules(self) -> None:
-        model = FakeStructuredModel(
-            TaxScanResult(items=[_item()], unstated_categories=["childcare", "childcare"])
-        )
+        model = FakeStructuredModel(TaxScanResult(items=[_item()], unstated_categories=["childcare", "childcare"]))
 
         result = scan_text_for_tax_items(model, STATEMENT, "de")
 
@@ -247,12 +262,8 @@ class ScanTests(unittest.TestCase):
         with pymupdf.open() as pdf:
             pdf.new_page().insert_text((72, 72), "Bitte senden Sie Belege.")
             pdf_bytes = pdf.tobytes()
-        model = FakeStructuredModel(
-            TaxScanResult(items=[], unstated_categories=["donations"])
-        )
-        letter = StoredDocument(
-            "doc", "st.pdf", "Tax", "", "2026", pdf_bytes, '{"document_type": "tax"}'
-        )
+        model = FakeStructuredModel(TaxScanResult(items=[], unstated_categories=["donations"]))
+        letter = StoredDocument("doc", "st.pdf", "Tax", "", "2026", pdf_bytes, '{"document_type": "tax"}')
 
         self.assertEqual(scan_saved_document(model, letter).unstated_categories, [])
 
@@ -312,21 +323,37 @@ class TaxStoreTests(unittest.TestCase):
 
     def _new(self, amount: float, quote: str) -> NewTaxClaim:
         return NewTaxClaim(
-            "doc", "nk.pdf", "household_services", "Cleaning", amount, amount,
-            2025, YEAR_FROM_PERIOD, 1, quote,
+            "doc",
+            "nk.pdf",
+            "household_services",
+            "Cleaning",
+            amount,
+            amount,
+            2025,
+            YEAR_FROM_PERIOD,
+            1,
+            quote,
         )
 
     def test_a_new_scan_keeps_the_users_decisions(self) -> None:
         save_tax_scan(
-            "doc", "nk.pdf", [self._new(10.0, "a"), self._new(20.0, "b")], [], 0,
+            "doc",
+            "nk.pdf",
+            [self._new(10.0, "a"), self._new(20.0, "b")],
+            [],
+            0,
             self.database_path,
         )
         first, _ = list_tax_claims(self.database_path)
         set_tax_claim_status(first.claim_id, ACCEPTED, self.database_path)
 
         added = save_tax_scan(
-            "doc", "nk.pdf", [self._new(10.0, "a"), self._new(30.0, "c")],
-            ["childcare"], 1, self.database_path,
+            "doc",
+            "nk.pdf",
+            [self._new(10.0, "a"), self._new(30.0, "c")],
+            ["childcare"],
+            1,
+            self.database_path,
         )
 
         claims = list_tax_claims(self.database_path)
@@ -356,13 +383,12 @@ def _tax_page() -> None:
     render_tax_page(None)
 
 
+@slow
 class TaxPageTests(unittest.TestCase):
     def setUp(self) -> None:
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        patcher = mock.patch.object(
-            document_store, "USERS_DIRECTORY", Path(directory.name) / "users"
-        )
+        patcher = mock.patch.object(document_store, "USERS_DIRECTORY", Path(directory.name) / "users")
         patcher.start()
         self.addCleanup(patcher.stop)
         set_user_id_provider(lambda: "issuer|tester")
@@ -375,12 +401,28 @@ class TaxPageTests(unittest.TestCase):
             "nk.pdf",
             [
                 NewTaxClaim(
-                    "doc", "nk.pdf", "craftsman_services", "Chimney sweep", 62.5,
-                    48.0, 2025, YEAR_FROM_PAYMENT, 1, "Schornsteinfeger 62,50 EUR",
+                    "doc",
+                    "nk.pdf",
+                    "craftsman_services",
+                    "Chimney sweep",
+                    62.5,
+                    48.0,
+                    2025,
+                    YEAR_FROM_PAYMENT,
+                    1,
+                    "Schornsteinfeger 62,50 EUR",
                 ),
                 NewTaxClaim(
-                    "doc", "nk.pdf", NOT_DEDUCTIBLE, "Property tax", 210.0, None,
-                    2025, YEAR_FROM_PERIOD, 1, "Grundsteuer 210,00 EUR",
+                    "doc",
+                    "nk.pdf",
+                    NOT_DEDUCTIBLE,
+                    "Property tax",
+                    210.0,
+                    None,
+                    2025,
+                    YEAR_FROM_PERIOD,
+                    1,
+                    "Grundsteuer 210,00 EUR",
                 ),
             ],
             ["household_services"],
@@ -395,9 +437,7 @@ class TaxPageTests(unittest.TestCase):
 
         self.assertEqual(app.metric[0].value, "9,60 EUR")
         self.assertEqual(app.metric[1].value, "0,00 EUR")
-        self.assertTrue(
-            any("Checked and not deductible (1)" == e.label for e in app.expander)
-        )
+        self.assertTrue(any(e.label == "Checked and not deductible (1)" for e in app.expander))
 
 
 if __name__ == "__main__":

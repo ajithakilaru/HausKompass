@@ -37,7 +37,7 @@ from typing import Any
 
 from langchain_core.callbacks import BaseCallbackHandler
 
-from document_assistant.app_log import log_error
+from document_assistant.app_log import log_error, set_trace_id_provider
 from document_assistant.pii_masking import redact
 
 PUBLIC_KEY_VARIABLE = "LANGFUSE_PUBLIC_KEY"
@@ -80,7 +80,7 @@ def account_label(user_id: str | None) -> str | None:
 
 
 # The parts of the answer graph's state that repeat the system prompt.
-_REPEATED_STATE = ("system_prompt", "instructions")
+_REPEATED_STATE = ("instructions", "context")
 _TYPE_ATTRIBUTE = "langfuse.observation.type"
 # Graph steps are recorded as chains; the root and model calls are not.
 _STEP_TYPES = ("chain",)
@@ -93,8 +93,8 @@ def compact_state(text: str) -> str:
     """The state of the answer graph without the prompt it repeats.
 
     Every step of the graph is recorded with the whole state, which
-    holds the system prompt twice. The model calls show the prompt in
-    full; in the steps around them it is named, not repeated.
+    holds the instructions and the context message. The model calls show
+    both in full; in the steps around them they are named, not repeated.
     """
     if not any(f'"{key}"' in text for key in _REPEATED_STATE):
         return text
@@ -467,6 +467,16 @@ def trace_embedding(
 
     with stack:
         yield done
+
+
+def current_trace_id() -> str | None:
+    """The ID of the trace that is open here; None when tracing is off."""
+    client = _safe_client()
+    return client.get_current_trace_id() if client is not None else None
+
+
+# Log entries name the trace they were written in.
+set_trace_id_provider(current_trace_id)
 
 
 def answer_scores(answer: Any) -> dict[str, bool]:

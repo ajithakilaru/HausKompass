@@ -1,4 +1,5 @@
 import json
+import re
 import tempfile
 import unittest
 from datetime import date
@@ -6,30 +7,32 @@ from pathlib import Path
 
 import database_key  # noqa: F401  (a key for the temporary test databases)
 from langchain_core.messages import AIMessage
+from speed import slow
 from test_document_search import VOCABULARY, RecordingEmbeddings
 
 from document_assistant.chat_tools import TOOL_LABELS
-from document_assistant.languages import LANGUAGES
-from document_assistant.pdf_reader import extract_pdf_text
-from document_assistant.rag_evaluation import (
-    DOCUMENTS_DIRECTORY,
+from document_assistant.evaluation_cases import (
     METRICS,
     CaseResult,
     EvaluationCase,
     EvaluationRun,
-    JudgeScores,
-    build_evaluation_library,
-    default_judge_model,
-    evaluate_case,
+    load_cases,
+)
+from document_assistant.evaluation_judge import JudgeScores, default_judge_model, model_family
+from document_assistant.evaluation_scoring import (
     fact_found,
     fact_recall,
-    list_evaluation_runs,
-    load_cases,
-    model_family,
     number_values,
     retrieval_scores,
-    save_evaluation_run,
     tool_recall,
+)
+from document_assistant.evaluation_store import list_evaluation_runs, save_evaluation_run
+from document_assistant.languages import LANGUAGES
+from document_assistant.pdf_reader import extract_pdf_text
+from document_assistant.rag_evaluation import (
+    DOCUMENTS_DIRECTORY,
+    build_evaluation_library,
+    evaluate_case,
 )
 from document_assistant.tool_registry import installed_plugins
 
@@ -107,10 +110,7 @@ class RetrievalScoreTests(unittest.TestCase):
 class QuestionSetTests(unittest.TestCase):
     def test_labels_match_the_synthetic_documents(self) -> None:
         cases = load_cases()
-        texts = {
-            path.name: extract_pdf_text(path.read_bytes())
-            for path in DOCUMENTS_DIRECTORY.glob("*.pdf")
-        }
+        texts = {path.name: extract_pdf_text(path.read_bytes()) for path in DOCUMENTS_DIRECTORY.glob("*.pdf")}
         languages = [case.language for case in cases]
         self.assertGreaterEqual(len(set(languages)), 8)
         # Every language of the app is tested with at least two questions.
@@ -129,6 +129,20 @@ class QuestionSetTests(unittest.TestCase):
                 expected_text = "\n".join(texts[name] for name in case.expected_documents)
                 for fact in case.context_facts:
                     self.assertTrue(fact_found(fact, expected_text), fact)
+
+    def test_letters_named_in_the_readme_and_the_guide_exist(self) -> None:
+        project = DOCUMENTS_DIRECTORY.parent
+        # The guide is what "Ask the guide" answers from, so a name in it
+        # that no longer exists would be passed on to the user.
+        existing = {
+            path.name for folder in (DOCUMENTS_DIRECTORY, project / "Sample forms") for path in folder.glob("*.pdf")
+        }
+        for document in ("README.md", "app_guide/guide.md"):
+            text = (project / document).read_text(encoding="utf-8")
+            named = set(re.findall(r"[\w.\-]+\.pdf", text))
+            with self.subTest(document):
+                self.assertTrue(named)
+                self.assertLessEqual(named, existing)
 
 
 class ScriptedModel:
@@ -155,11 +169,10 @@ class RecordingJudge:
 
     def invoke(self, messages) -> JudgeScores:
         self.received.append(messages)
-        return JudgeScores(
-            faithfulness=1.4, answer_relevancy=0.9, answer_correctness=-0.2, reasoning="ok"
-        )
+        return JudgeScores(faithfulness=1.4, answer_relevancy=0.9, answer_correctness=-0.2, reasoning="ok")
 
 
+@slow
 class EvaluateCaseTests(unittest.TestCase):
     def test_case_is_scored_and_the_judge_sees_only_masked_text(self) -> None:
         case = EvaluationCase(
@@ -221,10 +234,11 @@ class StorageTests(unittest.TestCase):
         self.assertIsNone(averages["answer_correctness"])
 
 
+@slow
 class LibraryDetailsTests(unittest.TestCase):
     def test_the_test_letters_are_saved_with_their_details(self) -> None:
-        from document_assistant.chat_tools import collect_due_dates
         from document_assistant.document_store import list_saved_extractions
+        from document_assistant.due_dates import collect_due_dates
         from document_assistant.rag_evaluation import LIBRARY_DETAILS_PATH
 
         details = json.loads(LIBRARY_DETAILS_PATH.read_text(encoding="utf-8"))
@@ -298,7 +312,7 @@ class StabilityTests(unittest.TestCase):
         )
 
     def test_questions_that_change_between_runs_are_named(self) -> None:
-        from document_assistant.rag_evaluation import case_stability, stability_report
+        from document_assistant.evaluation_stability import case_stability, stability_report
 
         runs = [
             self._run("1", steady=0.9, flaky=0.1, wrong=0.2),
@@ -319,7 +333,7 @@ class StabilityTests(unittest.TestCase):
         self.assertIn("flaky: right in 2 of 3, correctness 0.10-0.95", report)
 
     def test_only_runs_of_the_same_model_on_the_same_questions_are_compared(self) -> None:
-        from document_assistant.analytics_ui import comparable_runs
+        from document_assistant.evaluation_ui import comparable_runs
 
         latest = self._run("latest", a=0.9, b=0.8)
         same = self._run("same", a=0.7, b=0.6)

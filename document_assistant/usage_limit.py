@@ -2,9 +2,10 @@
 
 Every piece of work that calls the AI model counts as one request: a chat
 answer, an analysed upload, a form, a document scanned for tax deductions,
-and so on. The count is kept in the account's own database. The limit keeps
-one account, or a mistake, from running up a large bill on the shared
-OpenRouter key.
+and so on. The count is kept in the database of the workspace the work was
+done in, and the limit is for the account: the requests of all its
+workspaces are added up. The limit keeps one account, or a mistake, from
+running up a large bill on the shared OpenRouter key.
 """
 
 import os
@@ -15,10 +16,12 @@ from pathlib import Path
 import streamlit as st
 
 from document_assistant import database
+from document_assistant.ai_events import LIMIT_HIT, note_event
 from document_assistant.app_log import log_error
 from document_assistant.document_store import (
     DATABASE_PATH,
     _connect,
+    account_databases,
     account_of,
     initialize_database,
     resolve_database_path,
@@ -40,19 +43,26 @@ def daily_limit() -> int | None:
     return limit if limit > 0 else None
 
 
-def requests_today(database_path: Path = DATABASE_PATH, today: date | None = None) -> int:
-    """The account's AI requests of the day, including those of a deleted
-    account with the same sign-in, so deleting it does not reset the limit."""
-    from document_assistant.account_data import carried_over_requests
-
+def requests_in(database_path: Path, today: date | None = None) -> int:
+    """The AI requests of the day counted in one database."""
     initialize_database(database_path)
     with closing(_connect(database_path)) as connection:
         row = connection.execute(
             "SELECT COALESCE(SUM(requests), 0) FROM ai_usage WHERE day = ?",
             ((today or date.today()).isoformat(),),
         ).fetchone()
-    account = account_of(resolve_database_path(database_path))
-    return int(row[0]) + carried_over_requests(account, today)
+    return int(row[0])
+
+
+def requests_today(database_path: Path = DATABASE_PATH, today: date | None = None) -> int:
+    """The account's AI requests of the day in all its workspaces, including
+    those of a deleted account with the same sign-in, so that neither a
+    second workspace nor deleting the account gets around the limit."""
+    from document_assistant.account_data import carried_over_requests
+
+    resolved = resolve_database_path(database_path)
+    used = sum(requests_in(path, today) for path in account_databases(resolved))
+    return used + carried_over_requests(account_of(resolved), today)
 
 
 def record_requests(
@@ -84,6 +94,7 @@ def use_ai_requests(
     limit = daily_limit()
     try:
         if limit is not None and requests_today(database_path) + count > limit:
+            note_event(LIMIT_HIT, database_path=database_path, kind=kind, limit=limit)
             st.warning(
                 t(
                     "This account has reached its limit of {limit} AI requests "

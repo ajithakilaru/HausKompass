@@ -9,6 +9,7 @@ import database_key  # noqa: F401  (a key for the temporary test databases)
 import developer_mode
 from langchain_core.language_models.fake_chat_models import FakeMessagesListChatModel
 from langchain_core.messages import AIMessage
+from speed import slow
 from streamlit.testing.v1 import AppTest
 
 from document_assistant.token_usage import (
@@ -68,9 +69,7 @@ class UsageTrackerTests(unittest.TestCase):
 
     def test_an_answer_without_usage_is_not_counted(self) -> None:
         tracker = UsageTracker()
-        model = FakeMessagesListChatModel(
-            responses=[AIMessage(content="OK")], callbacks=[tracker]
-        )
+        model = FakeMessagesListChatModel(responses=[AIMessage(content="OK")], callbacks=[tracker])
 
         model.invoke("Hello")
 
@@ -171,28 +170,23 @@ def _sidebar(directory: str, calls: list[tuple]) -> None:
                 tracker = usage_tracker()
                 tracker._calls.extend(ModelCall(tracker.kind, *call) for call in calls)
                 render_usage(panel)
-            st.session_state.saved = [
-                (record.kind, record.usage.calls) for record in usage_records()
-            ]
+            st.session_state.saved = [(record.kind, record.usage.calls) for record in usage_records()]
         finally:
             set_user_id_provider(None)
 
 
+@slow
 class UsageSidebarTests(unittest.TestCase):
     def _app(self, calls: list[tuple]) -> AppTest:
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        app = AppTest.from_function(
-            _sidebar, args=(directory.name, calls), default_timeout=30
-        ).run()
+        app = AppTest.from_function(_sidebar, args=(directory.name, calls), default_timeout=30).run()
         self.assertEqual(len(app.exception), 0, app.exception)
         return app
 
     def _figures(self, app: AppTest) -> str:
         # Dollar signs are escaped for Markdown.
-        return " ".join(caption.value for caption in app.sidebar.caption).replace(
-            chr(92) + "$", "$"
-        )
+        return " ".join(caption.value for caption in app.sidebar.caption).replace(chr(92) + "$", "$")
 
     def test_a_new_session_starts_at_zero(self) -> None:
         app = self._app([])
@@ -204,9 +198,7 @@ class UsageSidebarTests(unittest.TestCase):
         self.assertNotIn("Last request", figures)
 
     def test_work_is_shown_at_once_and_saved_for_the_account(self) -> None:
-        app = self._app(
-            [("openai/gpt-4o-mini", 3000, 200, 0.0012), ("openai/gpt-4o-mini", 800, 100, 0.0005)]
-        )
+        app = self._app([("openai/gpt-4o-mini", 3000, 200, 0.0012), ("openai/gpt-4o-mini", 800, 100, 0.0005)])
 
         app.button[0].click().run()
 
@@ -242,6 +234,7 @@ def _answer_message(message: dict) -> None:
     render_message(message, PiiMasker())
 
 
+@slow
 class AnswerUsageTests(unittest.TestCase):
     def setUp(self) -> None:
         # Tokens and cost under an answer are shown in developer mode.

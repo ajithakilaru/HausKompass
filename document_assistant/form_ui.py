@@ -20,7 +20,7 @@ from openai import OpenAIError
 from document_assistant import database
 from document_assistant.ai_errors import show_ai_error
 from document_assistant.app_log import log_error
-from document_assistant.chat_tools import CurrentDocument
+from document_assistant.chat_records import CurrentDocument
 from document_assistant.document_chat_ui import render_form_chat
 from document_assistant.document_embeddings import build_document_index
 from document_assistant.document_extraction import load_extraction

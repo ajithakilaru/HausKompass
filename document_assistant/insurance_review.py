@@ -189,7 +189,7 @@ def cover_type_of(insurance_type: str | None) -> CoverType | None:
     return None
 
 
-def _reference_key(reference_number: str | None) -> str | None:
+def reference_key(reference_number: str | None) -> str | None:
     if not reference_number:
         return None
     return re.sub(r"[\s\-/.]", "", reference_number).casefold() or None
@@ -224,7 +224,7 @@ def _policy_from(
         "coverage_amount": extraction.coverage_amount,
         "deductible": extraction.deductible,
         "upcoming_deadlines": sorted(deadlines, key=lambda item: item["date"]),
-        "_reference": _reference_key(extraction.reference_number),
+        "_reference": reference_key(extraction.reference_number),
     }
 
 

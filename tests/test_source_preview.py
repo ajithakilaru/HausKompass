@@ -24,8 +24,7 @@ def _letter(*lines: str) -> bytes:
 class ParseExcerptTests(unittest.TestCase):
     def test_a_library_excerpt_names_its_document_and_page(self) -> None:
         excerpt = parse_excerpt(
-            "Document: Strom (2026).pdf (category Energy, saved 2026-11-24)\n"
-            "[Page 2]\nZahlbar bis 15.11.2026\n"
+            "Document: Strom (2026).pdf (category Energy, saved 2026-11-24)\n[Page 2]\nZahlbar bis 15.11.2026\n"
         )
 
         self.assertEqual(excerpt.document, "Strom (2026).pdf")
@@ -64,17 +63,10 @@ class CitedExcerptsTests(unittest.TestCase):
 
 
 class AnswerLinesTests(unittest.TestCase):
-    PASSAGE = (
-        "Stadtwerke Beispiel\n"
-        "Nachzahlung: 86,40 EUR\n"
-        "Zahlbar bis 15.11.2026\n"
-        "Vielen Dank für Ihr Vertrauen"
-    )
+    PASSAGE = "Stadtwerke Beispiel\nNachzahlung: 86,40 EUR\nZahlbar bis 15.11.2026\nVielen Dank für Ihr Vertrauen"
 
     def test_lines_with_the_answers_amounts_and_dates_are_chosen(self) -> None:
-        lines = answer_lines(
-            self.PASSAGE, "You have to pay 86.40 EUR by 15.11.2026 [Page 1]."
-        )
+        lines = answer_lines(self.PASSAGE, "You have to pay 86.40 EUR by 15.11.2026 [Page 1].")
 
         self.assertEqual(lines, ["Nachzahlung: 86,40 EUR", "Zahlbar bis 15.11.2026"])
 

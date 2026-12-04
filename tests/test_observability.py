@@ -15,7 +15,8 @@ from test_document_search import RecordingEmbeddings
 
 from document_assistant import observability
 from document_assistant.chat_graph import ChatContext, Retrieved, answer_question
-from document_assistant.chat_tools import ChatAnswer, build_chat_tools
+from document_assistant.chat_records import ChatAnswer
+from document_assistant.chat_tools import build_chat_tools
 from document_assistant.document_ai import named
 from document_assistant.observability import (
     answer_scores,
@@ -51,9 +52,7 @@ class ToolCallingModel(FakeMessagesListChatModel):
         # The last reply is repeated, as a new message, for a draft sent back.
         reply = self.responses[min(len(self.calls), len(self.responses) - 1)]
         self.calls.append(messages)
-        return ChatResult(
-            generations=[ChatGeneration(message=reply.model_copy(update={"id": None}))]
-        )
+        return ChatResult(generations=[ChatGeneration(message=reply.model_copy(update={"id": None}))])
 
 
 class OffByDefaultTests(unittest.TestCase):
@@ -124,9 +123,7 @@ class PrivacyTests(unittest.TestCase):
 
         self.assertRegex(label, r"^account-[0-9a-f]{16}$")
         self.assertNotIn("laura", label)
-        self.assertEqual(
-            label, observability.account_label("https://accounts.google.com|laura@example.org")
-        )
+        self.assertEqual(label, observability.account_label("https://accounts.google.com|laura@example.org"))
         self.assertNotEqual(label, observability.account_label("someone else"))
         self.assertIsNone(observability.account_label(None))
 
@@ -153,9 +150,7 @@ class PrivacyTests(unittest.TestCase):
 
         def span(span_id: str, attributes: dict) -> tuple:
             identifier = OtelSpanIdentifier("a" * 32, span_id)
-            return identifier, OtelSpanData(
-                "a" * 32, span_id, None, "model", "langfuse", None, attributes, {}
-            )
+            return identifier, OtelSpanData("a" * 32, span_id, None, "model", "langfuse", None, attributes, {})
 
         dirty, dirty_span = span(
             "1" * 16,
@@ -169,9 +164,7 @@ class PrivacyTests(unittest.TestCase):
         )
         clean, clean_span = span("2" * 16, {"langfuse.observation.output": "[NAME_1] zahlt."})
 
-        result = observability.redact_spans(
-            params=MaskOtelSpansParams(spans={dirty: dirty_span, clean: clean_span})
-        )
+        result = observability.redact_spans(params=MaskOtelSpansParams(spans={dirty: dirty_span, clean: clean_span}))
 
         # Only what changed is patched; identifiers and clean spans are left alone.
         self.assertEqual(list(result.span_patches), [dirty])
@@ -186,7 +179,7 @@ class CompactStateTests(unittest.TestCase):
         state = json.dumps(
             {
                 "messages": [{"content": "Was muss ich zahlen?"}],
-                "system_prompt": "Answer the user's questions. " * 300,
+                "context": "Answer the user's questions. " * 300,
                 "instructions": "Answer the user's questions. " * 200,
                 "excerpts": ["[Page 1] 184,60 EUR"],
             }
@@ -194,14 +187,14 @@ class CompactStateTests(unittest.TestCase):
 
         compact = json.loads(observability.compact_state(state))
 
-        self.assertEqual(compact["system_prompt"], "[8,700 characters; see the input of the model calls]")
+        self.assertEqual(compact["context"], "[8,700 characters; see the input of the model calls]")
         self.assertIn("5,800 characters", compact["instructions"])
         self.assertEqual(compact["messages"], [{"content": "Was muss ich zahlen?"}])
         self.assertEqual(compact["excerpts"], ["[Page 1] 184,60 EUR"])
         self.assertLess(len(json.dumps(compact)), len(state) / 20)
 
     def test_other_text_is_left_as_it_is(self) -> None:
-        for text in ("Pay 184,60 EUR [Page 1].", '["system_prompt"]', '{"system_prompt": 3}', "{broken"):
+        for text in ("Pay 184,60 EUR [Page 1].", '["context"]', '{"context": 3}', "{broken"):
             with self.subTest(text):
                 self.assertEqual(observability.compact_state(text), text)
 
@@ -302,9 +295,7 @@ class TraceTests(unittest.TestCase):
     def _tree(self, spans: list) -> dict[str, str | None]:
         """Each span's name with the name of its parent."""
         names = {span.context.span_id: span.name for span in spans}
-        return {
-            span.name: names.get(span.parent.span_id) if span.parent else None for span in spans
-        }
+        return {span.name: names.get(span.parent.span_id) if span.parent else None for span in spans}
 
     def test_an_answer_is_one_trace_shaped_like_the_work(self) -> None:
         masker = PiiMasker()
@@ -430,9 +421,7 @@ class TraceTests(unittest.TestCase):
         self.assertEqual(self._tree(spans), {"scan-tax-deductions": None, "find-tax-items": "scan-tax-deductions"})
         root, generation = spans
         self.assertEqual(root.attributes["langfuse.observation.input"], "[Page 1] Rechnung")
-        self.assertEqual(
-            root.attributes["langfuse.observation.output"], "Eine Stromrechnung über 184,60 EUR."
-        )
+        self.assertEqual(root.attributes["langfuse.observation.output"], "Eine Stromrechnung über 184,60 EUR.")
         self.assertEqual(generation.attributes[TYPE], "generation")
         self.assertEqual(generation.attributes["user.id"], "account-0123456789abcdef")
         self.assertEqual(tuple(root.attributes["langfuse.trace.tags"]), ("tax",))

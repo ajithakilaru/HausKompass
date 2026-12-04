@@ -74,7 +74,7 @@ def library_trace(
     embedding_model: str,
     saved_document_count: int,
 ) -> RetrievalTrace:
-    """Trace a library search; results come from chat_tools.search_library."""
+    """Trace a library search; results come from library_search.search_library."""
     passages = sorted(
         (
             (score, passage_label(passage, result["document"]))

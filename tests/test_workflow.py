@@ -3,6 +3,7 @@
 import importlib
 import unittest
 
+from speed import slow
 from streamlit.testing.v1 import AppTest
 
 from document_assistant.chat_graph import CHAT_GRAPH
@@ -38,9 +39,7 @@ class WorkflowStepsTests(unittest.TestCase):
     def test_the_model_never_gets_text_before_it_is_masked(self) -> None:
         for steps in (DOCUMENT_STEPS, FORM_STEPS):
             labels = [step.label for step in steps]
-            first_model_step = next(
-                number for number, step in enumerate(steps) if step.langchain
-            )
+            first_model_step = next(number for number, step in enumerate(steps) if step.langchain)
             self.assertLess(labels.index("Mask personal data"), first_model_step)
 
     def test_the_diagram_links_the_steps_and_marks_the_langchain_ones(self) -> None:
@@ -63,6 +62,7 @@ class WorkflowStepsTests(unittest.TestCase):
         )
 
 
+@slow
 class WorkflowPageTests(unittest.TestCase):
     def test_the_page_shows_three_workflows_and_the_building_blocks(self) -> None:
         app = AppTest.from_function(_workflow_page, default_timeout=30).run()

@@ -14,18 +14,20 @@ import streamlit as st
 
 from document_assistant import database
 from document_assistant.calendar_store import NewCalendarEvent, add_calendar_events
-from document_assistant.chat_tools import (
+from document_assistant.calendar_suggestions import (
     CALENDAR_SUGGESTION_TOOL,
-    CHAT_DOCUMENT_ID,
-    CHAT_DOCUMENT_NAME,
-    TOOL_LABELS,
     CalendarSuggestion,
-    CurrentDocument,
-    ToolCallRecord,
     find_calendar_document,
     parse_calendar_suggestion,
     suggestion_in_calendar,
 )
+from document_assistant.chat_records import (
+    CHAT_DOCUMENT_ID,
+    CHAT_DOCUMENT_NAME,
+    CurrentDocument,
+    ToolCallRecord,
+)
+from document_assistant.chat_tools import TOOL_LABELS
 from document_assistant.conversation_store import (
     EXPORT_FORMATS,
     Conversation,

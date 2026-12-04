@@ -1,16 +1,25 @@
 import os
+from datetime import date
 from pathlib import Path
 
 import streamlit as st
 from langchain_openai import ChatOpenAI
 
 from document_assistant import database
+from document_assistant.ai_events import counting_events
 from document_assistant.analytics_ui import render_analytics_page
 from document_assistant.app_log import configure_logging
 from document_assistant.app_settings import chat_model_id, load_settings
+from document_assistant.business_actions_ui import calendar_entries, render_action_center
+from document_assistant.business_dashboard_ui import render_business_dashboard
+from document_assistant.business_forms_ui import render_business_forms_page
+from document_assistant.business_inbox_ui import render_business_inbox
+from document_assistant.business_profile_ui import render_business_profile_page
 from document_assistant.calendar_ui import (
     render_calendar_page,
 )
+from document_assistant.cash_flow_ui import render_cash_flow_page
+from document_assistant.contracts_ui import render_contracts_page
 from document_assistant.conversations_ui import render_conversations_page
 from document_assistant.developer_access import (
     account_entries,
@@ -27,11 +36,13 @@ from document_assistant.document_store import (
     DATABASE_PATH,
     DEMO_USER_ID,
     set_user_id_provider,
+    set_workspace_provider,
 )
 from document_assistant.documents_ui import render_documents_page
 from document_assistant.form_ui import render_form_page
 from document_assistant.help_ui import render_guide_helper, render_help_page
 from document_assistant.i18n import render_language_choice, t
+from document_assistant.invoices_ui import render_invoices_page
 from document_assistant.key_data_ui import render_key_data_page
 from document_assistant.knowledge_ui import render_knowledge_page
 from document_assistant.memory_ui import render_memory
@@ -55,6 +66,15 @@ from document_assistant.usage_ui import (
     usage_tracker,
 )
 from document_assistant.workflow_ui import render_workflow_page
+from document_assistant.workspace_ui import (
+    SWITCHED_KEY,
+    open_workspace,
+    render_delete_workspace,
+    render_onboarding,
+    render_workspace_switch,
+    session_workspace_id,
+)
+from document_assistant.workspaces import Workspace
 from document_assistant.your_data_ui import (
     render_account_deleted,
     render_your_data_page,
@@ -102,6 +122,11 @@ def _signed_in_user_id() -> str | None:
     if not subject:
         return None
     return f"{st.user.get('iss', '')}|{subject}"
+
+
+def _open_workspace_id() -> str | None:
+    """The workspace this session has open for the signed-in account."""
+    return session_workspace_id(_signed_in_user_id())
 
 
 def allowed_accounts() -> list[str]:
@@ -234,13 +259,23 @@ def run_app() -> None:
     configure_logging(DATABASE_PATH.parent)
     # The language comes first: page titles and everything below use it.
     render_language_choice()
-    # Every database access below is routed to the signed-in account.
+    # Every database access below is routed to the signed-in account, and
+    # in it to the workspace that is open.
     set_user_id_provider(_signed_in_user_id)
+    set_workspace_provider(_open_workspace_id)
     if render_account_deleted():
         st.stop()
     _require_sign_in()
     _require_privacy_setup()
+    user_id = _signed_in_user_id()
+    if user_id is None:
+        st.stop()
+    # What a session keeps when it opens another workspace.
+    keep = (DEMO_SESSION_KEY,)
+    render_onboarding(user_id, keep)
+    workspace = open_workspace(user_id)
     _render_account()
+    render_workspace_switch(user_id, workspace, keep)
     if tracing_configured():
         # Said to everyone, not only to developers.
         st.sidebar.caption(
@@ -251,7 +286,38 @@ def run_app() -> None:
             )
         )
     render_mode_switch()
-    pages = [
+    pages = _business_pages(user_id, workspace) if workspace.is_business else _personal_pages()
+    in_developer_mode = developer_mode()
+    if in_developer_mode:
+        # What explains and tunes the machine is for whoever runs the app;
+        # in user mode there are no such pages and no such menus.
+        pages += _developer_pages()
+    # A top bar stays visible when the sidebar is collapsed, as on phones.
+    page = st.navigation(pages, position="top")
+    if st.session_state.pop(SWITCHED_KEY, False) and page.url_path:
+        # The page that was open may not exist in the other workspace.
+        st.switch_page(pages[0])
+    # With tracing on, traces name the account by a hash, never by its
+    # e-mail address.
+    account = account_label(_signed_in_user_id())
+    with tracing_scope(account), counting_events():
+        # The first page has no address of its own.
+        _render_guide_helper(page.url_path or ("dashboard" if workspace.is_business else "documents"))
+    render_memory()
+    usage_panel = st.sidebar.empty()
+    _show_usage(usage_panel, in_developer_mode)
+    try:
+        with tracing_scope(account), counting_events():
+            page.run()
+    finally:
+        # Show what the page just used, also when it stops or reruns.
+        if usage_tracker().pending():
+            _show_usage(usage_panel, in_developer_mode)
+
+
+def _personal_pages() -> list:
+    """The pages of the Personal workspace: the app as it always was."""
+    return [
         st.Page(
             _render_documents_page,
             title=t("Documents"),
@@ -259,9 +325,7 @@ def run_app() -> None:
             url_path="documents",
             default=True,
         ),
-        st.Page(
-            render_calendar_page, title=t("Calendar"), icon=":material/calendar_month:", url_path="calendar"
-        ),
+        st.Page(render_calendar_page, title=t("Calendar"), icon=":material/calendar_month:", url_path="calendar"),
         st.Page(
             _render_key_data_page,
             title=t("Key data"),
@@ -274,9 +338,7 @@ def run_app() -> None:
             icon=":material/edit_document:",
             url_path="forms",
         ),
-        st.Page(
-            _render_tax_page, title=t("Tax deductions"), icon=":material/receipt_long:", url_path="tax"
-        ),
+        st.Page(_render_tax_page, title=t("Tax deductions"), icon=":material/receipt_long:", url_path="tax"),
         st.Page(
             render_conversations_page,
             title=t("Conversations"),
@@ -297,53 +359,131 @@ def run_app() -> None:
         ),
         st.Page(_render_help_page, title=t("Help"), icon=":material/help:", url_path="help"),
     ]
-    in_developer_mode = developer_mode()
-    if in_developer_mode:
-        # What explains and tunes the machine is for whoever runs the app;
-        # in user mode there are no such pages and no such menus.
-        pages += [
-            st.Page(
-                _render_analytics_page,
-                title=t("Analytics"),
-                icon=":material/monitoring:",
-                url_path="analytics",
-            ),
-            st.Page(
-                render_tools_page,
-                title=t("Tools"),
-                icon=":material/build:",
-                url_path="tools",
-            ),
-            st.Page(
-                render_workflow_page,
-                title=t("Workflow"),
-                icon=":material/account_tree:",
-                url_path="workflow",
-            ),
-            st.Page(
-                render_developer_page,
-                title=t("Developer settings"),
-                icon=":material/terminal:",
-                url_path="developer",
-            ),
-        ]
-    # A top bar stays visible when the sidebar is collapsed, as on phones.
-    page = st.navigation(pages, position="top")
-    # With tracing on, traces name the account by a hash, never by its
-    # e-mail address.
-    account = account_label(_signed_in_user_id())
-    with tracing_scope(account):
-        _render_guide_helper(page.url_path)
-    render_memory()
-    usage_panel = st.sidebar.empty()
-    _show_usage(usage_panel, in_developer_mode)
-    try:
-        with tracing_scope(account):
-            page.run()
-    finally:
-        # Show what the page just used, also when it stops or reruns.
-        if usage_tracker().pending():
-            _show_usage(usage_panel, in_developer_mode)
+
+
+def _business_pages(user_id: str, workspace: Workspace) -> list:
+    """The pages of a business workspace, all on that workspace's own data."""
+
+    documents_page = st.Page(
+        _render_documents_page,
+        title=t("Documents"),
+        icon=":material/description:",
+        url_path="documents",
+    )
+
+    def dashboard() -> None:
+        # A question typed on the dashboard is asked in the chat of the Documents page.
+        render_business_dashboard(workspace, user_id, ask=lambda _: st.switch_page(documents_page))
+
+    def profile() -> None:
+        render_business_profile_page(user_id)
+
+    def inbox() -> None:
+        api_key = _openrouter_api_key()
+        embedding_model = _embedding_model()
+        render_business_inbox(create_embeddings_model(api_key, embedding_model) if api_key else None, embedding_model)
+
+    def calendar() -> None:
+        try:
+            entries = calendar_entries(date.today())
+        except database.Error:
+            entries = []
+        render_calendar_page(entries)
+
+    def your_data() -> None:
+        render_your_data_page()
+        render_delete_workspace(user_id, workspace, (DEMO_SESSION_KEY,))
+
+    return [
+        st.Page(
+            dashboard,
+            title=t("Dashboard"),
+            icon=":material/space_dashboard:",
+            url_path="dashboard",
+            default=True,
+        ),
+        st.Page(
+            profile,
+            title=t("Business profile"),
+            icon=":material/badge:",
+            url_path="profile",
+        ),
+        st.Page(inbox, title=t("Inbox"), icon=":material/inbox:", url_path="inbox"),
+        st.Page(
+            render_invoices_page,
+            title=t("Invoices"),
+            icon=":material/receipt_long:",
+            url_path="invoices",
+        ),
+        st.Page(
+            render_cash_flow_page,
+            title=t("Cash flow"),
+            icon=":material/account_balance_wallet:",
+            url_path="cash-flow",
+        ),
+        st.Page(
+            render_action_center,
+            title=t("Action center"),
+            icon=":material/task_alt:",
+            url_path="actions",
+        ),
+        st.Page(
+            render_contracts_page,
+            title=t("Contracts & insurance"),
+            icon=":material/handshake:",
+            url_path="contracts",
+        ),
+        st.Page(
+            render_business_forms_page,
+            title=t("Business forms"),
+            icon=":material/edit_document:",
+            url_path="business-forms",
+        ),
+        documents_page,
+        st.Page(calendar, title=t("Calendar"), icon=":material/calendar_month:", url_path="calendar"),
+        st.Page(
+            render_conversations_page,
+            title=t("Conversations"),
+            icon=":material/forum:",
+            url_path="conversations",
+        ),
+        st.Page(
+            your_data,
+            title=t("Your data"),
+            icon=":material/shield_person:",
+            url_path="your-data",
+        ),
+        st.Page(_render_help_page, title=t("Help"), icon=":material/help:", url_path="help"),
+    ]
+
+
+def _developer_pages() -> list:
+    return [
+        st.Page(
+            _render_analytics_page,
+            title=t("Analytics"),
+            icon=":material/monitoring:",
+            url_path="analytics",
+        ),
+        st.Page(
+            render_tools_page,
+            title=t("Tools"),
+            icon=":material/build:",
+            url_path="tools",
+        ),
+        st.Page(
+            render_workflow_page,
+            title=t("Workflow"),
+            icon=":material/account_tree:",
+            url_path="workflow",
+        ),
+        st.Page(
+            render_developer_page,
+            title=t("Developer settings"),
+            icon=":material/terminal:",
+            url_path="developer",
+        ),
+    ]
 
 
 def _show_usage(panel, in_developer_mode: bool) -> None:
@@ -391,8 +531,7 @@ def _render_guide_helper(page: str) -> None:
         _chat_model(api_key) if api_key else None,
         create_embeddings_model(api_key, embedding_model) if api_key else None,
         embedding_model,
-        # The first page has no address of its own.
-        page or "documents",
+        page,
     )
 
 

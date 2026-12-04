@@ -2,6 +2,7 @@ import json
 import unittest
 
 import database_key  # noqa: F401  (a key for the temporary test databases)
+from speed import slow
 from streamlit.testing.v1 import AppTest
 
 from document_assistant.model_choice import (
@@ -46,9 +47,7 @@ def _views_app(due_dates: str, search_results: str) -> None:
 
     from document_assistant.tool_visuals import tool_result_view
 
-    tool_result_view(
-        "list_due_dates", {"from_date": "2026-11-01", "to_date": "2026-11-30"}, due_dates
-    )()
+    tool_result_view("list_due_dates", {"from_date": "2026-11-01", "to_date": "2026-11-30"}, due_dates)()
     tool_result_view("search_saved_documents", {"query": "insurance"}, search_results)()
     tool_result_view(
         "look_up_household_rules",
@@ -67,11 +66,10 @@ def _views_app(due_dates: str, search_results: str) -> None:
     )()
 
 
+@slow
 class ToolResultViewTests(unittest.TestCase):
     def test_results_without_a_visual_view_return_none(self) -> None:
-        self.assertIsNone(
-            tool_result_view("list_due_dates", {}, "No due dates between a and b.")
-        )
+        self.assertIsNone(tool_result_view("list_due_dates", {}, "No due dates between a and b."))
         self.assertIsNone(tool_result_view("search_saved_documents", {}, "[]"))
         self.assertIsNone(tool_result_view("unknown_tool", {}, "{}"))
 
@@ -168,6 +166,7 @@ def _newer_views_app() -> None:
         tool_result_view(name, args, json.dumps(result))()
 
 
+@slow
 class NewerToolViewTests(unittest.TestCase):
     def test_the_newer_tools_have_a_view_of_their_own(self) -> None:
         app = AppTest.from_function(_newer_views_app, default_timeout=30).run()
@@ -203,15 +202,11 @@ class ModelChoiceTests(unittest.TestCase):
         self.assertTrue({"OpenAI", "Anthropic", "Google"} <= providers)
 
     def test_the_configured_model_is_always_selectable(self) -> None:
-        self.assertEqual(
-            model_ids("openai/gpt-4o-mini"), [option.model_id for option in MODEL_OPTIONS]
-        )
+        self.assertEqual(model_ids("openai/gpt-4o-mini"), [option.model_id for option in MODEL_OPTIONS])
         self.assertEqual(model_ids("qwen/qwen3.8-flash")[-1], "qwen/qwen3.8-flash")
 
     def test_labels(self) -> None:
-        self.assertEqual(
-            model_label("anthropic/claude-haiku-5.5"), "Claude Haiku 5.5 (Anthropic)"
-        )
+        self.assertEqual(model_label("anthropic/claude-haiku-5.5"), "Claude Haiku 5.5 (Anthropic)")
         self.assertEqual(model_label("qwen/qwen3.8-flash"), "qwen3.8-flash (qwen)")
 
 

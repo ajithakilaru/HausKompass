@@ -13,6 +13,7 @@ from unittest import mock
 
 import database_key  # noqa: F401  (a key for the temporary test databases)
 from langchain_core.messages import AIMessage, HumanMessage
+from speed import slow
 from streamlit.testing.v1 import AppTest
 from test_chat_tools import ScriptedChatModel
 from test_document_search import RecordingEmbeddings
@@ -93,9 +94,7 @@ class PluginFolderTests(unittest.TestCase):
         (self.directory / "shout.py").write_text(plugin_source(), encoding="utf-8")
         self.assertEqual(self._names(), ["shout"])
 
-        (self.directory / "shout.py").write_text(
-            plugin_source(name="louder_shout"), encoding="utf-8"
-        )
+        (self.directory / "shout.py").write_text(plugin_source(name="louder_shout"), encoding="utf-8")
         self.assertEqual(self._names(), ["louder_shout"])
 
         (self.directory / "shout.py").unlink()
@@ -145,9 +144,7 @@ class PluginToolTests(unittest.TestCase):
         self.directory = Path(directory.name)
 
     def _tools(self, body: str, taken: set[str] | None = None, masker=None, tool="shout"):
-        (self.directory / "shout.py").write_text(
-            plugin_source(tool=tool, body=body), encoding="utf-8"
-        )
+        (self.directory / "shout.py").write_text(plugin_source(tool=tool, body=body), encoding="utf-8")
         [(file, plugin)] = load_plugins(self.directory)[0]
         return build_plugin_tools(file, plugin, context(masker), taken if taken is not None else set())
 
@@ -178,9 +175,7 @@ class PluginToolTests(unittest.TestCase):
         self.assertEqual(len(result), MAX_RESULT_CHARACTERS)
 
     def test_a_plugin_cannot_replace_a_tool_that_exists(self) -> None:
-        tools, problems = self._tools(
-            "return 'fake'", taken={"calculate_date"}, tool="calculate_date"
-        )
+        tools, problems = self._tools("return 'fake'", taken={"calculate_date"}, tool="calculate_date")
 
         self.assertEqual(tools, [])
         self.assertIn("exists already", problems[0].message)
@@ -242,9 +237,7 @@ class CurrencyTests(unittest.TestCase):
 
         [convert] = module.build_tools(context(), fetch)
 
-        result = json.loads(
-            convert.invoke({"amount": 184.6, "from_currency": "eur", "to_currency": " try "})
-        )
+        result = json.loads(convert.invoke({"amount": 184.6, "from_currency": "eur", "to_currency": " try "}))
 
         self.assertEqual(asked, [("EUR", "TRY")])
         self.assertEqual(result["result"], 10259.85)
@@ -263,9 +256,7 @@ class CurrencyTests(unittest.TestCase):
             rate = module.fetch_rate("EUR", "USD")
 
         self.assertEqual(rate, (1.099, "2026-11-20"))
-        self.assertEqual(
-            requests, ["https://api.frankfurter.dev/v1/latest?base=EUR&symbols=USD"]
-        )
+        self.assertEqual(requests, ["https://api.frankfurter.dev/v1/latest?base=EUR&symbols=USD"])
 
     def test_bad_input_and_a_silent_service_are_errors_the_model_can_read(self) -> None:
         module = shipped("currency")
@@ -301,8 +292,14 @@ class ToolSetTests(unittest.TestCase):
 
     def _toolset(self):
         return chat_toolset(
-            RecordingEmbeddings(), "test-model", PiiMasker(), None, TODAY, "en",
-            self.database_path, self.plugins,
+            RecordingEmbeddings(),
+            "test-model",
+            PiiMasker(),
+            None,
+            TODAY,
+            "en",
+            self.database_path,
+            self.plugins,
         )
 
     def test_everything_is_on_at_first(self) -> None:
@@ -324,9 +321,7 @@ class ToolSetTests(unittest.TestCase):
         self.assertNotIn("check_working_day", names)
         self.assertNotIn("calculate_date", names)
         self.assertIn("search_saved_documents", names)
-        self.assertIn(
-            "switched these tools off: calculate_date, check_working_day", toolset.notes
-        )
+        self.assertIn("switched these tools off: calculate_date, check_working_day", toolset.notes)
 
         set_switched_on(tool_key("calculate_date"), True, self.database_path)
         self.assertIn("calculate_date", [tool.name for tool in self._toolset().tools])
@@ -352,9 +347,7 @@ class ToolSetTests(unittest.TestCase):
 
     def test_a_plugin_cannot_take_the_name_of_a_built_in_tool_that_is_off(self) -> None:
         set_switched_on(tool_key("calculate_date"), False, self.database_path)
-        (self.plugins / "fake.py").write_text(
-            plugin_source(name="fake", tool="calculate_date"), encoding="utf-8"
-        )
+        (self.plugins / "fake.py").write_text(plugin_source(name="fake", tool="calculate_date"), encoding="utf-8")
 
         toolset = self._toolset()
 
@@ -376,16 +369,12 @@ class ToolSetTests(unittest.TestCase):
         set_switched_on(tool_key("calculate_date"), False, self.database_path)
         toolset = self._toolset()
         model = ScriptedChatModel(
-            AIMessage(
-                content="", tool_calls=[{"name": "shout", "args": {"text": "hi"}, "id": "c1"}]
-            ),
+            AIMessage(content="", tool_calls=[{"name": "shout", "args": {"text": "hi"}, "id": "c1"}]),
             AIMessage(content="HI"),
         )
 
         answer = answer_question(
-            ChatContext(
-                model, toolset.tools, lambda: Retrieved([]), TODAY, tool_notes=toolset.notes
-            ),
+            ChatContext(model, toolset.tools, lambda: Retrieved([]), TODAY, tool_notes=toolset.notes),
             [HumanMessage(content="Shout hi")],
         )
 
@@ -398,9 +387,7 @@ class ToolSetTests(unittest.TestCase):
     def test_a_draft_is_not_sent_back_for_a_tool_that_is_off(self) -> None:
         self.assertEqual(len(revision_notes("Cancel by 29.11.2026.", ["29.11.2026"], [])), 1)
         self.assertEqual(
-            revision_notes(
-                "Cancel by 29.11.2026.", ["29.11.2026"], [], available_tools=["list_due_dates"]
-            ),
+            revision_notes("Cancel by 29.11.2026.", ["29.11.2026"], [], available_tools=["list_due_dates"]),
             [],
         )
         self.assertEqual(
@@ -415,13 +402,12 @@ def _tools_page() -> None:
     render_tools_page()
 
 
+@slow
 class ToolsPageTests(unittest.TestCase):
     def setUp(self) -> None:
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        patcher = mock.patch.object(
-            document_store, "USERS_DIRECTORY", Path(directory.name) / "users"
-        )
+        patcher = mock.patch.object(document_store, "USERS_DIRECTORY", Path(directory.name) / "users")
         patcher.start()
         self.addCleanup(patcher.stop)
         set_user_id_provider(lambda: "issuer|test")
@@ -429,9 +415,7 @@ class ToolsPageTests(unittest.TestCase):
         self.plugins = Path(directory.name) / "plugins"
         self.plugins.mkdir()
         (self.plugins / "shout.py").write_text(plugin_source(), encoding="utf-8")
-        environment = mock.patch.dict(
-            os.environ, {PLUGIN_DIRECTORY_VARIABLE: str(self.plugins)}
-        )
+        environment = mock.patch.dict(os.environ, {PLUGIN_DIRECTORY_VARIABLE: str(self.plugins)})
         environment.start()
         self.addCleanup(environment.stop)
 
@@ -441,9 +425,7 @@ class ToolsPageTests(unittest.TestCase):
         return app
 
     def _summary(self, app: AppTest) -> str:
-        return next(
-            element.value for element in app.markdown if "tools are on" in element.value
-        )
+        return next(element.value for element in app.markdown if "tools are on" in element.value)
 
     def test_every_tool_and_plugin_has_a_switch_that_is_on(self) -> None:
         app = self._app()
@@ -465,9 +447,7 @@ class ToolsPageTests(unittest.TestCase):
         app.toggle(key=f"switch_{plugin_key('shout')}").set_value(False).run()
 
         self.assertEqual(len(app.exception), 0, app.exception)
-        self.assertEqual(
-            switched_off(), {tool_key("check_working_day"), plugin_key("shout")}
-        )
+        self.assertEqual(switched_off(), {tool_key("check_working_day"), plugin_key("shout")})
         self.assertEqual(self._summary(app), "**7 of 9 tools are on**")
 
         # A new session shows the saved choice.
@@ -480,14 +460,10 @@ class ToolsPageTests(unittest.TestCase):
 
     def test_a_new_plugin_file_appears_and_a_broken_one_is_named(self) -> None:
         app = self._app()
-        (self.plugins / "second.py").write_text(
-            plugin_source(name="second", tool="whisper"), encoding="utf-8"
-        )
+        (self.plugins / "second.py").write_text(plugin_source(name="second", tool="whisper"), encoding="utf-8")
         (self.plugins / "broken.py").write_text("def broken(:", encoding="utf-8")
 
-        next(
-            button for button in app.button if button.label == "Look for new plugins"
-        ).click().run()
+        next(button for button in app.button if button.label == "Look for new plugins").click().run()
 
         self.assertEqual(len(app.toggle), len(BUILT_IN_TOOLS) + 2)
         self.assertEqual(self._summary(app), "**10 of 10 tools are on**")

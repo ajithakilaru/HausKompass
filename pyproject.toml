@@ -29,6 +29,65 @@ de-core-news-md = { url = "https://github.com/explosion/spacy-models/releases/do
 xx-ent-wiki-sm = { url = "https://github.com/explosion/spacy-models/releases/download/xx_ent_wiki_sm-3.8.0/xx_ent_wiki_sm-3.8.0-py3-none-any.whl" }
 
 [dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+    "ruff>=0.17.6",
+]
 evaluation = [
     "deepeval>=4.3.5",
 ]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+
+[tool.ruff.lint]
+# Errors and unused names (E, F, W), import order (I), likely bugs (B),
+# catch-alls without a reason (BLE), simpler code (SIM), outdated syntax
+# (UP), needless list() and dict() calls (C4), and "noqa" comments that
+# silence nothing (RUF100).
+select = ["E", "F", "W", "I", "B", "BLE", "SIM", "UP", "C4", "RUF100"]
+ignore = [
+    # Several zip() calls cut the longer side off on purpose: a row of
+    # columns and a short last row, the best few of a ranking.
+    "B905",
+]
+
+[tool.mypy]
+files = ["document_assistant", "plugins", "app.py"]
+# Streamlit's testing module, spaCy models, and a few others ship no types.
+ignore_missing_imports = true
+warn_unused_ignores = true
+warn_redundant_casts = true
+
+# The files that had type errors when the check was introduced
+# (the number behind each is how many). They are not checked yet; every other
+# file is, and so is every new one. To take a file off this list, run
+# `uv run mypy`, fix what it reports for the file, and delete its line.
+[[tool.mypy.overrides]]
+module = [
+    "document_assistant.answer_checks",  # 3
+    "document_assistant.chat_graph",  # 12
+    "document_assistant.chat_message_ui",  # 1
+    "document_assistant.chat_retrieval",  # 3
+    "document_assistant.chat_ui",  # 1
+    "document_assistant.deepeval_check",  # 4
+    "document_assistant.developer_access",  # 1
+    "document_assistant.document_ai",  # 1
+    "document_assistant.document_embeddings",  # 2
+    "document_assistant.document_extraction",  # 4
+    "document_assistant.form_filling",  # 3
+    "document_assistant.form_ui",  # 2
+    "document_assistant.holiday_api",  # 1
+    "document_assistant.image_reader",  # 3
+    "document_assistant.insurance_review",  # 5
+    "document_assistant.key_data_ui",  # 1
+    "document_assistant.pdf_reader",  # 1
+    "document_assistant.pii_masking",  # 4
+    "document_assistant.plugins",  # 3
+    "document_assistant.tax_deductions",  # 2
+    "document_assistant.token_usage",  # 1
+    "document_assistant.tool_visuals",  # 9
+    "document_assistant.ui",  # 1
+]
+ignore_errors = true

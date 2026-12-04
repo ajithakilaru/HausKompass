@@ -55,6 +55,32 @@ from document_assistant.tax_store import (
 
 _CATEGORIES = (*TAX_RULES, NOT_DEDUCTIBLE)
 MAX_UNSTATED_CATEGORIES = 3
+# A category named without an amount needs a bill of that kind: one of its words must stand in
+# the document. A rent increase or an electricity contract names no insurance; a child benefit
+# notice no childcare. Categories not listed here are taken as the model names them.
+_BILL_WORDS = {
+    "other_insurance": r"haftpflicht|unfallversicherung|berufsunfähig|risikoleben|arbeitslosenversicherung|kfz",
+    "health_care_insurance": r"krankenversicherung|krankenkasse|pflegeversicherung",
+    "childcare": r"kita\b|kindertages|kindergarten|tagesmutter|tagespflege|\bhort\b|betreuungs",
+    "extraordinary_costs": r"krankheit|\barzt|zahnarzt|pflegeheim|medikament|heilbehandlung|behinderung|bestattung",
+    "work_telecom": r"internet|telefon|mobilfunk|\bdsl\b|glasfaser|breitband",
+}
+# Legal expenses insurance is never other_insurance (it is not a Vorsorgeaufwand), whatever the model says.
+_NOT_OTHER_INSURANCE = re.compile(r"rechtsschutz", re.IGNORECASE)
+
+
+def _named_without_evidence(category: str, document: str) -> bool:
+    words = _BILL_WORDS.get(category)
+    return words is not None and re.search(words, document, re.IGNORECASE) is None
+
+
+def _legal_insurance_only(category: str, document: str) -> bool:
+    """other_insurance for a legal expenses policy that names no deductible kind of cover."""
+    return (
+        category == "other_insurance"
+        and _NOT_OTHER_INSURANCE.search(document) is not None
+        and _named_without_evidence(category, document)
+    )
 
 
 class TaxItem(BaseModel):
@@ -241,7 +267,7 @@ def verify_tax_items(
     for item in result.items:
         # The model both lists an amount and says the document states none,
         # e.g. a car insurance total called the liability part: trust neither.
-        if item.category in result.unstated_categories:
+        if item.category in result.unstated_categories or _legal_insurance_only(item.category, document):
             removed += 1
             continue
         quote = _normalized(item.quote)
@@ -279,11 +305,11 @@ def verify_tax_items(
                 payments_per_year=item.payments_per_year,
             )
         )
-    unstated = list(result.unstated_categories)
     # A bill or statement concerns one or two categories; a long list comes
     # from a letter that only mentions deductions, such as a tax office
     # request for receipts.
-    if len(unstated) > MAX_UNSTATED_CATEGORIES:
+    unstated = [category for category in result.unstated_categories if not _named_without_evidence(category, document)]
+    if len(result.unstated_categories) > MAX_UNSTATED_CATEGORIES:
         unstated = []
     return ScannedDocument(claims, unstated, removed)
 

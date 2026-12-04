@@ -16,7 +16,7 @@ from langchain_core.tools import BaseTool
 from langchain_openai import ChatOpenAI
 from langgraph.graph.message import add_messages
 
-from document_assistant.chat_tools import ChatAnswer, ToolCallRecord
+from document_assistant.chat_records import ChatAnswer, ToolCallRecord
 from document_assistant.passage_grading import Grader
 from document_assistant.pii_masking import PiiMasker
 from document_assistant.rag_trace import RetrievalTrace
@@ -76,11 +76,13 @@ class ChatState(TypedDict):
     messages: Annotated[list[BaseMessage], add_messages]
     # How many of the messages are earlier turns, not part of this answer.
     history_messages: int
-    system_prompt: NotRequired[str]
-    # The instructions and their marker, to notice an answer repeating them.
+    # The system message, and its marker to notice an answer repeating it.
     instructions: NotRequired[str]
     canary: NotRequired[str]
-    # The masked excerpts in the prompt, cleaned of instructions.
+    # The message before the question: the date, memories, the list of
+    # saved documents, and the excerpts, as data in tags.
+    context: NotRequired[str]
+    # The masked excerpts in the context, cleaned of instructions.
     excerpts: NotRequired[list[str]]
     # Past yearly deadlines of the letters found, and their next dates.
     yearly_deadlines: NotRequired[dict[str, str]]

@@ -78,10 +78,7 @@ class LegacyImportTests(unittest.TestCase):
                 "filename TEXT NOT NULL, category TEXT NOT NULL, summary TEXT "
                 "NOT NULL, saved_at TEXT NOT NULL, pdf_bytes BLOB NOT NULL)"
             )
-            connection.execute(
-                "INSERT INTO documents VALUES ('old', 'old.pdf', 'Tax', '', "
-                "'2026-01-01', x'00')"
-            )
+            connection.execute("INSERT INTO documents VALUES ('old', 'old.pdf', 'Tax', '', '2026-01-01', x'00')")
 
         import_legacy_data(self.account, self.legacy)
 

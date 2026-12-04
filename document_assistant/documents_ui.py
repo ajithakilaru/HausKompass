@@ -22,7 +22,7 @@ from document_assistant.calendar_ui import (
     render_calendar_confirmation,
     render_deadline_reminders,
 )
-from document_assistant.chat_tools import CurrentDocument
+from document_assistant.chat_records import CurrentDocument
 from document_assistant.chat_ui import CHAT_COLUMNS
 from document_assistant.developer_access import developer_mode
 from document_assistant.document_ai import suggest_document_category, summarize_document
@@ -57,8 +57,10 @@ from document_assistant.image_reader import (
     prepare_document_image,
     read_image_text,
 )
+from document_assistant.insurance_renewals_ui import render_insurance_renewals
 from document_assistant.key_data_ui import read_saved_details_again
 from document_assistant.observability import trace_work
+from document_assistant.parallel_work import run_together
 from document_assistant.pdf_reader import PdfDocumentError, extract_pdf_text
 from document_assistant.pdf_unlock_ui import unlocked_pdf
 from document_assistant.pii_masking import PiiMasker
@@ -113,6 +115,7 @@ def _render_document_sections(
     render_first_steps()
     render_document_library(embeddings, embedding_model)
     render_deadline_reminders()
+    render_insurance_renewals()
 
     if model is None or embeddings is None:
         st.info(t("Add your OpenRouter API key to the `.env` file to start."))
@@ -352,59 +355,69 @@ def _analyze_document(model: ChatOpenAI, language: str) -> None:
         st.session_state.document_extraction_error = None
         st.session_state.document_output_language = language
 
-    if st.session_state.document_summary is None:
-        with st.spinner(t("Summarizing the document...")):
-            try:
-                summary = summarize_document(model, document_text, language)
-            except APIError as error:
-                log_error("document summary", error)
-                show_ai_error(error)
-                st.stop()
-        st.session_state.document_summary = summary
-
     # Sessions started before structured extraction existed lack these keys.
     st.session_state.setdefault("document_extraction", None)
     st.session_state.setdefault("document_extraction_error", None)
     st.session_state.setdefault("document_removed_quotes", 0)
+    st.session_state.setdefault("document_category", None)
     # Extractions made with the earlier static schema have no document type.
     # Extractions made before the key data existed have no recipient name.
     if not hasattr(st.session_state.document_extraction, "recipient_name"):
         st.session_state.document_extraction = None
-    if (
-        st.session_state.document_extraction is None
-        and st.session_state.document_extraction_error is None
-    ):
-        with st.spinner(t("Extracting document details...")):
-            try:
-                extraction, removed_quotes = verify_extraction(
-                    extract_document_details(model, document_text, language),
-                    document_text,
-                )
-            except (OpenAIError, ValueError) as error:
-                log_error("document details", error)
-                # Remember the failure so it is not retried on every rerun.
-                st.session_state.document_extraction_error = str(error)
-            else:
-                st.session_state.document_extraction = unmask_extraction(
-                    extraction, pii_masker
-                )
-                st.session_state.document_removed_quotes = removed_quotes
 
-    if "document_category" not in st.session_state:
-        st.session_state.document_category = None
+    # What is still missing, with what the user reads while waiting for it.
+    # None of the three needs another's result, so they run at the same
+    # time (parallel_work.py): the wait is the slowest one, not their sum.
+    tasks: dict[str, Callable[[], object]] = {}
+    waiting: list[str] = []
+    if st.session_state.document_summary is None:
+        tasks["summary"] = lambda: summarize_document(model, document_text, language)
+        waiting.append(t("Summarizing the document..."))
+    if st.session_state.document_extraction is None and st.session_state.document_extraction_error is None:
+        tasks["details"] = lambda: verify_extraction(
+            extract_document_details(model, document_text, language), document_text
+        )
+        waiting.append(t("Extracting document details..."))
     if st.session_state.document_category is None:
-        with st.spinner(t("Suggesting a document category...")):
-            try:
-                st.session_state.document_category = suggest_document_category(
-                    model, document_text
-                )
-            except APIError as error:
-                log_error("document category", error)
-                st.error(t("Could not suggest a document category: {error}", error=error))
-                st.session_state.document_category = "Uncategorized"
-            except ValueError as error:
-                st.error(str(error))
-                st.session_state.document_category = "Uncategorized"
+        tasks["category"] = lambda: suggest_document_category(model, document_text)
+        waiting.append(t("Suggesting a document category..."))
+    if not tasks:
+        return
+    with st.spinner(" ".join(waiting)):
+        results, errors = run_together(tasks)
+
+    # What succeeded is kept first, so that it is not made again when
+    # another part has failed.
+    if "details" in results:
+        extraction, removed_quotes = results["details"]
+        st.session_state.document_extraction = unmask_extraction(extraction, pii_masker)
+        st.session_state.document_removed_quotes = removed_quotes
+    if "category" in results:
+        st.session_state.document_category = results["category"]
+    if "summary" in results:
+        st.session_state.document_summary = results["summary"]
+
+    if (error := errors.get("details")) is not None:
+        if not isinstance(error, OpenAIError | ValueError):
+            raise error
+        log_error("document details", error)
+        # Remember the failure so it is not retried on every rerun.
+        st.session_state.document_extraction_error = str(error)
+    if (error := errors.get("category")) is not None:
+        if isinstance(error, APIError):
+            log_error("document category", error)
+            st.error(t("Could not suggest a document category: {error}", error=error))
+        elif isinstance(error, ValueError):
+            st.error(str(error))
+        else:
+            raise error
+        st.session_state.document_category = "Uncategorized"
+    if (error := errors.get("summary")) is not None:
+        if not isinstance(error, APIError):
+            raise error
+        log_error("document summary", error)
+        show_ai_error(error)
+        st.stop()
 
 
 def _render_analysis(

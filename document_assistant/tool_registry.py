@@ -15,7 +15,17 @@ from pathlib import Path
 from langchain_core.tools import BaseTool
 from langchain_openai import OpenAIEmbeddings
 
-from document_assistant.chat_tools import CurrentDocument, build_chat_tools
+from document_assistant.business_chat_tools import BUSINESS_NOTES, NOT_IN_BUSINESS, build_business_tools
+from document_assistant.business_events import workspace_id_of
+from document_assistant.cash_flow_assistant_tools import (
+    CASH_FLOW_NOTES,
+    Route,
+    build_cash_flow_tools,
+    route_note,
+    route_question,
+)
+from document_assistant.chat_records import CurrentDocument
+from document_assistant.chat_tools import build_chat_tools
 from document_assistant.document_store import (
     DATABASE_PATH,
     _connect,
@@ -72,6 +82,24 @@ BUILT_IN_TOOLS = (
         "remember_about_user",
         "Suggests something to remember; it is saved only after you agree.",
     ),
+)
+
+
+# The tools a chat has in a business workspace besides the ones above
+# (business_chat_tools.py). They are not listed on the Tools page.
+BUSINESS_TOOLS = (
+    BuiltInTool("list_business_invoices", "Lists the invoices of the business with due dates, amounts, and totals."),
+    BuiltInTool("sum_business_spending", "Adds up what suppliers invoiced in a period, by supplier."),
+    BuiltInTool("list_business_deadlines", "Lists what the business documents ask to be done by when."),
+    BuiltInTool("review_business_contracts", "Gives contracts and insurance, what changed, and coverage findings."),
+    BuiltInTool("business_form_data", "Says what business data can be reused in forms and what is missing."),
+    # The cash flow tools (cash_flow_assistant_tools.py).
+    BuiltInTool("get_cash_flow_summary", "Gives cash received, cash paid, and net cash flow of a period, by month."),
+    BuiltInTool("get_income_by_category", "Gives the income of a period by category, with its transactions."),
+    BuiltInTool("get_expenses_by_category", "Gives the expenses of a period by category, with its transactions."),
+    BuiltInTool("compare_financial_periods", "Compares two periods of the cash flow and shows what changed."),
+    BuiltInTool("get_open_invoices", "Lists the invoices that are still open, with the payments recorded."),
+    BuiltInTool("get_transaction_history", "Lists the transactions of the cash flow that fit a filter."),
 )
 
 
@@ -147,15 +175,28 @@ def chat_toolset(
     language: str | None = None,
     database_path: Path = DATABASE_PATH,
     directory: Path | None = None,
+    question: str = "",
 ) -> ToolSet:
-    """The tools that are switched on, built for one chat question."""
+    """The tools that are switched on, built for one chat question.
+
+    In a business workspace, the question decides which cash flow tools
+    the model is pointed to (route_question).
+    """
     off = switched_off(database_path)
+    # Raises WorkspaceAccessError before anything is searched, if the open
+    # workspace is not the account's.
+    business = bool(workspace_id_of(database_path))
     built_in = [
         *build_chat_tools(
             embeddings, embedding_model, pii_masker, current_document, today, database_path
         ),
         build_memory_tool(pii_masker),
     ]
+    if business:
+        # The structured data of the business modules, computed in code.
+        built_in = [tool for tool in built_in if tool.name not in NOT_IN_BUSINESS]
+        built_in += build_business_tools(pii_masker, today, database_path)
+        built_in += build_cash_flow_tools(pii_masker, today, database_path)
     tools = [tool for tool in built_in if tool_key(tool.name) not in off]
     # A plugin cannot replace a built-in tool, even one that is switched off.
     taken = {tool.name for tool in built_in}
@@ -175,7 +216,14 @@ def chat_toolset(
         problems += more
         if built and plugin.instructions.strip():
             instructions.append(plugin.instructions.strip())
-    return ToolSet(tools, tool_notes(instructions, off_names), problems)
+    business_notes = ""
+    if business:
+        route = route_question(question)
+        # A tool that is switched off is not pointed to.
+        route = Route(tuple(name for name in route.tools if tool_key(name) not in off), route.documents)
+        business_notes = BUSINESS_NOTES + CASH_FLOW_NOTES + route_note(route)
+    notes = business_notes + tool_notes(instructions, off_names)
+    return ToolSet(tools, notes, problems)
 
 
 def installed_plugins(

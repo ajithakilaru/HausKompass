@@ -5,6 +5,7 @@ from pathlib import Path
 from unittest import mock
 
 import database_key  # noqa: F401  (a key for the temporary test databases)
+from speed import slow
 from streamlit.testing.v1 import AppTest
 
 from document_assistant import document_store
@@ -30,9 +31,7 @@ class AccountIsolationTests(unittest.TestCase):
         self.current_user: str | None = None
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
-        patcher = mock.patch.object(
-            document_store, "USERS_DIRECTORY", Path(directory.name) / "users"
-        )
+        patcher = mock.patch.object(document_store, "USERS_DIRECTORY", Path(directory.name) / "users")
         patcher.start()
         self.addCleanup(patcher.stop)
         set_user_id_provider(lambda: self.current_user)
@@ -41,9 +40,7 @@ class AccountIsolationTests(unittest.TestCase):
     def test_each_account_sees_only_its_own_data(self) -> None:
         self.current_user = "issuer|alice"
         save_document("doc-a", "alice.pdf", "Tax", "Alice's letter", b"%PDF-a")
-        add_calendar_events(
-            [NewCalendarEvent("doc-a", "alice.pdf", date(2026, 12, 1), "Pay", None, 7)]
-        )
+        add_calendar_events([NewCalendarEvent("doc-a", "alice.pdf", date(2026, 12, 1), "Pay", None, 7)])
         save_conversation("conv-a", "library", "Saved documents", [])
 
         self.current_user = "issuer|bob"
@@ -115,6 +112,7 @@ def _labels(app: AppTest) -> list[str]:
     return [button.label for button in [*app.button, *app.sidebar.button]]
 
 
+@slow
 class AllowedAccountsTests(unittest.TestCase):
     def test_addresses_and_domains_can_be_allowed(self) -> None:
         from document_assistant.ui import allowed_accounts, email_is_allowed
@@ -137,9 +135,7 @@ class AllowedAccountsTests(unittest.TestCase):
 
     def _gate(self, allowed: str, email: str, verified: bool = True) -> AppTest:
         with mock.patch.dict("os.environ", {"HAUSKOMPASS_ALLOWED_EMAILS": allowed}):
-            return AppTest.from_function(
-                _signed_in_gate, args=(email, verified), default_timeout=30
-            ).run()
+            return AppTest.from_function(_signed_in_gate, args=(email, verified), default_timeout=30).run()
 
     def test_only_listed_accounts_get_past_the_sign_in_page(self) -> None:
         app = self._gate("laura@example.org", "laura@example.org")
@@ -158,6 +154,7 @@ class AllowedAccountsTests(unittest.TestCase):
         self.assertEqual(app.text[0].value, "inside the app")
 
 
+@slow
 class SignInGateTests(unittest.TestCase):
     def tearDown(self) -> None:
         set_user_id_provider(None)
@@ -182,9 +179,7 @@ class SignInGateTests(unittest.TestCase):
             self.assertFalse(app.exception)
             self.assertEqual(app.text[0].value, "local-demo|demo")
 
-            next(
-                b for b in app.sidebar.button if b.label == "Leave the demo"
-            ).click().run()
+            next(b for b in app.sidebar.button if b.label == "Leave the demo").click().run()
             self.assertEqual(app.title[0].value, "Sign in to HausKompass")
             self.assertEqual(len(app.text), 0)
 

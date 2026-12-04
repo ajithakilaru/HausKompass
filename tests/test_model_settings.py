@@ -15,9 +15,7 @@ from document_assistant.document_ai import (
 
 class ModelSettingsTests(unittest.TestCase):
     def test_settings_left_at_their_default_are_not_sent(self) -> None:
-        self.assertEqual(
-            ModelSettings().request_options(), {"temperature": CHAT_TEMPERATURE}
-        )
+        self.assertEqual(ModelSettings().request_options(), {"temperature": CHAT_TEMPERATURE})
 
     def test_changed_settings_reach_the_model(self) -> None:
         settings = ModelSettings(

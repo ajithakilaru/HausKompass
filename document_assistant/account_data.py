@@ -2,8 +2,10 @@
 
 Everything HausKompass keeps about an account is in one folder: its
 encrypted database (documents, details, conversations, calendar, tax
-items, memories, usage, tool settings). The download is a zip of all of it
-in readable form; deleting the account removes the folder.
+items, memories, usage, tool settings) and, inside it, one more database
+for each business workspace. The download is a zip of all of it in
+readable form; deleting the account removes the folder. A business
+workspace can also be deleted by itself.
 
 Two things are kept on purpose, and say so on the page:
 - today's number of AI requests, under the account's anonymous folder name,
@@ -25,6 +27,7 @@ from datetime import UTC, date, datetime
 from pathlib import Path
 
 from document_assistant import document_store
+from document_assistant.business_documents import invoice_xml, list_business_documents, original_file
 from document_assistant.calendar_store import calendar_ics, list_calendar_events
 from document_assistant.conversation_store import (
     conversation_json,
@@ -35,16 +38,23 @@ from document_assistant.document_search import _cached_saved_document_text
 from document_assistant.document_store import (
     DATABASE_PATH,
     _connect,
+    account_databases,
+    account_of,
     get_document,
     initialize_database,
     list_documents,
     resolve_database_path,
+    user_database_path,
+    workspace_database_path,
 )
 from document_assistant.tax_deductions import claims_csv
 from document_assistant.tax_store import ACCEPTED, list_tax_claims
+from document_assistant.workspaces import workspace_name, workspace_of_account
 
-# Search data computed from the letters; it holds no fact the letters do not.
-_DERIVED_TABLES = {"document_chunks", "knowledge_embeddings"}
+# Search data computed from the letters, and the working state of an answer
+# that waits for a decision; they hold no fact the letters and the saved
+# conversations do not.
+_DERIVED_TABLES = {"document_chunks", "knowledge_embeddings", "paused_answers"}
 # Where today's AI requests of deleted accounts are kept until the day ends.
 CARRYOVER_NAME = "deleted_accounts_usage.json"
 
@@ -54,6 +64,8 @@ Exported on {exported}.
 
 documents/        Your saved letters as PDF files, and for each the summary,
                   category, and the details the app read from it (.json).
+                  In a business workspace also originals/ (photos, e-mails
+                  as uploaded) and invoice-xml/ (structured invoices).
 conversations/    Every saved conversation, as Markdown to read and as JSON.
 calendar.ics      Your deadlines and reminders, for any calendar app.
 tax-deductions-<year>.csv   The cost items you accepted, per tax year.
@@ -61,6 +73,7 @@ memories.txt      What the assistant remembers about you.
 database/         Every table of your account's database as JSON, so nothing
                   is left out. The search index (vectors computed from your
                   letters) is not included: it is rebuilt from the letters.
+business-<name>/  The same files for each of your business workspaces.
 
 These files contain your real names, addresses, and numbers, and they are
 not encrypted. Keep them somewhere safe.
@@ -106,7 +119,7 @@ def _table_rows(database_path: Path) -> dict[str, list[dict]]:
                     if isinstance(value, bytes | memoryview):
                         value = (
                             "see the file in documents/"
-                            if key == "pdf_bytes"
+                            if key in ("pdf_bytes", "original_bytes", "invoice_xml")
                             else f"({len(value)} bytes of binary data)"
                         )
                     record[key] = value
@@ -116,79 +129,111 @@ def _table_rows(database_path: Path) -> dict[str, list[dict]]:
 
 
 def account_summary(database_path: Path = DATABASE_PATH) -> AccountSummary:
-    """How much the account holds, for the page."""
-    tables = _table_rows(database_path)
+    """How much the account holds in all its workspaces, for the page."""
+    counts: dict[str, int] = defaultdict(int)
+    for path in account_databases(resolve_database_path(database_path)):
+        for name, rows in _table_rows(path).items():
+            counts[name] += len(rows)
     return AccountSummary(
-        documents=len(tables.get("documents", [])),
-        conversations=len(tables.get("conversations", [])),
-        deadlines=len(tables.get("calendar_events", [])),
-        tax_items=len(tables.get("tax_claims", [])),
-        memories=len(tables.get("memories", [])),
+        documents=counts["documents"],
+        conversations=counts["conversations"],
+        deadlines=counts["calendar_events"],
+        tax_items=counts["tax_claims"],
+        memories=counts["memories"],
     )
 
 
 def export_account(database_path: Path = DATABASE_PATH, now: datetime | None = None) -> bytes:
-    """All of the account's data as a zip, in readable files."""
+    """All of the account's data as a zip, in readable files.
+
+    The Personal workspace is at the top of the zip, as it always was;
+    each business workspace is in a folder of its own. The account is
+    the one database_path belongs to, so only its own files are read.
+    """
     now = now or datetime.now(UTC)
     buffer = io.BytesIO()
+    personal, *workspaces = account_databases(resolve_database_path(database_path))
     with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
         archive.writestr("README.txt", README.format(exported=now.strftime("%Y-%m-%d %H:%M UTC")))
-
-        used_names: set[str] = set()
-        for record in list_documents(database_path):
-            document = get_document(record.document_id, database_path)
-            if document is None:
-                continue
-            name = _safe_name(Path(document.filename).stem)
-            # Two letters may share a name.
-            while name in used_names:
-                name += "_"
-            used_names.add(name)
-            archive.writestr(f"documents/{name}.pdf", document.pdf_bytes)
-            archive.writestr(
-                f"documents/{name}.details.json",
-                json.dumps(
-                    {
-                        "filename": document.filename,
-                        "category": document.category,
-                        "saved_at": document.saved_at,
-                        "summary": document.summary,
-                        "details": json.loads(document.extraction_json)
-                        if document.extraction_json
-                        else None,
-                    },
-                    ensure_ascii=False,
-                    indent=2,
-                ),
-            )
-
-        for number, conversation in enumerate(list_conversations(database_path), start=1):
-            base = f"conversations/{conversation.created_at[:10]}-{number:03d}-{_safe_name(conversation.title)[:40]}"
-            archive.writestr(f"{base}.md", conversation_markdown(conversation))
-            archive.writestr(f"{base}.json", conversation_json(conversation))
-
-        events = list_calendar_events(database_path)
-        if events:
-            archive.writestr("calendar.ics", calendar_ics(events))
-
-        # The accepted items per tax year, as on the Tax deductions page. Every
-        # item, also an undated, suggested, or rejected one, is in database/.
-        claims_by_year = defaultdict(list)
-        for claim in list_tax_claims(database_path):
-            if claim.tax_year is not None and claim.status == ACCEPTED:
-                claims_by_year[claim.tax_year].append(claim)
-        for year, claims in sorted(claims_by_year.items()):
-            archive.writestr(f"tax-deductions-{year}.csv", claims_csv(claims, year).encode("utf-8-sig"))
-
-        tables = _table_rows(database_path)
-        memories = [json.loads(row["value_json"]).get("text", "") for row in tables.get("memories", [])]
-        if memories:
-            archive.writestr("memories.txt", "\n".join(f"- {text}" for text in memories) + "\n")
-        for name, rows in tables.items():
-            archive.writestr(
-                f"database/{name}.json", json.dumps(rows, ensure_ascii=False, indent=2, default=str)
-            )
+        _write_workspace(archive, personal, "")
+        folders: set[str] = set()
+        for path in workspaces:
+            folder = f"business-{_safe_name(workspace_name(path) or path.parent.name)}"
+            while folder in folders:
+                folder += "_"
+            folders.add(folder)
+            _write_workspace(archive, path, f"{folder}/")
     return buffer.getvalue()
+
+
+def _write_workspace(archive: zipfile.ZipFile, database_path: Path, prefix: str) -> None:
+    """Write everything one database holds into the zip, below prefix."""
+    used_names: set[str] = set()
+    for record in list_documents(database_path):
+        document = get_document(record.document_id, database_path)
+        if document is None:
+            continue
+        name = _safe_name(Path(document.filename).stem)
+        # Two letters may share a name.
+        while name in used_names:
+            name += "_"
+        used_names.add(name)
+        archive.writestr(f"{prefix}documents/{name}.pdf", document.pdf_bytes)
+        archive.writestr(
+            f"{prefix}documents/{name}.details.json",
+            json.dumps(
+                {
+                    "filename": document.filename,
+                    "category": document.category,
+                    "saved_at": document.saved_at,
+                    "summary": document.summary,
+                    "details": json.loads(document.extraction_json) if document.extraction_json else None,
+                },
+                ensure_ascii=False,
+                indent=2,
+            ),
+        )
+
+    # What was uploaded where the saved PDF is not that file, and the XML
+    # of structured invoices, unchanged.
+    for business in list_business_documents(database_path):
+        name = _safe_name(business.filename)
+        if (uploaded := original_file(business.document_id, database_path)) is not None:
+            archive.writestr(f"{prefix}documents/originals/{business.document_id[:8]}-{name}", uploaded)
+        if (structured := invoice_xml(business.document_id, database_path)) is not None:
+            archive.writestr(
+                f"{prefix}documents/invoice-xml/{business.document_id[:8]}-{Path(name).stem}.xml", structured
+            )
+
+    for number, conversation in enumerate(list_conversations(database_path), start=1):
+        base = (
+            f"{prefix}conversations/{conversation.created_at[:10]}-{number:03d}-{_safe_name(conversation.title)[:40]}"
+        )
+        archive.writestr(f"{base}.md", conversation_markdown(conversation))
+        archive.writestr(f"{base}.json", conversation_json(conversation))
+
+    events = list_calendar_events(database_path)
+    if events:
+        archive.writestr(f"{prefix}calendar.ics", calendar_ics(events))
+
+    # The accepted items per tax year, as on the Tax deductions page. Every
+    # item, also an undated, suggested, or rejected one, is in database/.
+    claims_by_year = defaultdict(list)
+    for claim in list_tax_claims(database_path):
+        if claim.tax_year is not None and claim.status == ACCEPTED:
+            claims_by_year[claim.tax_year].append(claim)
+    for year, claims in sorted(claims_by_year.items()):
+        archive.writestr(f"{prefix}tax-deductions-{year}.csv", claims_csv(claims, year).encode("utf-8-sig"))
+
+    tables = _table_rows(database_path)
+    memories = [json.loads(row["value_json"]).get("text", "") for row in tables.get("memories", [])]
+    if memories:
+        archive.writestr(f"{prefix}memories.txt", "\n".join(f"- {text}" for text in memories) + "\n")
+    for name, rows in tables.items():
+        archive.writestr(
+            f"{prefix}database/{name}.json",
+            json.dumps(rows, ensure_ascii=False, indent=2, default=str),
+        )
 
 
 def _carryover_path() -> Path:
@@ -232,17 +277,34 @@ class AccountDeletionError(RuntimeError):
     """The account's data could not be removed."""
 
 
-def delete_account(database_path: Path = DATABASE_PATH, today: date | None = None) -> None:
+NEEDS_DELETION_CONFIRMATION = "Data is deleted only when you confirm that you want it deleted."
+
+
+def _confirmed(confirmed_by_user: bool) -> None:
+    # The pages ask with a checkbox; the functions refuse without it too.
+    if confirmed_by_user is not True:
+        raise AccountDeletionError(NEEDS_DELETION_CONFIRMATION)
+
+
+def delete_account(
+    database_path: Path = DATABASE_PATH, today: date | None = None, *, confirmed_by_user: bool = False
+) -> None:
     """Delete the signed-in account's folder, with every piece of its data.
 
-    Only a folder directly inside the accounts' directory can be deleted, so
-    no other data can be removed by mistake.
+    That is every workspace, whichever of them is open. Only a folder
+    directly inside the accounts' directory can be deleted, so no other
+    data can be removed by mistake. Raises AccountDeletionError unless the
+    person confirmed it (confirmed_by_user).
     """
+    _confirmed(confirmed_by_user)
     today = today or date.today()
     database_file = resolve_database_path(database_path)
-    folder = database_file.parent
+    account = account_of(database_file)
+    if not account:
+        raise AccountDeletionError("Only an account's own folder can be deleted.")
+    folder = document_store.USERS_DIRECTORY / account
     users = document_store.USERS_DIRECTORY.resolve()
-    if folder.resolve().parent != users or not folder.name:
+    if folder.resolve().parent != users:
         raise AccountDeletionError("Only an account's own folder can be deleted.")
     if not folder.exists():
         return
@@ -252,7 +314,11 @@ def delete_account(database_path: Path = DATABASE_PATH, today: date | None = Non
     used = requests_today(database_file, today)
     if used:
         _carry_over(folder.name, used, today)
-    # Letter texts read from this account stay in memory otherwise.
+    _remove_folder(folder)
+
+
+def _remove_folder(folder: Path) -> None:
+    # Letter texts read from these files stay in memory otherwise.
     _cached_saved_document_text.cache_clear()
     for attempt in range(5):
         try:
@@ -261,5 +327,28 @@ def delete_account(database_path: Path = DATABASE_PATH, today: date | None = Non
         except PermissionError as error:
             # On Windows a file may still be open for a moment.
             if attempt == 4:
-                raise AccountDeletionError(f"The account's files could not be removed: {error}") from error
+                raise AccountDeletionError(f"The files could not be removed: {error}") from error
             time.sleep(0.5)
+
+
+def delete_workspace(
+    user_id: str, workspace_id: str, today: date | None = None, *, confirmed_by_user: bool = False
+) -> None:
+    """Delete one business workspace of an account, with everything in it.
+
+    Raises WorkspaceAccessError unless the account has this workspace.
+    The Personal workspace goes only with the account. Raises
+    AccountDeletionError unless the person confirmed it (confirmed_by_user).
+    """
+    _confirmed(confirmed_by_user)
+    today = today or date.today()
+    workspace_of_account(user_id, workspace_id)
+    database_file = workspace_database_path(user_id, workspace_id)
+    from document_assistant.usage_limit import record_requests, requests_in
+
+    # Today's AI requests move to Personal, so deleting a workspace does
+    # not reset the daily limit.
+    used = requests_in(database_file, today)
+    if used:
+        record_requests("deleted workspace", used, user_database_path(user_id), today)
+    _remove_folder(database_file.parent)

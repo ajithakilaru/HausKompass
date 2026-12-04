@@ -21,8 +21,9 @@ from openai import OpenAIError
 from pydantic import ConfigDict, Field, ValidationError
 
 from document_assistant import database
+from document_assistant.ai_events import GRADER_FALLBACK, note_event
 from document_assistant.app_log import log_error
-from document_assistant.chat_prompt import chat_instructions, chat_system_prompt
+from document_assistant.chat_prompt import chat_instructions, context_message
 from document_assistant.chat_state import ChatContext, ChatState, Retrieved
 from document_assistant.memory_store import list_memories
 from document_assistant.passage_grading import MAX_SEARCHES, GradeRequest
@@ -64,7 +65,11 @@ def _questions(state: ChatState) -> list[str]:
 
 
 def retrieve(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
-    """Search for the question, clean the excerpts, and write the prompt."""
+    """Search for the question, clean the excerpts, and write the prompt.
+
+    The instructions become the system message; what was found goes into
+    the context message, which is written again when the excerpts change.
+    """
     context = runtime.context
     questions = _questions(state)
     retrieved = _search(context.retrieve, questions[-1] if questions else "")
@@ -82,16 +87,19 @@ def retrieve(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
         else []
     ) + list(context.remembered)
     canary = new_canary()
-    instructions = chat_instructions(
-        context.today,
-        context.excerpts_source,
-        canary,
-        context.language,
-        memory=masker is not None,
-    ) + context.tool_notes + context.style_notes
+    instructions = (
+        chat_instructions(
+            context.excerpts_source,
+            canary,
+            context.language,
+            memory=masker is not None,
+        )
+        + context.tool_notes
+        + context.style_notes
+    )
     return {
-        "system_prompt": chat_system_prompt(
-            instructions,
+        "context": context_message(
+            context.today,
             excerpts,
             context.excerpts_source,
             context.saved_documents,
@@ -116,14 +124,12 @@ def route_after_retrieve(state: ChatState) -> Literal["grade", "model"]:
     return "grade" if state.get("grade_passages") else "model"
 
 
-def _with_excerpts(
-    state: ChatState, context: ChatContext, excerpts: list[str]
-) -> dict:
-    """The excerpts and the prompt written again around them."""
+def _with_excerpts(state: ChatState, context: ChatContext, excerpts: list[str]) -> dict:
+    """The excerpts and the context message written again around them."""
     return {
         "excerpts": excerpts,
-        "system_prompt": chat_system_prompt(
-            state["instructions"],
+        "context": context_message(
+            context.today,
             excerpts,
             context.excerpts_source,
             context.saved_documents,
@@ -144,13 +150,13 @@ def grade(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
                 questions[-2] if len(questions) > 1 else "",
                 context.saved_documents,
                 excerpts,
-                context.search_again is not None
-                and state["searches"] < MAX_SEARCHES,
+                context.search_again is not None and state["searches"] < MAX_SEARCHES,
             )
         )
     except (OpenAIError, ValidationError, ValueError) as error:
         # Without a grade the answer is made from everything found.
-        log_error("passage grading", error)
+        log_error("passage grading", error, node="grade")
+        note_event(GRADER_FALLBACK, node="grade", error_type=type(error).__name__)
         return {"search_query": "", "path": ["grade"]}
     # The grader narrows the context down but never empties it: a
     # question about an uploaded letter must keep that letter. If it

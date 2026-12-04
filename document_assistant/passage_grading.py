@@ -169,7 +169,7 @@ def grade_message(request: GradeRequest) -> str:
 
 
 def letter_words(letter: str) -> str:
-    """A file name as search words: "02_Kfz_Versicherung.pdf" is "Kfz Versicherung"."""
+    """A file name as search words: "17-kfz-versicherung.pdf" is "kfz versicherung"."""
     stem = re.sub(r"\.\w{1,5}$", "", letter.strip())
     return " ".join(re.sub(r"[_\-\d]+", " ", stem).split())
 

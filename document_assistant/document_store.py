@@ -1,5 +1,6 @@
 import hashlib
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Sequence
 from contextlib import closing
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -8,9 +9,43 @@ from pathlib import Path
 import numpy as np
 
 from document_assistant import database
+from document_assistant.schema_steps import (
+    add_business_documents as _add_business_documents,
+)
+from document_assistant.schema_steps import (
+    add_business_events as _add_business_events,
+)
+from document_assistant.schema_steps import (
+    add_business_profile as _add_business_profile,
+)
+from document_assistant.schema_steps import (
+    add_cash_flow as _add_cash_flow,
+)
+from document_assistant.schema_steps import (
+    add_cash_flow_imports as _add_cash_flow_imports,
+)
+from document_assistant.schema_steps import (
+    add_cash_flow_planning as _add_cash_flow_planning,
+)
+from document_assistant.schema_steps import (
+    add_contracts as _add_contracts,
+)
+from document_assistant.schema_steps import (
+    add_invoice_settlements as _add_invoice_settlements,
+)
+from document_assistant.schema_steps import (
+    add_invoices as _add_invoices,
+)
+from document_assistant.schema_steps import (
+    add_workspace_settings as _add_workspace_settings,
+)
+from document_assistant.schema_steps import (
+    create_tables as _create_tables,
+)
 
 # The default location. In the web app it is not opened itself: every account
-# gets its own database file, found with resolve_database_path().
+# gets its own database file, and every business workspace of an account
+# another one, found with resolve_database_path().
 DATABASE_PATH = Path(__file__).resolve().parent.parent / "data" / "documents.db"
 USERS_DIRECTORY = DATABASE_PATH.parent / "users"
 # The one account everybody who uses the demo shares.
@@ -19,15 +54,33 @@ DEMO_USER_ID = "local-demo|demo"
 # Tells which account is signed in. The web app registers one; scripts such as
 # the evaluation CLI register none and keep using DATABASE_PATH directly.
 _user_id_provider: Callable[[], str | None] | None = None
+# The folder inside an account's folder that holds its business workspaces,
+# each in a folder named by its ID with a database of its own.
+WORKSPACES_FOLDER = "workspaces"
+# IDs are made by the app (workspaces.py). Anything else is refused, so an
+# ID can never name a path outside the account's folder.
+_WORKSPACE_ID = re.compile(r"[0-9a-f]{16}")
+# Tells which workspace of the signed-in account is open; None, or no
+# provider, is the Personal workspace.
+_workspace_provider: Callable[[], str | None] | None = None
 
 
 class NotSignedInError(RuntimeError):
     """Raised when account data is requested without a signed-in account."""
 
 
+class WorkspaceAccessError(RuntimeError):
+    """Raised when a workspace is asked for that is not the signed-in account's."""
+
+
 def set_user_id_provider(provider: Callable[[], str | None] | None) -> None:
     global _user_id_provider
     _user_id_provider = provider
+
+
+def set_workspace_provider(provider: Callable[[], str | None] | None) -> None:
+    global _workspace_provider
+    _workspace_provider = provider
 
 
 def user_database_path(user_id: str) -> Path:
@@ -36,19 +89,40 @@ def user_database_path(user_id: str) -> Path:
     return USERS_DIRECTORY / digest / "documents.db"
 
 
+def workspace_database_path(user_id: str, workspace_id: str | None) -> Path:
+    """The database file of one workspace of an account; None is Personal.
+
+    The file is always inside the folder of the account given, whatever
+    the ID says: an ID can open nothing of another account.
+    """
+    personal = user_database_path(user_id)
+    if workspace_id is None:
+        return personal
+    if not isinstance(workspace_id, str) or not _WORKSPACE_ID.fullmatch(workspace_id):
+        raise WorkspaceAccessError("This is not a workspace of your account.")
+    return personal.parent / WORKSPACES_FOLDER / workspace_id / "documents.db"
+
+
 def resolve_database_path(database_path: Path) -> Path:
-    """Map the default database to the signed-in account's own database.
+    """Map the default database to the open workspace of the signed-in account.
 
     Any other path (tests, the evaluation library) is used as given. Once a
     provider is registered, the shared default is never opened: without a
     signed-in account this raises instead of falling back to shared data.
+    A workspace the account does not have raises too; it is never created
+    here and never replaced by another one.
     """
     if database_path != DATABASE_PATH or _user_id_provider is None:
         return database_path
     user_id = _user_id_provider()
     if not user_id:
         raise NotSignedInError("Sign in to access your documents.")
-    return user_database_path(user_id)
+    workspace_id = _workspace_provider() if _workspace_provider is not None else None
+    path = workspace_database_path(user_id, workspace_id)
+    # A workspace exists once the app made its folder (workspaces.py).
+    if workspace_id is not None and not path.parent.is_dir():
+        raise WorkspaceAccessError("This is not a workspace of your account.")
+    return path
 
 
 @dataclass(frozen=True)
@@ -72,11 +146,52 @@ class DocumentRecord:
     saved_at: str
 
 
+def _workspace_of(database_path: Path) -> tuple[str, str] | None:
+    """The account folder and the ID of a business workspace's database file."""
+    folder = database_path.parent
+    if (
+        folder.parent.name == WORKSPACES_FOLDER
+        and folder.parent.parent.parent == USERS_DIRECTORY
+        and _WORKSPACE_ID.fullmatch(folder.name)
+    ):
+        return folder.parent.parent.name, folder.name
+    return None
+
+
 def account_of(database_path: Path) -> str | None:
-    """The account folder a database file belongs to; None for any other file."""
+    """The account folder a database file belongs to; None for any other file.
+
+    The databases of an account's business workspaces belong to it too.
+    """
     if database_path.parent.parent == USERS_DIRECTORY:
         return database_path.parent.name
-    return None
+    workspace = _workspace_of(database_path)
+    return workspace[0] if workspace else None
+
+
+def key_name_of(database_path: Path) -> str | None:
+    """What the key of a database file is derived from; None for the master key.
+
+    A business workspace has a key of its own, so the key of one
+    workspace opens neither Personal nor another workspace.
+    """
+    workspace = _workspace_of(database_path)
+    if workspace:
+        return f"{workspace[0]}/{workspace[1]}"
+    return account_of(database_path)
+
+
+def account_databases(database_path: Path) -> list[Path]:
+    """Every database file of the account a file belongs to, Personal first.
+
+    A file that belongs to no account is the only one of its kind.
+    """
+    account = account_of(database_path)
+    if account is None:
+        return [database_path]
+    folder = USERS_DIRECTORY / account
+    workspaces = sorted(path for path in (folder / WORKSPACES_FOLDER).glob("*/documents.db") if _workspace_of(path))
+    return [folder / "documents.db", *workspaces]
 
 
 def _connect(database_path: Path) -> database.Connection:
@@ -84,192 +199,83 @@ def _connect(database_path: Path) -> database.Connection:
     database_path.parent.mkdir(parents=True, exist_ok=True)
     # Encrypted at rest, an account's database with the account's own key.
     # Databases from earlier versions are converted on first open.
-    return database.connect(database_path, account_of(database_path))
+    return database.connect(database_path, key_name_of(database_path))
+
+
+class SchemaVersionError(database.Error):
+    """The database was written by a newer version of the app."""
+
+
+# The steps that bring a database up to date, in order. A database stores
+# how many of them it has had (SQLite's user_version); only the later ones
+# are run on it.
+#
+# To change the schema, append a function here that takes the connection
+# and makes the change (ALTER TABLE, a new table, moving data). Never edit
+# or reorder a step that has been released: databases that have had it
+# will not run it again. A step runs in one transaction together with the
+# new version number, so a step that fails leaves the database as it was.
+_MIGRATIONS: tuple[Callable[[database.Connection], None], ...] = (
+    _create_tables,
+    _add_workspace_settings,
+    _add_business_profile,
+    _add_business_documents,
+    _add_invoices,
+    _add_business_events,
+    _add_contracts,
+    _add_cash_flow,
+    _add_cash_flow_planning,
+    _add_invoice_settlements,
+    _add_cash_flow_imports,
+)
+SCHEMA_VERSION = len(_MIGRATIONS)
+
+
+def _schema_version(connection: database.Connection) -> int:
+    return connection.execute("PRAGMA user_version").fetchone()[0]
 
 
 def initialize_database(database_path: Path = DATABASE_PATH) -> None:
-    with closing(_connect(database_path)) as connection, connection:
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS documents (
-                document_id TEXT PRIMARY KEY,
-                filename TEXT NOT NULL,
-                category TEXT NOT NULL,
-                summary TEXT NOT NULL,
-                saved_at TEXT NOT NULL,
-                pdf_bytes BLOB NOT NULL,
-                extraction_json TEXT
-            )
-            """
+    """Bring the database's tables up to this version of the app.
+
+    Called before every use; on a database that is up to date it only
+    reads the version number.
+    """
+    with closing(_connect(database_path)) as connection:
+        migrate(connection, _MIGRATIONS)
+
+
+def migrate(
+    connection: database.Connection,
+    migrations: Sequence[Callable[[database.Connection], None]],
+) -> None:
+    """Run the migrations the database has not had yet."""
+    latest = len(migrations)
+    version = _schema_version(connection)
+    if version == latest:
+        return
+    if version > latest:
+        # Its tables may have changed in ways this version does not know.
+        raise SchemaVersionError(
+            f"This database has schema version {version}, but this version of "
+            f"the app knows only version {latest}. Update the app; the data "
+            "was not changed."
         )
-        # Databases created before structured extraction lack this column.
-        columns = {
-            row["name"]
-            for row in connection.execute("PRAGMA table_info(documents)")
-        }
-        if "extraction_json" not in columns:
-            connection.execute("ALTER TABLE documents ADD COLUMN extraction_json TEXT")
-        # Embeddings of masked document chunks, used for library search.
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS document_chunks (
-                document_id TEXT NOT NULL,
-                embedding_model TEXT NOT NULL,
-                embedding BLOB NOT NULL
-            )
-            """
-        )
-        connection.execute(
-            """
-            CREATE INDEX IF NOT EXISTS document_chunks_document_id
-            ON document_chunks (document_id)
-            """
-        )
-        # Deadlines the user confirmed for the calendar. They are kept when
-        # the document itself is deleted from the library.
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS calendar_events (
-                event_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                document_id TEXT NOT NULL,
-                filename TEXT NOT NULL,
-                due_date TEXT NOT NULL,
-                title TEXT NOT NULL,
-                page INTEGER,
-                remind_days_before INTEGER NOT NULL,
-                done INTEGER NOT NULL DEFAULT 0,
-                created_at TEXT NOT NULL,
-                UNIQUE (document_id, due_date, title)
-            )
-            """
-        )
-        # Chat conversations for history and export. Messages are stored
-        # with personal data restored, like the saved documents themselves.
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS conversations (
-                conversation_id TEXT PRIMARY KEY,
-                kind TEXT NOT NULL,
-                title TEXT NOT NULL,
-                context TEXT NOT NULL,
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL,
-                messages_json TEXT NOT NULL
-            )
-            """
-        )
-        # Embeddings of the curated reference notes, keyed by a hash of the
-        # section text so edited sections are embedded again.
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS knowledge_embeddings (
-                text_hash TEXT NOT NULL,
-                embedding_model TEXT NOT NULL,
-                embedding BLOB NOT NULL,
-                PRIMARY KEY (text_hash, embedding_model)
-            )
-            """
-        )
-        # Possible tax deductions found in saved documents. status is
-        # 'suggested' until the user accepts or rejects one. Like calendar
-        # events, they are kept when the document is deleted.
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS tax_claims (
-                claim_id INTEGER PRIMARY KEY AUTOINCREMENT,
-                document_id TEXT NOT NULL,
-                filename TEXT NOT NULL,
-                category TEXT NOT NULL,
-                description TEXT NOT NULL,
-                amount REAL NOT NULL,
-                labour_cost REAL,
-                tax_year INTEGER,
-                year_source TEXT,
-                page INTEGER,
-                quote TEXT NOT NULL,
-                payments_per_year INTEGER NOT NULL DEFAULT 1,
-                status TEXT NOT NULL DEFAULT 'suggested',
-                created_at TEXT NOT NULL,
-                UNIQUE (document_id, category, amount, quote)
-            )
-            """
-        )
-        # Which saved documents were scanned for tax items, and the
-        # categories each one concerns without stating a usable amount.
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS tax_scans (
-                document_id TEXT PRIMARY KEY,
-                filename TEXT NOT NULL,
-                scanned_at TEXT NOT NULL,
-                unstated_json TEXT NOT NULL,
-                removed_items INTEGER NOT NULL
-            )
-            """
-        )
-        # Results of RAG evaluation runs over the synthetic test documents.
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS rag_evaluation_runs (
-                run_id TEXT PRIMARY KEY,
-                created_at TEXT NOT NULL,
-                chat_model TEXT NOT NULL,
-                judge_model TEXT NOT NULL,
-                embedding_model TEXT NOT NULL,
-                results_json TEXT NOT NULL
-            )
-            """
-        )
-        # AI requests made per day, for the daily limit of an account.
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS ai_usage (
-                day TEXT NOT NULL,
-                kind TEXT NOT NULL,
-                requests INTEGER NOT NULL,
-                PRIMARY KEY (day, kind)
-            )
-            """
-        )
-        # The items of the LangGraph store: what the user asked the
-        # assistant to remember across conversations.
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS memories (
-                namespace TEXT NOT NULL,
-                key TEXT NOT NULL,
-                value_json TEXT NOT NULL,
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL,
-                PRIMARY KEY (namespace, key)
-            )
-            """
-        )
-        # Tools and plugins the account has switched off (or on again).
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS tool_settings (
-                name TEXT PRIMARY KEY,
-                enabled INTEGER NOT NULL
-            )
-            """
-        )
-        # Tokens and cost of the calls to the AI model, added up per day.
-        connection.execute(
-            """
-            CREATE TABLE IF NOT EXISTS token_usage (
-                day TEXT NOT NULL,
-                kind TEXT NOT NULL,
-                model TEXT NOT NULL,
-                calls INTEGER NOT NULL,
-                input_tokens INTEGER NOT NULL,
-                output_tokens INTEGER NOT NULL,
-                cost REAL NOT NULL,
-                calls_without_cost INTEGER NOT NULL,
-                PRIMARY KEY (day, kind, model)
-            )
-            """
-        )
+    while True:
+        # One writer at a time: a second session waits here and then finds
+        # the step already done.
+        connection.execute("BEGIN IMMEDIATE")
+        try:
+            version = _schema_version(connection)
+            if version >= latest:
+                connection.execute("COMMIT")
+                return
+            migrations[version](connection)
+            connection.execute(f"PRAGMA user_version = {version + 1}")
+            connection.execute("COMMIT")
+        except BaseException:
+            connection.execute("ROLLBACK")
+            raise
 
 
 def list_documents(
@@ -429,38 +435,44 @@ def list_unembedded_document_ids(
     return [row["document_id"] for row in rows]
 
 
-def load_document_chunk_vectors(
-    document_id: str,
+def document_chunk_counts(
     embedding_model: str,
     database_path: Path = DATABASE_PATH,
-) -> np.ndarray:
-    """Return one document's chunk embeddings in chunk order."""
+) -> tuple[tuple[str, int], ...]:
+    """Which documents have embeddings from embedding_model, and how many.
+
+    Read from an index alone, so it is cheap. A document's ID is a hash of
+    its content, so two libraries with the same counts hold the same
+    vectors: this tells whether vectors loaded earlier are still current.
+    """
     initialize_database(database_path)
     with closing(_connect(database_path)) as connection:
         rows = connection.execute(
             """
-            SELECT embedding FROM document_chunks
-            WHERE document_id = ? AND embedding_model = ?
-            ORDER BY rowid
+            SELECT document_id, count(*) FROM document_chunks
+            WHERE embedding_model = ?
+            GROUP BY document_id ORDER BY document_id
             """,
-            (document_id, embedding_model),
+            (embedding_model,),
         ).fetchall()
-    if not rows:
-        return np.empty((0, 0), dtype=np.float32)
-    return np.stack([np.frombuffer(row["embedding"], dtype=np.float32) for row in rows])
+    return tuple((row[0], row[1]) for row in rows)
 
 
 def load_document_embeddings(
     embedding_model: str,
     database_path: Path = DATABASE_PATH,
 ) -> tuple[list[str], np.ndarray]:
-    """Return each chunk's document ID and the matrix of chunk embeddings."""
+    """Return each chunk's document ID and the matrix of chunk embeddings.
+
+    The chunks of a document follow each other in chunk order.
+    """
     initialize_database(database_path)
     with closing(_connect(database_path)) as connection:
         rows = connection.execute(
             """
             SELECT document_id, embedding FROM document_chunks
             WHERE embedding_model = ?
+            ORDER BY rowid
             """,
             (embedding_model,),
         ).fetchall()

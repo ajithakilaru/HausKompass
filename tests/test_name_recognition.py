@@ -1,5 +1,7 @@
 import unittest
+from unittest import mock
 
+from document_assistant import name_recognition
 from document_assistant.name_recognition import find_person_names, load_models
 
 
@@ -11,6 +13,28 @@ class FindPersonNamesTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
         load_models()
+
+    def test_a_text_read_before_is_not_put_through_the_models_again(self) -> None:
+        text = "Der Mietvertrag wurde von Thomas Krüger gekündigt."
+        first = find_person_names(text)
+
+        with mock.patch.object(name_recognition, "_name_positions") as models:
+            again = find_person_names(text)
+            models.return_value = ()
+            find_person_names(text + " Neu.")
+
+        self.assertEqual(again, first)
+        self.assertEqual([span.text for span in again], ["Thomas Krüger"])
+        # Only the text that was new went to the models.
+        models.assert_called_once_with(text + " Neu.")
+
+    def test_only_the_texts_read_last_are_remembered_and_never_their_words(self) -> None:
+        with mock.patch.object(name_recognition, "REMEMBERED_TEXTS", 3):
+            for number in range(6):
+                find_person_names(f"Brief {number} von Thomas Krüger.")
+
+            self.assertLessEqual(len(name_recognition._remembered), 3)
+        self.assertNotIn("Krüger", repr(name_recognition._remembered))
 
     def test_names_without_a_label_are_found(self) -> None:
         self.assertEqual(
@@ -64,14 +88,10 @@ class FindPersonNamesTests(unittest.TestCase):
             with self.subTest(text):
                 self.assertEqual(_names(text), [])
         # A name in the same sentence is still found.
-        self.assertEqual(
-            _names("Please check the letter to Daniel Testmann."), ["Daniel Testmann"]
-        )
+        self.assertEqual(_names("Please check the letter to Daniel Testmann."), ["Daniel Testmann"])
 
     def test_existing_placeholders_are_left_alone(self) -> None:
-        self.assertEqual(
-            _names("Der Brief ging an [NAME_1] und Thomas Krüger."), ["Thomas Krüger"]
-        )
+        self.assertEqual(_names("Der Brief ging an [NAME_1] und Thomas Krüger."), ["Thomas Krüger"])
 
     def test_a_name_does_not_span_a_line_break(self) -> None:
         self.assertEqual(_names("Thomas\nKrüger"), ["Thomas", "Krüger"])

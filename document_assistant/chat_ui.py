@@ -15,8 +15,13 @@ from streamlit.delta_generator import DeltaGenerator
 
 from document_assistant import database
 from document_assistant.ai_errors import ai_error_message
+from document_assistant.ai_events import ANSWER_FAILED, note_event
 from document_assistant.app_log import log_error
 from document_assistant.calendar_store import NewCalendarEvent, add_calendar_events
+from document_assistant.calendar_suggestions import (
+    find_calendar_document,
+    parse_calendar_suggestion,
+)
 from document_assistant.chat_graph import (
     PendingConfirmation,
     Resume,
@@ -30,13 +35,11 @@ from document_assistant.chat_message_ui import (
     suggestion_text,
     tool_label,
 )
-from document_assistant.chat_tools import (
+from document_assistant.chat_records import (
     CHAT_DOCUMENT_ID,
     CHAT_DOCUMENT_NAME,
     ChatAnswer,
     CurrentDocument,
-    find_calendar_document,
-    parse_calendar_suggestion,
 )
 from document_assistant.conversation_store import (
     get_conversation,
@@ -48,6 +51,12 @@ from document_assistant.graph_ui import render_graph_panel
 from document_assistant.i18n import current_language, t
 from document_assistant.memory_store import parse_memory_suggestion
 from document_assistant.observability import WorkTrace, answer_scores, trace_work
+from document_assistant.paused_answers import (
+    PausedChat,
+    delete_paused_chat,
+    load_paused_chat,
+    save_paused_chat,
+)
 from document_assistant.pdf_reader import PdfDocumentError
 from document_assistant.pii_masking import PiiMasker
 from document_assistant.prompt_injection import BLOCKED_QUESTION_MESSAGE, find_injection
@@ -89,6 +98,11 @@ class ChatSession:
     kind: str
     context: str
     database_path: Path = DATABASE_PATH
+    # Whether a question that waits for the user's decision is brought back
+    # in a new session, for example after a restart. Only for a chat that
+    # needs nothing but the account's data: a chat about an upload cannot
+    # go on without the upload.
+    restorable: bool = False
 
     def conversation_id(self) -> str:
         return st.session_state.setdefault(self.conversation_key, uuid.uuid4().hex)
@@ -303,6 +317,65 @@ def _pending_key(session: ChatSession) -> str:
     return f"{session.conversation_key}_pending"
 
 
+def _keep_paused(
+    pending: PendingConfirmation,
+    messages: list[dict],
+    pii_masker: PiiMasker,
+    path: list[str],
+    session: ChatSession,
+) -> None:
+    """Write the paused chat to the account's database, to outlive the session."""
+    if not session.restorable:
+        return
+    try:
+        save_paused_chat(
+            session.conversation_key,
+            PausedChat(pending, session.conversation_id(), messages, pii_masker.state(), path),
+            session.database_path,
+        )
+    except database.Error as error:
+        # The answer still waits in memory; it is only lost by a restart.
+        log_error("keep paused answer", error)
+
+
+def _forget_paused(session: ChatSession) -> None:
+    """The paused chat was answered or given up: remove its copy."""
+    if not session.restorable:
+        return
+    try:
+        delete_paused_chat(session.conversation_key, session.database_path)
+    except database.Error as error:
+        log_error("forget paused answer", error)
+
+
+def _restore_paused(messages: list[dict], pii_masker: PiiMasker, session: ChatSession) -> None:
+    """In a new session, bring back the question that waited for a decision.
+
+    After a restart, or on another server, the session starts empty. The
+    messages, the placeholders, and the paused graph are taken from the
+    account's database, and the user is asked to decide as before.
+    """
+    checked = f"{session.conversation_key}_paused_checked"
+    if not session.restorable or st.session_state.get(checked):
+        return
+    # Once per session: later the session itself knows what waits.
+    st.session_state[checked] = True
+    if messages or st.session_state.get(_pending_key(session)) is not None:
+        return
+    try:
+        paused = load_paused_chat(session.conversation_key, session.database_path)
+    except database.Error as error:
+        log_error("restore paused answer", error)
+        return
+    if paused is None:
+        return
+    messages[:] = paused.messages
+    pii_masker.restore(paused.masker_state)
+    st.session_state[session.conversation_key] = paused.conversation_id
+    st.session_state[_pending_key(session)] = paused.pending
+    st.session_state[_path_key(session)] = paused.path
+
+
 def _render_conversation_actions(messages: list[dict], session: ChatSession) -> None:
     if not messages:
         return
@@ -312,6 +385,7 @@ def _render_conversation_actions(messages: list[dict], session: ChatSession) -> 
         # An answer still waiting for a decision belongs to the old conversation.
         if pending := st.session_state.pop(_pending_key(session), None):
             discard_pending(pending)
+            _forget_paused(session)
         st.session_state.pop(_path_key(session), None)
         st.session_state[session.conversation_key] = uuid.uuid4().hex
 
@@ -402,6 +476,8 @@ def render_chat(
     else:
         chat_column, panel = st.container(), graph_panel
 
+    _restore_paused(messages, pii_masker, session)
+
     def show_path(path: list[str], waiting: str | None = None) -> None:
         # Redrawn in place, also while an answer is being made.
         with panel.container():
@@ -453,6 +529,7 @@ def render_chat_column(
     if pending is not None and not (messages and messages[-1]["role"] == "user"):
         # The question it belongs to is gone, for example after a new upload.
         discard_pending(st.session_state.pop(_pending_key(session)))
+        _forget_paused(session)
         st.session_state.pop(_path_key(session), None)
         pending = None
         show_path([])
@@ -568,10 +645,13 @@ def render_chat_column(
         # Any failure is shown as a message, never as a traceback.
         except Exception as error:  # noqa: BLE001
             log_error("chat answer", error)
+            note_event(ANSWER_FAILED, error_type=type(error).__name__)
             # Drop the question so it can simply be asked again.
             messages.pop()
             st.session_state.pop(_pending_key(session), None)
             st.session_state.pop(_path_key(session), None)
+            if resume is not None:
+                _forget_paused(session)
             progress.empty()
             st.error(_chat_error_message(error))
             return
@@ -580,9 +660,12 @@ def render_chat_column(
         # The model suggested a calendar entry; ask before anything is saved.
         st.session_state[_pending_key(session)] = result
         st.session_state[_path_key(session)] = live_path
+        _keep_paused(result, messages, pii_masker, live_path, session)
         st.rerun()
     st.session_state.pop(_pending_key(session), None)
     st.session_state.pop(_path_key(session), None)
+    if resume is not None:
+        _forget_paused(session)
     with chat_window, st.chat_message("assistant"):
         st.write_stream(
             _word_by_word(

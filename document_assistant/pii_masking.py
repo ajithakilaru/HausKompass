@@ -268,6 +268,21 @@ class PiiMasker:
             owners.setdefault(given, set()).add(placeholder)
         return {given: next(iter(found)) for given, found in owners.items() if len(found) == 1}
 
+    def state(self) -> dict:
+        """What the masker has learned, to go on with the same placeholders
+        later. It holds the real values: keep it only where they may be."""
+        return {
+            "placeholders": dict(self._placeholders),
+            "originals": dict(self._originals),
+            "counts": dict(self._counts),
+        }
+
+    def restore(self, state: dict) -> None:
+        """Take over a state(), in place of what this masker has learned."""
+        self._placeholders = dict(state["placeholders"])
+        self._originals = dict(state["originals"])
+        self._counts = Counter(state["counts"])
+
     def unmask(self, text: str) -> str:
         """Restore original values for local display only."""
         return re.sub(

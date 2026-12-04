@@ -5,6 +5,7 @@ from datetime import date
 
 import database_key  # noqa: F401  (a key for the temporary test databases)
 import pymupdf
+from speed import slow
 from streamlit.testing.v1 import AppTest
 
 from document_assistant.form_filling import (
@@ -152,10 +153,7 @@ class PdfFormTests(unittest.TestCase):
         filled = fill_pdf_form(pdf, fields, {"f1": "Laura Beispiel", "f2": ""})
 
         with pymupdf.open(stream=filled, filetype="pdf") as document:
-            values = {
-                widget.field_name: widget.field_value
-                for widget in document[0].widgets()
-            }
+            values = {widget.field_name: widget.field_value for widget in document[0].widgets()}
         self.assertEqual(values, {"name": "Laura Beispiel", "steuernummer": ""})
 
     def test_split_boxes_are_one_field_and_checkboxes_can_be_ticked(self) -> None:
@@ -172,15 +170,10 @@ class PdfFormTests(unittest.TestCase):
             ],
         )
 
-        filled = fill_pdf_form(
-            pdf, fields, {"f1": "12 345", "f2": "Beispiel", "f3": True}
-        )
+        filled = fill_pdf_form(pdf, fields, {"f1": "12 345", "f2": "Beispiel", "f3": True})
 
         with pymupdf.open(stream=filled, filetype="pdf") as document:
-            values = {
-                widget.field_name: widget.field_value
-                for widget in document[0].widgets()
-            }
+            values = {widget.field_name: widget.field_value for widget in document[0].widgets()}
         self.assertEqual(values["id.part1"], "12")
         self.assertEqual(values["id.part2"], "345")
         self.assertEqual(values["surname"], "Beispiel")
@@ -225,13 +218,8 @@ class ReadFormFieldsTests(unittest.TestCase):
         self.assertIn("never propose values", model.messages[0].content)
 
     def test_the_rows_of_a_table_are_named_once(self) -> None:
-        model = _FakeModel(
-            FormFields(form_title="Application", fields=[_field("f1", "Child", "other")])
-        )
-        rows = [
-            _pdf_field(f"f{row}", f"table.row{row}.cell1", "Name of the child")
-            for row in range(1, 41)
-        ]
+        model = _FakeModel(FormFields(form_title="Application", fields=[_field("f1", "Child", "other")]))
+        rows = [_pdf_field(f"f{row}", f"table.row{row}.cell1", "Name of the child") for row in range(1, 41)]
 
         form = read_form_fields(model, "[Page 1] Antrag", rows, "en")
 
@@ -360,8 +348,12 @@ def _form_section(directory: str) -> None:
 
     def field(field_id, label, category):
         return FormField(
-            field_id=field_id, label=label, translation="Translated " + label,
-            explanation="Help", about="applicant", category=category,
+            field_id=field_id,
+            label=label,
+            translation="Translated " + label,
+            explanation="Help",
+            about="applicant",
+            category=category,
         )
 
     with mock.patch.object(document_store, "USERS_DIRECTORY", Path(directory) / "users"):
@@ -383,7 +375,11 @@ def _form_section(directory: str) -> None:
                     source_evidence=[],
                 )
                 save_document(
-                    "doc", "strom.pdf", "Energy", "Summary", b"%PDF-1",
+                    "doc",
+                    "strom.pdf",
+                    "Energy",
+                    "Summary",
+                    b"%PDF-1",
                     extraction_json=extraction.model_dump_json(),
                 )
             _render_form(
@@ -411,14 +407,13 @@ def _empty_form_page() -> None:
     render_form_page(None, None, "test-model")
 
 
+@slow
 class FormPageTests(unittest.TestCase):
     def test_fields_are_prefilled_from_the_saved_documents(self) -> None:
         import tempfile
 
         with tempfile.TemporaryDirectory() as directory:
-            app = AppTest.from_function(
-                _form_section, args=(directory,), default_timeout=30
-            ).run()
+            app = AppTest.from_function(_form_section, args=(directory,), default_timeout=30).run()
 
             self.assertEqual(len(app.exception), 0, app.exception)
             self.assertEqual(app.selectbox[0].value.name, "Laura Beispiel")

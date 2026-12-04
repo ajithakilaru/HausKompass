@@ -1,15 +1,19 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 import database_key  # noqa: F401  (a key for the temporary test databases)
 import numpy as np
 import pymupdf
 
+from document_assistant import document_search
 from document_assistant.document_chunks import split_into_chunks, split_into_sections
 from document_assistant.document_embeddings import DocumentIndex, build_document_index
 from document_assistant.document_search import (
+    CACHED_LIBRARIES,
     embed_saved_documents,
+    library_vectors,
     search_saved_documents,
 )
 from document_assistant.document_store import (
@@ -74,9 +78,7 @@ class DocumentIndexTests(unittest.TestCase):
             chunks=["a", "b", "c"],
             vectors=np.array([[1, 0], [0, 1], [0.9, 0.1]], dtype=np.float32),
         )
-        self.assertEqual(
-            index.relevant_chunks(np.array([1, 0], dtype=np.float32), 2), ["a", "c"]
-        )
+        self.assertEqual(index.relevant_chunks(np.array([1, 0], dtype=np.float32), 2), ["a", "c"])
 
     def test_index_embeds_the_text_it_is_given(self) -> None:
         embeddings = RecordingEmbeddings()
@@ -114,9 +116,7 @@ class LibrarySearchTests(unittest.TestCase):
 
     def _search(self, query: str):
         embed_saved_documents(self.embeddings, "fake-model", self.database_path)
-        return search_saved_documents(
-            self.embeddings, "fake-model", query, database_path=self.database_path
-        )
+        return search_saved_documents(self.embeddings, "fake-model", query, database_path=self.database_path)
 
     def test_matching_document_ranks_first(self) -> None:
         hits = self._search("Versicherung fürs Auto")
@@ -140,18 +140,72 @@ class LibrarySearchTests(unittest.TestCase):
 
     def test_documents_are_embedded_once_per_model(self) -> None:
         self._search("Strom")
-        self.assertEqual(
-            list_unembedded_document_ids("fake-model", self.database_path), []
-        )
-        self.assertEqual(
-            len(list_unembedded_document_ids("other-model", self.database_path)), 2
-        )
+        self.assertEqual(list_unembedded_document_ids("fake-model", self.database_path), [])
+        self.assertEqual(len(list_unembedded_document_ids("other-model", self.database_path)), 2)
 
     def test_deleted_document_is_not_found(self) -> None:
         self._search("Strom")
         delete_document("strom", self.database_path)
         hits = self._search("Strom")
         self.assertEqual([hit.document_id for hit in hits], ["auto"])
+
+    def _loads(self):
+        """Count how often the vectors are read from the database."""
+        return mock.patch.object(
+            document_search,
+            "load_document_embeddings",
+            wraps=document_search.load_document_embeddings,
+        )
+
+    def test_the_vectors_are_read_once_while_the_library_is_unchanged(self) -> None:
+        with self._loads() as load:
+            first = self._search("Strom")
+            second = self._search("Versicherung fürs Auto")
+            self._search("Strom")
+
+        self.assertEqual(load.call_count, 1)
+        self.assertEqual([hit.document_id for hit in first], ["strom", "auto"])
+        self.assertEqual([hit.document_id for hit in second], ["auto", "strom"])
+
+    def test_a_new_document_is_found_at_once(self) -> None:
+        with self._loads() as load:
+            self._search("Miete")
+            save_document(
+                document_id="miete",
+                filename="miete.pdf",
+                category="Test",
+                summary="",
+                pdf_bytes=_pdf("Miete Miete Nebenkosten"),
+                database_path=self.database_path,
+            )
+            hits = self._search("Miete")
+
+        self.assertEqual(hits[0].document_id, "miete")
+        self.assertEqual(load.call_count, 2)
+
+    def test_each_model_and_each_library_has_its_own_vectors(self) -> None:
+        self._search("Strom")
+        other_path = Path(self.temporary_directory.name) / "other.db"
+
+        self.assertEqual(library_vectors("other-model", self.database_path)[0], [])
+        self.assertEqual(library_vectors("fake-model", other_path)[0], [])
+        ids, vectors = library_vectors("fake-model", self.database_path)
+        self.assertEqual(sorted(set(ids)), ["auto", "strom"])
+        self.assertEqual(len(ids), len(vectors))
+        # Sessions of an account share the matrix, so it cannot be changed.
+        with self.assertRaises(ValueError):
+            vectors[0, 0] = 1.0
+
+    def test_only_the_most_recently_used_libraries_stay_in_memory(self) -> None:
+        self._search("Strom")
+        for number in range(CACHED_LIBRARIES):
+            library_vectors("fake-model", Path(self.temporary_directory.name) / f"{number}.db")
+
+        self.assertLessEqual(len(document_search._library_vectors), CACHED_LIBRARIES)
+        self.assertNotIn((self.database_path, "fake-model"), document_search._library_vectors)
+        # It is simply read again when it is needed.
+        hits = self._search("Strom")
+        self.assertEqual(hits[0].document_id, "strom")
 
 
 if __name__ == "__main__":

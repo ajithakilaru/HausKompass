@@ -66,7 +66,7 @@ class MarkerTests(unittest.TestCase):
         self.assertFalse(declines_in_own_words("I can't help with the poem. " + "Pay by 30.11.2026. " * 12))
 
     def test_the_rule_is_part_of_the_fixed_instructions(self) -> None:
-        instructions = chat_instructions(TODAY, "x", "canary", "de")
+        instructions = chat_instructions("x", "canary", "de")
 
         self.assertIn(SCOPE_INSTRUCTIONS, instructions)
         self.assertIn("[[OUT_OF_SCOPE]]", instructions)
@@ -75,16 +75,12 @@ class MarkerTests(unittest.TestCase):
 
 class DeclinedAnswerTests(unittest.TestCase):
     def _tools(self):
-        return build_chat_tools(
-            RecordingEmbeddings(), "test-model", PiiMasker(), _current_document(), TODAY
-        )
+        return build_chat_tools(RecordingEmbeddings(), "test-model", PiiMasker(), _current_document(), TODAY)
 
     def test_an_off_topic_request_gets_the_apps_own_text(self) -> None:
         model = ScriptedChatModel(AIMessage(content="[[OUT_OF_SCOPE]]"))
 
-        answer = answer_with_tools(
-            model, self._tools(), [], [HumanMessage(content="Write me a poem.")], TODAY
-        )
+        answer = answer_with_tools(model, self._tools(), [], [HumanMessage(content="Write me a poem.")], TODAY)
 
         self.assertEqual(answer.declined, OUT_OF_SCOPE)
         self.assertEqual(answer.text, DECLINED_MESSAGES[OUT_OF_SCOPE])

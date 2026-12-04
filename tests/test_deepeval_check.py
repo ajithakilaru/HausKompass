@@ -17,15 +17,9 @@ from document_assistant.deepeval_check import (
     comparison_report,
     disagreements,
 )
-from document_assistant.rag_evaluation import (
-    CaseResult,
-    EvaluationCase,
-    EvaluationRun,
-    build_evaluation_library,
-    evaluate_case,
-    list_evaluation_runs,
-    save_evaluation_run,
-)
+from document_assistant.evaluation_cases import CaseResult, EvaluationCase, EvaluationRun
+from document_assistant.evaluation_store import list_evaluation_runs, save_evaluation_run
+from document_assistant.rag_evaluation import build_evaluation_library, evaluate_case
 
 IBAN = "DE89 3704 0044 0532 0130 00"
 
@@ -50,9 +44,7 @@ class CrossJudgeInEvaluationTests(unittest.TestCase):
         self.addCleanup(self.directory.cleanup)
         directory = Path(self.directory.name)
         self.library_path = directory / "evaluation.db"
-        build_evaluation_library(
-            self.library_path, _letter_directory(directory), directory / "no-details.json"
-        )
+        build_evaluation_library(self.library_path, _letter_directory(directory), directory / "no-details.json")
         self.case = EvaluationCase(
             "electricity",
             f"Wie viel wird von {IBAN} abgebucht?",
@@ -110,7 +102,11 @@ class CrossJudgeInEvaluationTests(unittest.TestCase):
 
     def test_runs_with_deepeval_scores_round_trip(self) -> None:
         run = EvaluationRun(
-            "run", "2026-11-24", "chat", "judge", "embeddings",
+            "run",
+            "2026-11-24",
+            "chat",
+            "judge",
+            "embeddings",
             [CaseResult("a", "q", "en", faithfulness=1.0, deepeval={"faithfulness": 0.5})],
         )
         save_evaluation_run(run, self.library_path)
@@ -120,7 +116,10 @@ class CrossJudgeInEvaluationTests(unittest.TestCase):
 
 def _result(case_id: str, own: float | None, theirs: float | None) -> CaseResult:
     return CaseResult(
-        case_id, "q", "en", faithfulness=own,
+        case_id,
+        "q",
+        "en",
+        faithfulness=own,
         deepeval={"faithfulness": theirs} if theirs is not None else {},
     )
 
@@ -152,7 +151,10 @@ class ComparisonTests(unittest.TestCase):
         report = comparison_report(run, today=date(2026, 11, 24))
         self.assertIn("Run of 24.11.2026", report)
         self.assertIn("judge `judge/model`", report)
-        self.assertIn("| Faithfulness | LLM judge, one call | FaithfulnessMetric | 3 | 0.97 | 0.72 | 0.25 | 2 of 3 |", report)
+        self.assertIn(
+            "| Faithfulness | LLM judge, one call | FaithfulnessMetric | 3 | 0.97 | 0.72 | 0.25 | 2 of 3 |",
+            report,
+        )
         self.assertIn("| far | Faithfulness | 1.00 | 0.40 |", report)
         self.assertNotIn("Not scored by DeepEval", report)
 

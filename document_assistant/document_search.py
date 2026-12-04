@@ -1,6 +1,18 @@
+"""Search in the saved documents by meaning.
+
+Every chunk of every saved document has a vector; a question is compared
+with all of them in one matrix product. That product takes milliseconds
+even for thousands of chunks. What costs time is reading the vectors: each
+is several kilobytes in an encrypted database. So the matrix of a library
+is read once and kept in memory until the library changes (library_vectors).
+"""
+
+from collections import Counter, OrderedDict
+from contextlib import suppress
 from dataclasses import dataclass
 from functools import lru_cache
 from pathlib import Path
+from threading import Lock
 
 import numpy as np
 from langchain_openai import OpenAIEmbeddings
@@ -16,10 +28,10 @@ from document_assistant.document_embeddings import (
 )
 from document_assistant.document_store import (
     DATABASE_PATH,
+    document_chunk_counts,
     get_document,
     list_documents,
     list_unembedded_document_ids,
-    load_document_chunk_vectors,
     load_document_embeddings,
     resolve_database_path,
     save_document_embeddings,
@@ -27,11 +39,70 @@ from document_assistant.document_store import (
 from document_assistant.pdf_reader import PdfDocumentError, extract_pdf_text
 from document_assistant.pii_masking import PiiMasker
 
+# Libraries whose vectors are kept in memory, the most recently used ones.
+# A thousand chunks take about six megabytes.
+CACHED_LIBRARIES = 16
+
 
 @dataclass(frozen=True)
 class SearchHit:
     document_id: str
     score: float
+
+
+@dataclass(frozen=True)
+class _LibraryVectors:
+    """The chunk vectors of one library from one embedding model."""
+
+    # document_chunk_counts() of these vectors, to notice a change.
+    counts: tuple[tuple[str, int], ...]
+    document_ids: list[str]
+    vectors: np.ndarray
+
+
+_library_vectors: OrderedDict[tuple[Path, str], _LibraryVectors] = OrderedDict()
+_library_vectors_lock = Lock()
+
+
+def library_vectors(embedding_model: str, database_path: Path = DATABASE_PATH) -> tuple[list[str], np.ndarray]:
+    """Each chunk's document ID and the matrix of all chunk embeddings.
+
+    Taken from memory while the library is unchanged. Whether it changed is
+    asked of the database every time, so a document added or deleted here,
+    in another session, or by another server process is seen at once.
+    """
+    database_path = resolve_database_path(database_path)
+    key = (database_path, embedding_model)
+    counts = document_chunk_counts(embedding_model, database_path)
+    with _library_vectors_lock:
+        cached = _library_vectors.get(key)
+        if cached is not None and cached.counts == counts:
+            _library_vectors.move_to_end(key)
+            return cached.document_ids, cached.vectors
+    document_ids, vectors = load_document_embeddings(embedding_model, database_path)
+    # Shared between sessions of the account: nobody may change it.
+    vectors.flags.writeable = False
+    loaded = _LibraryVectors(
+        # Counted from what was read, in case the library changed meanwhile.
+        tuple(sorted(Counter(document_ids).items())),
+        document_ids,
+        vectors,
+    )
+    with _library_vectors_lock:
+        _library_vectors[key] = loaded
+        _library_vectors.move_to_end(key)
+        while len(_library_vectors) > CACHED_LIBRARIES:
+            _library_vectors.popitem(last=False)
+    return document_ids, vectors
+
+
+def _document_vectors(document_id: str, embedding_model: str, database_path: Path) -> np.ndarray:
+    """One document's chunk embeddings in chunk order."""
+    document_ids, vectors = library_vectors(embedding_model, database_path)
+    rows = [row for row, owner in enumerate(document_ids) if owner == document_id]
+    if not rows:
+        return np.empty((0, 0), dtype=np.float32)
+    return vectors[rows]
 
 
 def _saved_document_text(pdf_bytes: bytes) -> str:
@@ -91,9 +162,7 @@ def rank_saved_documents(
     database_path: Path = DATABASE_PATH,
 ) -> list[SearchHit]:
     """Rank saved documents against an already embedded, masked query."""
-    document_ids, vectors = load_document_embeddings(
-        embedding_model, database_path
-    )
+    document_ids, vectors = library_vectors(embedding_model, database_path)
     if not document_ids:
         return []
     order, scores = rank_by_similarity(query_vector, vectors)
@@ -138,7 +207,7 @@ def saved_document_passages(
         )
     )
     chunks = split_into_chunks(masked_text, CHUNK_CHARACTERS, CHUNK_OVERLAP)
-    vectors = load_document_chunk_vectors(document_id, embedding_model, database_path)
+    vectors = _document_vectors(document_id, embedding_model, database_path)
     if len(vectors) != len(chunks):
         # The chunking or masking rules changed since the document was
         # embedded, so the stored vectors no longer line up with the chunks.
@@ -167,10 +236,6 @@ def learn_saved_document_values(
     for document in list_documents(resolved_path):
         if document.document_id in known_document_ids:
             continue
-        try:
-            pii_masker.mask(
-                _cached_saved_document_text(document.document_id, resolved_path)
-            )
-        except PdfDocumentError:
-            pass
+        with suppress(PdfDocumentError):
+            pii_masker.mask(_cached_saved_document_text(document.document_id, resolved_path))
         known_document_ids.add(document.document_id)

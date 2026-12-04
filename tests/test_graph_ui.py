@@ -58,9 +58,7 @@ class GraphMermaidTests(unittest.TestCase):
         self.assertIn('model["model ×2"]', diagram)
         links = _links(diagram)
         style = next(line for line in diagram.splitlines() if "linkStyle" in line)
-        highlighted = {
-            links[int(number)] for number in style.split()[1].split(",")
-        }
+        highlighted = {links[int(number)] for number in style.split()[1].split(",")}
         self.assertEqual(
             highlighted,
             {

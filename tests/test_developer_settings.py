@@ -10,6 +10,7 @@ from pathlib import Path
 from unittest import mock
 
 from langchain_core.messages import AIMessage, HumanMessage
+from speed import slow
 from streamlit.testing.v1 import AppTest
 from test_chat_tools import ScriptedChatModel
 
@@ -114,9 +115,7 @@ class SettingsFileTests(unittest.TestCase):
         self.assertEqual(load_settings(self.path), AppSettings())
 
     def test_a_style_only_adds_guidance_on_writing(self) -> None:
-        notes = style_instructions(
-            AppSettings(answer_style="brief", extra_instructions="Name the sender first.")
-        )
+        notes = style_instructions(AppSettings(answer_style="brief", extra_instructions="Name the sender first."))
 
         self.assertIn(ANSWER_STYLES["brief"].instructions, notes)
         self.assertIn("Name the sender first.", notes)
@@ -183,6 +182,7 @@ def _developer_page() -> None:
     render_developer_page()
 
 
+@slow
 class DeveloperPageTests(unittest.TestCase):
     def setUp(self) -> None:
         directory = tempfile.TemporaryDirectory()
@@ -244,9 +244,7 @@ class DeveloperPageTests(unittest.TestCase):
         app.selectbox[1].set_value("plain")
         app.text_area[0].set_value("Name the sender first.")
         app.slider[0].set_value(0.8)
-        next(
-            toggle for toggle in app.toggle if toggle.label == "Limit the length of answers"
-        ).set_value(True)
+        next(toggle for toggle in app.toggle if toggle.label == "Limit the length of answers").set_value(True)
         app.run()
         app.slider[1].set_value(600).run()
 
@@ -292,12 +290,11 @@ class DeveloperPageTests(unittest.TestCase):
         self.assertFalse(self.path.exists())
 
 
-
 def _mode_page(switched_on: bool) -> None:
     import streamlit as st
 
     from document_assistant.chat_message_ui import render_message
-    from document_assistant.chat_tools import ToolCallRecord
+    from document_assistant.chat_records import ToolCallRecord
     from document_assistant.developer_access import (
         MODE_KEY,
         developer_mode,
@@ -321,23 +318,20 @@ def _mode_page(switched_on: bool) -> None:
             "unverified_dates": ["30.11.2026"],
             "sources": ["[Page 1]\nNachzahlung 184,60 EUR."],
             "tool_calls": [
-                ToolCallRecord(
-                    "calculate_date", {"start_date": "2026-10-30"}, '{"result_date": "2026-11-30"}'
-                )
+                ToolCallRecord("calculate_date", {"start_date": "2026-10-30"}, '{"result_date": "2026-11-30"}')
             ],
         },
         PiiMasker(),
     )
 
 
+@slow
 class ModeTests(unittest.TestCase):
     """User mode shows what a user needs; developer mode adds the technical parts."""
 
     def _page(self, developers: str, switched_on: bool) -> AppTest:
         with mock.patch.dict(os.environ, {DEVELOPER_VARIABLE: developers}):
-            app = AppTest.from_function(
-                _mode_page, args=(switched_on,), default_timeout=30
-            ).run()
+            app = AppTest.from_function(_mode_page, args=(switched_on,), default_timeout=30).run()
         self.assertEqual(len(app.exception), 0, app.exception)
         return app
 
@@ -383,6 +377,7 @@ class ModeTests(unittest.TestCase):
         self.assertIn("Please check these dates", app.warning[0].value)
 
 
+@slow
 class PassageCheckSettingTests(unittest.TestCase):
     def setUp(self) -> None:
         directory = tempfile.TemporaryDirectory()
@@ -412,9 +407,7 @@ class PassageCheckSettingTests(unittest.TestCase):
     def test_a_developer_can_switch_the_passage_check_off(self) -> None:
         app = AppTest.from_function(_developer_page, default_timeout=30).run()
         self.assertEqual(len(app.exception), 0, app.exception)
-        switch = next(
-            toggle for toggle in app.toggle if toggle.label == "Check the passages before answering"
-        )
+        switch = next(toggle for toggle in app.toggle if toggle.label == "Check the passages before answering")
         self.assertTrue(switch.value)
 
         switch.set_value(False).run()

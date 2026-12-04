@@ -66,7 +66,13 @@
         "ai_errors.py": {
           "type": "file"
         },
+        "ai_events.py": {
+          "type": "file"
+        },
         "analytics.py": {
+          "type": "file"
+        },
+        "analytics_charts.py": {
           "type": "file"
         },
         "analytics_ui.py": {
@@ -81,10 +87,154 @@
         "app_settings.py": {
           "type": "file"
         },
+        "business_actions_ui.py": {
+          "type": "file"
+        },
+        "business_chat_tools.py": {
+          "type": "file"
+        },
+        "business_classifier.py": {
+          "type": "file"
+        },
+        "business_dashboard_ui.py": {
+          "type": "file"
+        },
+        "business_documents.py": {
+          "type": "file"
+        },
+        "business_event_detection.py": {
+          "type": "file"
+        },
+        "business_dataset.py": {
+          "type": "file"
+        },
+        "business_dataset_check.py": {
+          "type": "file"
+        },
+        "business_dataset_export.py": {
+          "type": "file"
+        },
+        "business_dataset_truth.py": {
+          "type": "file"
+        },
+        "business_dataset_cash.py": {
+          "type": "file"
+        },
+        "business_dataset_cash_check.py": {
+          "type": "file"
+        },
+        "business_dataset_cash_truth.py": {
+          "type": "file"
+        },
+        "business_events.py": {
+          "type": "file"
+        },
+        "business_export.py": {
+          "type": "file"
+        },
+        "business_export_ui.py": {
+          "type": "file"
+        },
+        "business_form_facts.py": {
+          "type": "file"
+        },
+        "business_form_specs.py": {
+          "type": "file"
+        },
+        "business_forms.py": {
+          "type": "file"
+        },
+        "business_forms_ui.py": {
+          "type": "file"
+        },
+        "business_inbox_ui.py": {
+          "type": "file"
+        },
+        "business_insights.py": {
+          "type": "file"
+        },
+        "business_intake.py": {
+          "type": "file"
+        },
+        "business_profile.py": {
+          "type": "file"
+        },
+        "business_profile_ui.py": {
+          "type": "file"
+        },
+        "business_rules.py": {
+          "type": "file"
+        },
         "calendar_store.py": {
           "type": "file"
         },
+        "calendar_suggestions.py": {
+          "type": "file"
+        },
         "calendar_ui.py": {
+          "type": "file"
+        },
+        "cash_flow.py": {
+          "type": "file"
+        },
+        "cash_flow_categories.py": {
+          "type": "file"
+        },
+        "cash_flow_charts.py": {
+          "type": "file"
+        },
+        "cash_flow_comparison.py": {
+          "type": "file"
+        },
+        "cash_flow_comparison_charts.py": {
+          "type": "file"
+        },
+        "cash_flow_comparison_report.py": {
+          "type": "file"
+        },
+        "cash_flow_comparison_ui.py": {
+          "type": "file"
+        },
+        "cash_flow_assistant.py": {
+          "type": "file"
+        },
+        "cash_flow_assistant_tools.py": {
+          "type": "file"
+        },
+        "cash_flow_period_comparison.py": {
+          "type": "file"
+        },
+        "cash_flow_csv.py": {
+          "type": "file"
+        },
+        "cash_flow_import.py": {
+          "type": "file"
+        },
+        "cash_flow_import_ui.py": {
+          "type": "file"
+        },
+        "cash_flow_reports.py": {
+          "type": "file"
+        },
+        "cash_flow_reports_ui.py": {
+          "type": "file"
+        },
+        "cash_flow_dashboard.py": {
+          "type": "file"
+        },
+        "cash_flow_dashboard_ui.py": {
+          "type": "file"
+        },
+        "cash_flow_plan_ui.py": {
+          "type": "file"
+        },
+        "cash_flow_queries.py": {
+          "type": "file"
+        },
+        "cash_flow_recurring.py": {
+          "type": "file"
+        },
+        "cash_flow_ui.py": {
           "type": "file"
         },
         "chat_graph.py": {
@@ -94,6 +244,9 @@
           "type": "file"
         },
         "chat_prompt.py": {
+          "type": "file"
+        },
+        "chat_records.py": {
           "type": "file"
         },
         "chat_retrieval.py": {
@@ -108,10 +261,22 @@
         "chat_ui.py": {
           "type": "file"
         },
+        "contract_reading.py": {
+          "type": "file"
+        },
+        "contracts.py": {
+          "type": "file"
+        },
+        "contracts_ui.py": {
+          "type": "file"
+        },
         "conversation_store.py": {
           "type": "file"
         },
         "conversations_ui.py": {
+          "type": "file"
+        },
+        "coverage_checks.py": {
           "type": "file"
         },
         "database.py": {
@@ -153,7 +318,34 @@
         "documents_ui.py": {
           "type": "file"
         },
+        "due_dates.py": {
+          "type": "file"
+        },
+        "einvoice.py": {
+          "type": "file"
+        },
+        "evaluation_cases.py": {
+          "type": "file"
+        },
+        "evaluation_judge.py": {
+          "type": "file"
+        },
+        "evaluation_scoring.py": {
+          "type": "file"
+        },
+        "evaluation_stability.py": {
+          "type": "file"
+        },
+        "evaluation_store.py": {
+          "type": "file"
+        },
+        "evaluation_ui.py": {
+          "type": "file"
+        },
         "extraction_ui.py": {
+          "type": "file"
+        },
+        "feature_evaluation.py": {
           "type": "file"
         },
         "first_steps_ui.py": {
@@ -183,7 +375,34 @@
         "image_reader.py": {
           "type": "file"
         },
+        "insurance_renewals.py": {
+          "type": "file"
+        },
+        "insurance_renewals_ui.py": {
+          "type": "file"
+        },
         "insurance_review.py": {
+          "type": "file"
+        },
+        "invoice_checks.py": {
+          "type": "file"
+        },
+        "invoice_detail_ui.py": {
+          "type": "file"
+        },
+        "invoice_payments.py": {
+          "type": "file"
+        },
+        "invoice_payments_ui.py": {
+          "type": "file"
+        },
+        "invoice_reading.py": {
+          "type": "file"
+        },
+        "invoices.py": {
+          "type": "file"
+        },
+        "invoices_ui.py": {
           "type": "file"
         },
         "key_data_ui.py": {
@@ -201,6 +420,9 @@
         "legacy_import.py": {
           "type": "file"
         },
+        "library_search.py": {
+          "type": "file"
+        },
         "memory_store.py": {
           "type": "file"
         },
@@ -216,7 +438,13 @@
         "observability.py": {
           "type": "file"
         },
+        "parallel_work.py": {
+          "type": "file"
+        },
         "passage_grading.py": {
+          "type": "file"
+        },
+        "paused_answers.py": {
           "type": "file"
         },
         "pdf_reader.py": {
@@ -238,6 +466,12 @@
           "type": "file"
         },
         "rag_trace.py": {
+          "type": "file"
+        },
+        "schema_rollback.py": {
+          "type": "file"
+        },
+        "schema_steps.py": {
           "type": "file"
         },
         "scope_guard.py": {
@@ -285,6 +519,12 @@
         "workflow_ui.py": {
           "type": "file"
         },
+        "workspace_ui.py": {
+          "type": "file"
+        },
+        "workspaces.py": {
+          "type": "file"
+        },
         "your_data_ui.py": {
           "type": "file"
         }
@@ -293,7 +533,65 @@
     "evaluation": {
       "type": "directory",
       "children": {
+        "feature_cases.json": {
+          "type": "file"
+        },
+        "cash_flow_questions.json": {
+          "type": "file"
+        },
+        "business_dataset": {
+          "type": "directory",
+          "children": {
+            "documents": {
+              "type": "directory",
+              "children": {}
+            },
+            "metadata": {
+              "type": "directory",
+              "children": {}
+            },
+            "ground_truth": {
+              "type": "directory",
+              "children": {}
+            },
+            "cash_flow": {
+              "type": "directory",
+              "children": {}
+            },
+            "evaluation_results": {
+              "type": "directory",
+              "children": {}
+            },
+            "relationships.json": {
+              "type": "file"
+            },
+            "expected_answers.jsonl": {
+              "type": "file"
+            },
+            "expected_deadlines.json": {
+              "type": "file"
+            },
+            "expected_invoice_findings.json": {
+              "type": "file"
+            },
+            "expected_cash_answers.jsonl": {
+              "type": "file"
+            },
+            "LIMITATIONS.md": {
+              "type": "file"
+            },
+            "manifest.json": {
+              "type": "file"
+            }
+          }
+        },
+        "business_dataset.zip": {
+          "type": "file"
+        },
         "deepeval_report.md": {
+          "type": "file"
+        },
+        "feature_report.md": {
           "type": "file"
         },
         "library_details.json": {
@@ -382,7 +680,25 @@
     "tests": {
       "type": "directory",
       "children": {
+        "business_samples.py": {
+          "type": "file"
+        },
+        "cash_flow_history.py": {
+          "type": "file"
+        },
+        "contract_samples.py": {
+          "type": "file"
+        },
         "database_key.py": {
+          "type": "file"
+        },
+        "event_samples.py": {
+          "type": "file"
+        },
+        "invoice_samples.py": {
+          "type": "file"
+        },
+        "speed.py": {
           "type": "file"
         },
         "test_account_data.py": {
@@ -394,19 +710,76 @@
         "test_ai_errors.py": {
           "type": "file"
         },
+        "test_ai_events.py": {
+          "type": "file"
+        },
         "test_analytics.py": {
           "type": "file"
         },
         "test_app_log.py": {
           "type": "file"
         },
+        "test_business_chat.py": {
+          "type": "file"
+        },
+        "test_business_dashboard.py": {
+          "type": "file"
+        },
+        "test_business_dataset.py": {
+          "type": "file"
+        },
+        "test_business_mvp_e2e.py": {
+          "type": "file"
+        },
+        "test_business_cash_e2e.py": {
+          "type": "file"
+        },
+        "test_business_documents.py": {
+          "type": "file"
+        },
+        "test_business_events.py": {
+          "type": "file"
+        },
+        "test_business_forms.py": {
+          "type": "file"
+        },
+        "test_business_profile.py": {
+          "type": "file"
+        },
         "test_calendar_store.py": {
+          "type": "file"
+        },
+        "test_cash_flow.py": {
+          "type": "file"
+        },
+        "test_cash_flow_comparison.py": {
+          "type": "file"
+        },
+        "test_cash_flow_assistant.py": {
+          "type": "file"
+        },
+        "test_cash_flow_assistant_chat.py": {
+          "type": "file"
+        },
+        "test_cash_flow_import.py": {
+          "type": "file"
+        },
+        "test_cash_flow_reports.py": {
+          "type": "file"
+        },
+        "test_cash_flow_dashboard.py": {
+          "type": "file"
+        },
+        "test_cash_flow_planning.py": {
           "type": "file"
         },
         "test_chat_tools.py": {
           "type": "file"
         },
         "test_chat_ui.py": {
+          "type": "file"
+        },
+        "test_contracts.py": {
           "type": "file"
         },
         "test_conversation_store.py": {
@@ -433,6 +806,9 @@
         "test_document_store.py": {
           "type": "file"
         },
+        "test_feature_evaluation.py": {
+          "type": "file"
+        },
         "test_form_filling.py": {
           "type": "file"
         },
@@ -457,7 +833,16 @@
         "test_image_reader.py": {
           "type": "file"
         },
+        "test_insurance_renewals.py": {
+          "type": "file"
+        },
         "test_insurance_review.py": {
+          "type": "file"
+        },
+        "test_invoice_payments.py": {
+          "type": "file"
+        },
+        "test_invoices.py": {
           "type": "file"
         },
         "test_key_data.py": {
@@ -475,6 +860,9 @@
         "test_model_settings.py": {
           "type": "file"
         },
+        "test_module_size.py": {
+          "type": "file"
+        },
         "test_name_recognition.py": {
           "type": "file"
         },
@@ -482,6 +870,12 @@
           "type": "file"
         },
         "test_pages.py": {
+          "type": "file"
+        },
+        "test_parallel_work.py": {
+          "type": "file"
+        },
+        "test_paused_answers.py": {
           "type": "file"
         },
         "test_pii_masking.py": {
@@ -518,6 +912,9 @@
           "type": "file"
         },
         "test_workflow.py": {
+          "type": "file"
+        },
+        "test_workspaces.py": {
           "type": "file"
         }
       }

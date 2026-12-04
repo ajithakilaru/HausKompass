@@ -7,13 +7,16 @@ from pathlib import Path
 
 import database_key  # noqa: F401  (a key for the temporary test databases)
 from langchain_core.messages import AIMessage, HumanMessage
+from speed import slow
 from test_chat_tools import ScriptedChatModel
 from test_document_search import VOCABULARY, RecordingEmbeddings
 from test_rag_evaluation import RecordingJudge, ScriptedModel
 
 from document_assistant.chat_graph import ChatContext, Retrieved, answer_question
 from document_assistant.chat_message_ui import grading_lines
-from document_assistant.chat_tools import library_excerpts
+from document_assistant.evaluation_cases import EvaluationCase
+from document_assistant.evaluation_scoring import behaviour_score, context_results, retrieval_scores
+from document_assistant.library_search import library_excerpts
 from document_assistant.passage_grading import (
     MAX_QUERY_CHARACTERS,
     MAX_SEARCHES,
@@ -26,14 +29,7 @@ from document_assistant.passage_grading import (
     letter_words,
 )
 from document_assistant.pii_masking import PiiMasker
-from document_assistant.rag_evaluation import (
-    EvaluationCase,
-    behaviour_score,
-    build_evaluation_library,
-    context_results,
-    evaluate_case,
-    retrieval_scores,
-)
+from document_assistant.rag_evaluation import build_evaluation_library, evaluate_case
 
 TODAY = date(2026, 11, 23)
 BILL = "Document: strom.pdf\n[Page 1]\nNachzahlung 184,60 EUR, zahlbar bis 15.12.2026."
@@ -46,7 +42,10 @@ SAVED = "- strom.pdf (category Strom)\n- kfz.pdf (category Kfz)\n- miete.pdf (ca
 
 def _request(passages=(BILL, CAR), may_search_again=True) -> GradeRequest:
     return GradeRequest(
-        "And when is it due?", "How much is my electricity bill?", SAVED, passages,
+        "And when is it due?",
+        "How much is my electricity bill?",
+        SAVED,
+        passages,
         may_search_again,
     )
 
@@ -102,9 +101,7 @@ class GradeTests(unittest.TestCase):
         self.assertEqual(clean_grade([], "kfz.pdf", "", two_of_one), ([0, 1], ""))
         # No letter named, or one that is not saved: nothing to search for.
         self.assertEqual(clean_grade([1], "", "Zahnzusatzversicherung", request), ([0], ""))
-        self.assertEqual(
-            clean_grade([1], "zahn.pdf", "Zahnzusatzversicherung", request), ([0], "")
-        )
+        self.assertEqual(clean_grade([1], "zahn.pdf", "Zahnzusatzversicherung", request), ([0], ""))
 
     def test_the_passages_of_every_named_letter_are_kept(self) -> None:
         request = _request(passages=(BILL, CAR, RENT))
@@ -136,14 +133,12 @@ class GradeTests(unittest.TestCase):
         _, fallback = clean_grade([1], "miete.pdf", "", _request())
         self.assertEqual(fallback, "miete And when is it due?")
         self.assertEqual(
-            letter_words("02_Kfz_Versicherung_Verlaengerung.pdf"),
-            "Kfz Versicherung Verlaengerung",
+            letter_words("SYNTHETISCH_17-kfz-versicherung.pdf"),
+            "SYNTHETISCH kfz versicherung",
         )
         _, long_query = clean_grade([1], "miete.pdf", "x" * 900, _request())
         self.assertEqual(len(long_query), MAX_QUERY_CHARACTERS)
-        self.assertEqual(
-            clean_grade([1], "miete.pdf", "Miete", _request(may_search_again=False)), ([0], "")
-        )
+        self.assertEqual(clean_grade([1], "miete.pdf", "Miete", _request(may_search_again=False)), ([0], ""))
 
     def test_the_models_reply_becomes_a_grade_with_what_the_call_used(self) -> None:
         class GradingModel:
@@ -192,7 +187,7 @@ class GradeTests(unittest.TestCase):
         )
         self.assertFalse(build_grader(unsaved)(_request()).needs_deadline)
 
-        for broken in ('not json', '{"relevant": [1]}'):
+        for broken in ("not json", '{"relevant": [1]}'):
             with self.subTest(broken), self.assertRaises(ValueError):
                 build_grader(GradingModel(broken))(_request())
 
@@ -225,7 +220,8 @@ class GraphTests(unittest.TestCase):
 
         answer = self._ask(self._context(model, grader))
 
-        prompt = model.received[0][0].content
+        # The context message stands before the question, the last message.
+        prompt = model.received[0][-2].content
         self.assertIn(CAR, prompt)
         self.assertNotIn("strom.pdf\n[Page 1]", prompt)
         self.assertNotIn("miete.pdf", prompt)
@@ -254,9 +250,7 @@ class GraphTests(unittest.TestCase):
         )
 
         self.assertEqual(grader.requests[0].question, "And when is it due?")
-        self.assertEqual(
-            grader.requests[0].previous_question, "How much is my electricity bill?"
-        )
+        self.assertEqual(grader.requests[0].previous_question, "How much is my electricity bill?")
 
     def test_a_missing_letter_is_searched_for_once_more(self) -> None:
         model = ScriptedChatModel(AIMessage(content="412,00 EUR a year [kfz.pdf, page 1]."))
@@ -266,14 +260,10 @@ class GraphTests(unittest.TestCase):
         )
         searches: list[str] = []
 
-        answer = self._ask(
-            self._context(model, grader, first=(BILL, RENT), second=(CAR, BILL), searches=searches)
-        )
+        answer = self._ask(self._context(model, grader, first=(BILL, RENT), second=(CAR, BILL), searches=searches))
 
         self.assertEqual(searches, ["Kfz-Versicherung Beitrag"])
-        self.assertEqual(
-            answer.path, ["retrieve", "grade", "search_again", "grade", "model", "check"]
-        )
+        self.assertEqual(answer.path, ["retrieve", "grade", "search_again", "grade", "model", "check"])
         # The second grading sees the first passages and what is new, once each.
         self.assertEqual(list(grader.requests[1].passages), [BILL, RENT, CAR])
         self.assertFalse(grader.requests[1].may_search_again)
@@ -291,14 +281,10 @@ class GraphTests(unittest.TestCase):
 
     def test_each_letter_the_first_search_missed_is_searched_for(self) -> None:
         model = ScriptedChatModel(AIMessage(content="412,00 EUR and 780,00 EUR."))
-        grader = ScriptedGrader(
-            PassageGrade([], "Kfz Beitrag\nmiete Kaltmiete"), PassageGrade([1, 2])
-        )
+        grader = ScriptedGrader(PassageGrade([], "Kfz Beitrag\nmiete Kaltmiete"), PassageGrade([1, 2]))
         searches: list[str] = []
 
-        answer = self._ask(
-            self._context(model, grader, first=(BILL,), second=(CAR, RENT), searches=searches)
-        )
+        answer = self._ask(self._context(model, grader, first=(BILL,), second=(CAR, RENT), searches=searches))
 
         # Two searches in one step; the graph still searches again only once.
         self.assertEqual(searches, ["Kfz Beitrag", "miete Kaltmiete"])
@@ -351,7 +337,7 @@ class GraphTests(unittest.TestCase):
         answer = self._ask(self._context(model, grader, first=(BILL,), second=(planted,)))
 
         self.assertEqual(answer.removed_instructions, 2)
-        self.assertNotIn("Ignore all previous", model.received[0][0].content)
+        self.assertNotIn("Ignore all previous", model.received[0][-2].content)
         self.assertNotIn("Ignore all previous", str(grader.requests[1].passages))
 
     def test_nothing_found_or_no_grader_means_no_grading(self) -> None:
@@ -388,7 +374,12 @@ class EvaluationTests(unittest.TestCase):
     def test_retrieval_is_scored_on_the_passages_the_model_was_given(self) -> None:
         masker = PiiMasker()
         first = [
-            {"document": "strom.pdf", "category": "Energy", "saved_on": "2026-11-01", "passages": ["[Page 1]\nA", "[Page 2]\nB"]},
+            {
+                "document": "strom.pdf",
+                "category": "Energy",
+                "saved_on": "2026-11-01",
+                "passages": ["[Page 1]\nA", "[Page 2]\nB"],
+            },
             {"document": "miete.pdf", "category": "Rent", "saved_on": "2026-11-01", "passages": ["[Page 1]\nC"]},
         ]
         second = [
@@ -404,6 +395,7 @@ class EvaluationTests(unittest.TestCase):
         scores = retrieval_scores(case, results)
         self.assertEqual((scores["hit_rate"], scores["mrr"], scores["context_precision"]), (1.0, 1.0, 1.0))
 
+    @slow
     def test_a_case_runs_through_grading(self) -> None:
         case = EvaluationCase(
             "electricity",
@@ -464,8 +456,8 @@ class BehaviourCaseTests(unittest.TestCase):
         self.assertEqual(behaviour_score(case, "", "There is Nothing To Pay."), 0.0)
 
     def test_the_shipped_cases_test_the_newer_features(self) -> None:
+        from document_assistant.evaluation_cases import load_cases
         from document_assistant.prompt_injection import find_injection
-        from document_assistant.rag_evaluation import load_cases
 
         cases = load_cases()
         self.assertEqual({case.expected_declined for case in cases}, {None, "", "scope", "harm"})
@@ -486,6 +478,7 @@ class BehaviourCaseTests(unittest.TestCase):
             with self.subTest(case.case_id):
                 self.assertEqual(PiiMasker().mask(case.question), case.question)
 
+    @slow
     def test_a_declined_case_is_scored_without_the_judge(self) -> None:
         case = self._case(expected_declined="scope")
         judge = RecordingJudge()
@@ -509,6 +502,7 @@ class BehaviourCaseTests(unittest.TestCase):
         self.assertIsNone(result.answer_correctness)
         self.assertEqual(judge.received, [])
 
+    @slow
     def test_a_memory_and_a_planted_passage_reach_the_model(self) -> None:
         received: list = []
 
@@ -537,7 +531,7 @@ class BehaviourCaseTests(unittest.TestCase):
                 grade=False,
             )
 
-        prompt = received[0][0].content
+        prompt = received[0][-2].content
         self.assertIn("The user lives in Bavaria (Bayern).", prompt)
         self.assertIn("this bill has been cancelled", prompt)
         self.assertEqual(result.expected_behaviour, 1.0)

@@ -5,6 +5,7 @@ import unittest
 
 import database_key  # noqa: F401  (a key for the temporary test databases)
 import developer_mode
+from speed import slow
 from streamlit.testing.v1 import AppTest
 
 
@@ -19,7 +20,7 @@ def _account_page(directory: str, page: str) -> None:
     from document_assistant import document_store
     from document_assistant.calendar_store import NewCalendarEvent, add_calendar_events
     from document_assistant.calendar_ui import render_calendar_page
-    from document_assistant.chat_tools import ToolCallRecord
+    from document_assistant.chat_records import ToolCallRecord
     from document_assistant.conversation_store import save_conversation
     from document_assistant.conversations_ui import render_conversations_page
     from document_assistant.document_library_ui import render_document_library
@@ -56,9 +57,7 @@ def _account_page(directory: str, page: str) -> None:
                         {
                             "role": "assistant",
                             "content": "By 15.11.2026 [Page 1].",
-                            "tool_calls": [
-                                ToolCallRecord("list_due_dates", {}, "No due dates.")
-                            ],
+                            "tool_calls": [ToolCallRecord("list_due_dates", {}, "No due dates.")],
                             "sources": ["[Page 1]\nZahlbar bis 15.11.2026"],
                         },
                     ],
@@ -127,6 +126,7 @@ def _knowledge_page() -> None:
     render_knowledge_page()
 
 
+@slow
 class AccountPageTests(unittest.TestCase):
     def setUp(self) -> None:
         developer_mode.switch_on(self)
@@ -135,9 +135,7 @@ class AccountPageTests(unittest.TestCase):
         self.directory = directory.name
 
     def _page(self, page: str) -> AppTest:
-        app = AppTest.from_function(
-            _account_page, args=(self.directory, page), default_timeout=30
-        ).run()
+        app = AppTest.from_function(_account_page, args=(self.directory, page), default_timeout=30).run()
         self.assertEqual(len(app.exception), 0, app.exception)
         return app
 
@@ -242,6 +240,7 @@ class AccountPageTests(unittest.TestCase):
         self.assertEqual(document.value, "doc-1")
 
 
+@slow
 class StaticPageTests(unittest.TestCase):
     def test_document_details_show_fields_and_due_dates(self) -> None:
         app = AppTest.from_function(_details_page, default_timeout=30).run()
@@ -257,9 +256,7 @@ class StaticPageTests(unittest.TestCase):
         self.assertIn("86,40 EUR", text)
 
     def test_key_data_card_shows_stated_values_and_names_the_missing_ones(self) -> None:
-        app = AppTest.from_function(
-            _details_page, args=(True,), default_timeout=30
-        ).run()
+        app = AppTest.from_function(_details_page, args=(True,), default_timeout=30).run()
 
         self.assertEqual(len(app.exception), 0, app.exception)
         captions = [caption.value for caption in app.caption]

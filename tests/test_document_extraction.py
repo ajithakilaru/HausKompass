@@ -49,14 +49,10 @@ def _extraction(*quotes: str) -> DocumentExtraction:
         coverage_amount="75.000,00 EUR",
         deductible=None,
         requested_documents=[],
-        due_dates=[
-            DueDate(date="2027-01-05", description="Premium collected", page=1)
-        ],
+        due_dates=[DueDate(date="2027-01-05", description="Premium collected", page=1)],
         summary="Premium increase for Familie [NAME_1].",
         required_action="No action required",
-        source_evidence=[
-            evidence_model(supports="premium", quote=quote, page=1) for quote in quotes
-        ],
+        source_evidence=[evidence_model(supports="premium", quote=quote, page=1) for quote in quotes],
     )
 
 
@@ -79,9 +75,7 @@ class DynamicSchemaTests(unittest.TestCase):
         # Strict structured output needs every property to be required.
         for document_type in DOCUMENT_TYPES:
             schema = build_extraction_model(document_type).model_json_schema()
-            self.assertEqual(
-                sorted(schema["required"]), sorted(schema["properties"]), document_type
-            )
+            self.assertEqual(sorted(schema["required"]), sorted(schema["properties"]), document_type)
 
     def test_evidence_only_accepts_fields_of_the_schema(self) -> None:
         extraction = _extraction("Versicherungsnummer: MS-HR-2026-1042")
@@ -118,12 +112,15 @@ class KeyDataTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "documents.db"
             save_document(
-                "doc", "brief.pdf", "Insurance", "Summary", b"%PDF-1", path,
+                "doc",
+                "brief.pdf",
+                "Insurance",
+                "Summary",
+                b"%PDF-1",
+                path,
                 extraction_json=json.dumps(saved),
             )
-            self.assertTrue(
-                update_document_extraction("doc", _extraction().model_dump_json(), path)
-            )
+            self.assertTrue(update_document_extraction("doc", _extraction().model_dump_json(), path))
             self.assertFalse(update_document_extraction("missing", "{}", path))
             stored = load_extraction(get_document("doc", path).extraction_json)
         self.assertEqual(stored.recipient_name, "Familie [NAME_1]")
@@ -145,17 +142,10 @@ class VerifyExtractionTests(unittest.TestCase):
 
     def test_calculated_due_date_is_marked(self) -> None:
         extraction = _extraction().model_copy(
-            update={
-                "due_dates": [
-                    DueDate(date="2026-11-29", description="Last day to cancel", page=1)
-                ]
-            }
+            update={"due_dates": [DueDate(date="2026-11-29", description="Last day to cancel", page=1)]}
         )
         checked, _ = verify_extraction(extraction, LETTER)
-        self.assertEqual(
-            checked.due_dates[0].description, "Last day to cancel" + CALCULATED_DATE_NOTE
-        )
-
+        self.assertEqual(checked.due_dates[0].description, "Last day to cancel" + CALCULATED_DATE_NOTE)
 
     def test_quotes_found_in_the_document_are_kept(self) -> None:
         # Line breaks and spacing in the document differ from the quote.
@@ -182,9 +172,7 @@ class UnmaskExtractionTests(unittest.TestCase):
     def test_placeholders_are_restored(self) -> None:
         masker = PiiMasker()
         masked_letter = masker.mask(LETTER)
-        extraction = unmask_extraction(
-            _extraction("An: Familie [NAME_1]"), masker
-        )
+        extraction = unmask_extraction(_extraction("An: Familie [NAME_1]"), masker)
 
         self.assertIn("Familie [NAME_1]", masked_letter)
         self.assertEqual(extraction.summary, "Premium increase for Familie Berger.")
@@ -246,10 +234,7 @@ class ExtractionStorageTests(unittest.TestCase):
                 "filename TEXT NOT NULL, category TEXT NOT NULL, summary TEXT "
                 "NOT NULL, saved_at TEXT NOT NULL, pdf_bytes BLOB NOT NULL)"
             )
-            connection.execute(
-                "INSERT INTO documents VALUES ('old', 'old.pdf', 'Tax', '', "
-                "'2026-01-01', x'00')"
-            )
+            connection.execute("INSERT INTO documents VALUES ('old', 'old.pdf', 'Tax', '', '2026-01-01', x'00')")
         connection.close()
 
         stored = get_document("old", self.database_path)

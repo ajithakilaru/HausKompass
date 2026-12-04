@@ -3,6 +3,7 @@ from io import BytesIO
 
 import pymupdf
 from PIL import Image, ImageDraw, ImageFont
+from speed import slow
 
 from document_assistant.image_reader import (
     MAX_IMAGE_DIMENSION,
@@ -22,6 +23,7 @@ def _image_bytes(size: tuple[int, int], image_format: str, exif=None) -> bytes:
     return buffer.getvalue()
 
 
+@slow
 class PrepareDocumentImageTests(unittest.TestCase):
     def test_photo_is_converted_to_one_page_pdf(self) -> None:
         prepared = prepare_document_image(_image_bytes((800, 600), "PNG"))
@@ -50,6 +52,7 @@ class PrepareDocumentImageTests(unittest.TestCase):
             prepare_document_image(b"not an image")
 
 
+@slow
 class ReadImageTextTests(unittest.TestCase):
     def test_text_is_read_locally(self) -> None:
         image = Image.new("RGB", (900, 200), "white")

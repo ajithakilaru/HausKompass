@@ -4,6 +4,7 @@ from unittest import mock
 
 import database_key  # noqa: F401  (a key for the temporary test databases)
 import pandas as pd
+from speed import slow
 from streamlit.testing.v1 import AppTest
 
 from document_assistant.analytics import (
@@ -16,7 +17,7 @@ from document_assistant.analytics import (
     token_usage,
     tool_usage,
 )
-from document_assistant.chat_tools import ToolCallRecord
+from document_assistant.chat_records import ToolCallRecord
 from document_assistant.conversation_store import Conversation
 from document_assistant.rag_trace import RetrievalTrace, RetrievedPassage
 
@@ -98,8 +99,7 @@ class DeadlineTests(unittest.TestCase):
                 self.due_date, self.done = due, done
 
         grouped = deadlines_by_month(
-            [Event(date(2026, 11, 15), False), Event(date(2026, 11, 30), True),
-             Event(date(2026, 11, 20), False)]
+            [Event(date(2026, 11, 15), False), Event(date(2026, 11, 30), True), Event(date(2026, 11, 20), False)]
         )
 
         self.assertEqual(
@@ -136,13 +136,9 @@ class TokenUsageTests(unittest.TestCase):
 
         usage = token_usage(answer_records([conversation]))
 
-        self.assertEqual(
-            usage["Model"].tolist(), ["anthropic/claude-haiku-5.5", "openai/gpt-4o-mini"]
-        )
+        self.assertEqual(usage["Model"].tolist(), ["anthropic/claude-haiku-5.5", "openai/gpt-4o-mini"])
         mini = usage[usage["Model"] == "openai/gpt-4o-mini"].iloc[0]
-        self.assertEqual(
-            (mini["Answers"], mini["Input tokens"], mini["Output tokens"]), (2, 1500, 150)
-        )
+        self.assertEqual((mini["Answers"], mini["Input tokens"], mini["Output tokens"]), (2, 1500, 150))
         self.assertAlmostEqual(mini["Cost"], 0.0015)
         self.assertTrue(pd.isna(usage.iloc[0]["Cost"]))
         self.assertTrue(token_usage(answer_records(CONVERSATIONS)).empty)
@@ -153,17 +149,27 @@ def _analytics_page() -> None:
 
     from test_analytics import CONVERSATIONS
 
-    from document_assistant import analytics_ui
-    from document_assistant.rag_evaluation import CaseResult, EvaluationRun
+    from document_assistant import analytics_ui, evaluation_ui
+    from document_assistant.evaluation_cases import CaseResult, EvaluationRun
 
     runs = [
         EvaluationRun(
-            "new", "2026-10-29T10:00:00+00:00", "openai/gpt-4o-mini", "openai/gpt-4.1-mini", "e",
-            [CaseResult("a", "q?", "tr", answer="ok", hit_rate=0.0, faithfulness=0.9),
-             CaseResult("b", "q?", "en", answer="ok", hit_rate=1.0, faithfulness=1.0)],
+            "new",
+            "2026-10-29T10:00:00+00:00",
+            "openai/gpt-4o-mini",
+            "openai/gpt-4.1-mini",
+            "e",
+            [
+                CaseResult("a", "q?", "tr", answer="ok", hit_rate=0.0, faithfulness=0.9),
+                CaseResult("b", "q?", "en", answer="ok", hit_rate=1.0, faithfulness=1.0),
+            ],
         ),
         EvaluationRun(
-            "old", "2026-10-28T10:00:00+00:00", "openai/gpt-4o-mini", "openai/gpt-4.1-mini", "e",
+            "old",
+            "2026-10-28T10:00:00+00:00",
+            "openai/gpt-4o-mini",
+            "openai/gpt-4.1-mini",
+            "e",
             [CaseResult("a", "q?", "tr", hit_rate=0.0, faithfulness=0.5)],
         ),
     ]
@@ -171,11 +177,12 @@ def _analytics_page() -> None:
         mock.patch.object(analytics_ui, "list_conversations", lambda: CONVERSATIONS),
         mock.patch.object(analytics_ui, "list_documents", list),
         mock.patch.object(analytics_ui, "list_calendar_events", list),
-        mock.patch.object(analytics_ui, "list_evaluation_runs", lambda: runs),
+        mock.patch.object(evaluation_ui, "list_evaluation_runs", lambda: runs),
     ):
         analytics_ui.render_analytics_page(None, "e", "openai/gpt-4o-mini")
 
 
+@slow
 class AnalyticsPageTests(unittest.TestCase):
     def test_page_shows_usage_and_evaluation(self) -> None:
         app = AppTest.from_function(_analytics_page, default_timeout=30)
@@ -197,12 +204,16 @@ class AnalyticsPageTests(unittest.TestCase):
 def _stability_page() -> None:
     from unittest import mock
 
-    from document_assistant import analytics_ui
-    from document_assistant.rag_evaluation import CaseResult, EvaluationRun
+    from document_assistant import analytics_ui, evaluation_ui
+    from document_assistant.evaluation_cases import CaseResult, EvaluationRun
 
     def run(run_id: str, created: str, flaky: float) -> EvaluationRun:
         return EvaluationRun(
-            run_id, created, "openai/gpt-4o-mini", "anthropic/claude-haiku-5.5", "e",
+            run_id,
+            created,
+            "openai/gpt-4o-mini",
+            "anthropic/claude-haiku-5.5",
+            "e",
             [
                 CaseResult("steady", "q?", "en", answer="ok", answer_correctness=0.9),
                 CaseResult("flaky", "q?", "en", answer="ok", answer_correctness=flaky),
@@ -218,11 +229,12 @@ def _stability_page() -> None:
         mock.patch.object(analytics_ui, "list_conversations", list),
         mock.patch.object(analytics_ui, "list_documents", list),
         mock.patch.object(analytics_ui, "list_calendar_events", list),
-        mock.patch.object(analytics_ui, "list_evaluation_runs", lambda: runs),
+        mock.patch.object(evaluation_ui, "list_evaluation_runs", lambda: runs),
     ):
         analytics_ui.render_analytics_page(None, "e", "openai/gpt-4o-mini")
 
 
+@slow
 class StabilitySectionTests(unittest.TestCase):
     def test_repeated_runs_show_the_spread_and_the_questions_that_change(self) -> None:
         app = AppTest.from_function(_stability_page, default_timeout=30).run()
@@ -245,22 +257,24 @@ def _deletable_runs_page(directory: str, developer: bool) -> None:
 
     import streamlit as st
 
-    from document_assistant import analytics_ui
+    from document_assistant import analytics_ui, evaluation_ui
     from document_assistant.developer_access import MODE_KEY
-    from document_assistant.rag_evaluation import (
-        CaseResult,
-        EvaluationRun,
-        list_evaluation_runs,
-        save_evaluation_run,
-    )
+    from document_assistant.evaluation_cases import CaseResult, EvaluationRun
+    from document_assistant.evaluation_store import list_evaluation_runs, save_evaluation_run
 
     database_path = Path(directory) / "documents.db"
     if not st.session_state.get("seeded"):
         st.session_state.seeded = True
         for run_id, created in (("new", "2026-11-23T12:00:00+00:00"), ("old", "2026-11-22T12:00:00+00:00")):
             save_evaluation_run(
-                EvaluationRun(run_id, created, "openai/gpt-4o-mini", "j", "e",
-                              [CaseResult("a", "q?", "en", answer="ok", faithfulness=0.9)]),
+                EvaluationRun(
+                    run_id,
+                    created,
+                    "openai/gpt-4o-mini",
+                    "j",
+                    "e",
+                    [CaseResult("a", "q?", "en", answer="ok", faithfulness=0.9)],
+                ),
                 database_path,
             )
     st.session_state.setdefault(MODE_KEY, True)
@@ -269,20 +283,21 @@ def _deletable_runs_page(directory: str, developer: bool) -> None:
         mock.patch.object(analytics_ui, "list_conversations", list),
         mock.patch.object(analytics_ui, "list_documents", list),
         mock.patch.object(analytics_ui, "list_calendar_events", list),
-        mock.patch.object(analytics_ui, "list_evaluation_runs", lambda: list_evaluation_runs(database_path)),
+        mock.patch.object(evaluation_ui, "list_evaluation_runs", lambda: list_evaluation_runs(database_path)),
     ):
         analytics_ui.render_analytics_page(None, "e", "openai/gpt-4o-mini")
     st.text("runs: " + ",".join(run.run_id for run in list_evaluation_runs(database_path)))
 
 
+@slow
 class DeleteRunTests(unittest.TestCase):
     def setUp(self) -> None:
         import os
         import tempfile
         from pathlib import Path
 
-        from document_assistant import analytics_ui
-        from document_assistant.rag_evaluation import delete_evaluation_run
+        from document_assistant import evaluation_ui
+        from document_assistant.evaluation_store import delete_evaluation_run
 
         directory = tempfile.TemporaryDirectory()
         self.addCleanup(directory.cleanup)
@@ -291,7 +306,7 @@ class DeleteRunTests(unittest.TestCase):
         # Set for the whole test: a button's callback runs before the page.
         for patcher in (
             mock.patch.object(
-                analytics_ui,
+                evaluation_ui,
                 "delete_evaluation_run",
                 lambda run_id: delete_evaluation_run(run_id, database_path),
             ),
@@ -301,9 +316,7 @@ class DeleteRunTests(unittest.TestCase):
             self.addCleanup(patcher.stop)
 
     def test_a_developer_can_delete_a_run(self) -> None:
-        app = AppTest.from_function(
-            _deletable_runs_page, args=(self.directory, True), default_timeout=30
-        ).run()
+        app = AppTest.from_function(_deletable_runs_page, args=(self.directory, True), default_timeout=30).run()
         self.assertEqual(len(app.exception), 0, app.exception)
         self.assertEqual(app.text[-1].value, "runs: new,old")
 
@@ -312,9 +325,7 @@ class DeleteRunTests(unittest.TestCase):
         self.assertEqual(app.text[-1].value, "runs: old")
 
     def test_without_developer_rights_there_is_no_delete_button(self) -> None:
-        app = AppTest.from_function(
-            _deletable_runs_page, args=(self.directory, False), default_timeout=30
-        ).run()
+        app = AppTest.from_function(_deletable_runs_page, args=(self.directory, False), default_timeout=30).run()
 
         self.assertEqual(len(app.exception), 0, app.exception)
         self.assertNotIn("Delete this run", [button.label for button in app.button])
