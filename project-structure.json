@@ -87,6 +87,9 @@
         "app_settings.py": {
           "type": "file"
         },
+        "backups.py": {
+          "type": "file"
+        },
         "business_actions_ui.py": {
           "type": "file"
         },
@@ -717,6 +720,9 @@
           "type": "file"
         },
         "test_app_log.py": {
+          "type": "file"
+        },
+        "test_backups.py": {
           "type": "file"
         },
         "test_business_chat.py": {
