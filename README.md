@@ -1776,6 +1776,38 @@ workspace has another, derived from the workspace ID as well.
   whose key can be read; deploy with `HAUSKOMPASS_DATABASE_KEY_FILE`.
 - Exports are built in memory, never written on the server, but are plain
   files on your device.
+- Databases run in WAL mode with a 10-second busy timeout (`database.py`): a
+  session reading the library does not block another one saving a letter,
+  and a write waits for another instead of failing with "database is
+  locked". The `-wal` file beside a database is encrypted like it.
+- The text read from each saved letter is kept in the `document_texts` table
+  (schema step 12), so a search hit no longer reads the PDF again, with text
+  recognition for scans, and not again after a restart. A letter whose text
+  cannot be read is recorded as such and not tried on every search.
+
+### Backups
+
+`backups.py` backs up every database of every account and workspace, checks
+each copy, and restores a backup. Run it from a scheduler (cron, Windows Task
+Scheduler), for example nightly:
+
+```bash
+uv run python -m document_assistant.backups              # make a backup
+uv run python -m document_assistant.backups --list
+uv run python -m document_assistant.backups --restore 2026-12-04_150000          # what it would do
+uv run python -m document_assistant.backups --restore 2026-12-04_150000 --apply  # with the app stopped
+```
+
+| Step | What it does |
+|---|---|
+| Copy | Each database is copied inside one read (`sqlcipher_export`), so the copy is consistent while the app writes, and stays encrypted with the database's own key. |
+| Check | Each copy is opened with its key and must pass `PRAGMA integrity_check`; `manifest.json` lists every file with its SHA-256. Only a complete, checked backup gets its name in `data/backups/`. |
+| Keep | The newest 7 (`--keep`); folders not made by the tool are never touched. |
+| Restore | Checks every file against the manifest and opens it first; then backs up the current state, so the restore can be undone; removes the old `-wal` files; replaces each database. An account made since the backup is kept. |
+
+The master key is never in a backup: keep `HAUSKOMPASS_DATABASE_KEY` apart from
+it, or the backup cannot be read. Backups stay on the same disk unless you copy
+the folder elsewhere; the tool does not upload anything.
 
 ### Downloading or deleting all your data
 
@@ -2455,7 +2487,7 @@ The full findings, the checks, and both runs word for word are in
 | Quality test | 40 synthetic questions by the builder; may fit the app too well. Correctness 0.88–0.91 over three runs (DeepEval's stricter G-Eval: 0.77, on the runs of 25.11.2026); four questions vary, three are wrong in every run. | Generated and hand-checked questions, anonymised real letters, cases by someone else; compare with `--repeat 3`. | **Next** |
 | Personal data | NER misses some names (German-word surnames, Arabic script, rare spellings); a rare given name in neither the list nor your letters can be sent. | Measure recall on real letters, try `de_core_news_lg`, add Arabic NER, extend the list. | **Next** |
 | Manipulation | Wording rules can be bypassed by rewording or encoding; a planted *fact* without an instruction cannot be told from a real letter. Leaks are still withheld and tools only read. | A trained injection classifier and more planted passages in several languages. | **Next** |
-| Accounts and storage | Download and delete are on the Your data page; Langfuse traces are deleted by the operator. All account keys derive from one master key, as OIDC gives no user secret to derive from. Exports are plain files. | Rotate the master key, add a retention policy, complete a GDPR review before opening to other households. | **Next** |
+| Accounts and storage | Download and delete are on the Your data page; Langfuse traces are deleted by the operator. All account keys derive from one master key, as OIDC gives no user secret to derive from. Exports are plain files. | Rotate the master key, copy the backups (`backups.py`) off the server, add a retention policy, complete a GDPR review before opening to other households. | **Next** |
 | Retrieval | The plain search misses 1 of 18 cross-language questions; grading and the second search give every answer all the letters it needs. Every passage is compared by meaning only. | Hybrid search (BM25 + embeddings). | Later |
 | Cost | The daily limit counts requests, not money; embeddings are not in the app's totals. | Limit by cost; add a price table for models that report none. | Later |
 | Diagnostics | A local JSON log, error counts per account, and optional Langfuse traces. The alert is a log line and a warning on the Analytics page; nobody is notified, and there is no view across accounts. AI calls time out after 60 s (30 s for embeddings), with two retries. | Ship the log to a monitoring service that notifies on the `alert` event. | Later |
@@ -2514,6 +2546,7 @@ document_assistant/
 ├── document_extraction.py Letter types, schemas, evidence checks
 ├── document_embeddings.py, document_search.py   Embeddings and search
 ├── document_store.py, database.py   The encrypted per-account databases
+├── backups.py             Checked, encrypted backups of every database, and restore
 ├── workspaces.py, workspace_ui.py   Personal and business workspaces of an account
 ├── business_dashboard_ui.py   The first page of a business workspace
 ├── business_profile.py, business_profile_ui.py   The profile of a business: entries, checks, history
@@ -2589,12 +2622,22 @@ tests/                     Automated tests
 data/                      Local databases (not in Git)
 ```
 
-Run the tests with `uv run python -m unittest discover -s tests`
-(`.github/workflows/tests.yml` runs the same on every push). All of them
-take four to eight minutes. While working, set `HAUSKOMPASS_FAST_TESTS=1`
-to leave out the tests marked `@slow` in `tests/speed.py` (pages of the app,
-scans, whole evaluation cases): about 440 of 550 tests in under a minute and
-a half. Run everything before a commit.
+Run the tests with `uv run python -m unittest discover -s tests`. All of
+them (about 1,100) take about 26 minutes on a laptop. While working, set
+`HAUSKOMPASS_FAST_TESTS=1` to leave out the tests marked `@slow` in
+`tests/speed.py` (pages of the app, scans, whole evaluation cases). Run
+everything before a commit.
+
+`.github/workflows/tests.yml` has two jobs:
+
+| Job | When | What |
+|---|---|---|
+| `checks` | Every push and pull request | ruff, mypy, the fast tier; at most 20 minutes |
+| `full` | Pull requests and main, after `checks` | Every test under `coverage`; fails below the floor in `pyproject.toml` (`fail_under = 88`; measured 90 % of lines and branches on 4 December 2026); at most 60 minutes |
+
+A newer push cancels a run still going. Locally:
+`uv run coverage run -m unittest discover -s tests` then
+`uv run coverage report` (or `coverage html`).
 
 CI also runs `uv run ruff check .` (style and likely bugs) and `uv run mypy`
 (types); the rules are in `pyproject.toml`. 23 files that had type errors
