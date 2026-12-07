@@ -43,9 +43,9 @@ from document_assistant.cash_flow import (
     SIGNS,
     CashFlowError,
     Transaction,
-    opening_balance,
 )
 from document_assistant.cash_flow_categories import CategorySum, category_summary
+from document_assistant.cash_flow_opening import opening_balance
 from document_assistant.cash_flow_queries import Balance, Filter, balance_on, find_transactions, sort_transactions
 from document_assistant.cash_flow_recurring import (
     PlannedEntry,

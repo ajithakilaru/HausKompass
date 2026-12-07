@@ -1,0 +1,24 @@
+{
+  "document_id": "CON-006",
+  "title": "Preisänderung Ihres Abonnements BelegFix Start",
+  "document_type": "subscription_price_change",
+  "group": "contracts",
+  "format": "pdf",
+  "files": [
+    "documents/CON-006_Softwareabonnement_Preiserhoehung_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "CON-006_Softwareabonnement_Preiserhoehung_SYNTHETISCH.pdf": "d90c71a490bb21c73778779c9576b9eb331b92a4b4fc4f519ee44f4ecfb55f56"
+  },
+  "pages": 1,
+  "issuer": "Muster Cloudsoft GmbH",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2026-10-28",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "CON-005"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

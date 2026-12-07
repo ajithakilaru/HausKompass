@@ -14,19 +14,37 @@ invoice date; its source says so and shows the line.
 """
 
 import re
+from contextlib import closing
 from datetime import timedelta
 from decimal import Decimal
 from pathlib import Path
 
-from document_assistant.business_classifier import _AMOUNT, _lines, find_references
+from document_assistant.business_classifier import (
+    _AMOUNT,
+    BANK_RECORD_REASON,
+    FROM_RELATED_FILE,
+    PAYMENT_RECORD_REASON,
+    _lines,
+    direction_of_filename,
+    direction_of_prefix,
+    file_number,
+    file_references,
+    names_no_invoice,
+    record_category,
+    references_in_lines,
+)
 from document_assistant.business_documents import (
+    CONFIRMED,
+    PAYMENT_RECORD,
     REMINDER_OR_CREDIT,
+    UNKNOWN_DIRECTION,
     BusinessDocument,
     SourcedValue,
     invoice_xml,
     list_business_documents,
+    set_found_category,
 )
-from document_assistant.document_store import DATABASE_PATH, get_document
+from document_assistant.document_store import DATABASE_PATH, _connect, get_document, initialize_database
 from document_assistant.einvoice import EInvoice, EInvoiceError, invoice_lines, parse_einvoice
 from document_assistant.invoices import (
     CREDIT_NOTE,
@@ -39,9 +57,12 @@ from document_assistant.invoices import (
     REVERSE_CHARGE,
     SMALL_BUSINESS,
     STANDARD_VAT,
+    fill_invoice_gaps,
     invoice_ids,
+    list_invoices,
     parse_amount,
     save_invoice,
+    set_found_direction,
     written_dates,
 )
 from document_assistant.pdf_reader import PdfDocumentError, extract_pdf_text
@@ -84,9 +105,7 @@ _PAYMENT_REFERENCE = re.compile(
     r"(?:verwendungszweck|zahlungsreferenz|payment reference)\s*[:#]?\s*(\S.*)", re.IGNORECASE
 )
 _SMALL_BUSINESS = re.compile(r"§\s?19\b.{0,20}ustg|kleinunternehmer", re.IGNORECASE)
-_REVERSE_CHARGE = re.compile(
-    r"§\s?13b|steuerschuldnerschaft des leistungsempfängers|reverse charge", re.IGNORECASE
-)
+_REVERSE_CHARGE = re.compile(r"§\s?13b|steuerschuldnerschaft des leistungsempfängers|reverse charge", re.IGNORECASE)
 
 Read = tuple[str, dict[str, str], dict[str, SourcedValue], str]
 
@@ -180,10 +199,30 @@ def _treatment_of_text(lines: list[tuple[int, str]], values: dict[str, str]) -> 
     return STANDARD_VAT if tax else NOT_STATED
 
 
+def values_below_labels(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
+    """The lines, with a label that ends in a colon and the value on the line below it made one line.
+
+    Forms and invoices laid out as tables put "Rechnungsbetrag brutto:" on
+    one line and "350,00 EUR" on the next; the rules read them as one.
+    """
+    joined: list[tuple[int, str]] = []
+    index = 0
+    while index < len(lines):
+        page, line = lines[index]
+        following = lines[index + 1] if index + 1 < len(lines) else None
+        if line.endswith(":") and following and following[0] == page and not following[1].endswith(":"):
+            joined.append((page, f"{line} {following[1]}"))
+            index += 2
+            continue
+        joined.append((page, line))
+        index += 1
+    return joined
+
+
 def read_text_invoice(document: BusinessDocument, text: str) -> Read:
     """(kind, values, sources, VAT treatment) of an invoice that is not structured."""
     kind = kind_of_text(document, text)
-    lines = _lines(text)
+    lines = values_below_labels(_lines(text))
     found = _Found()
     metadata = document.metadata
     # The one who writes an invoice, a credit note, or a reminder is the supplier.
@@ -191,7 +230,8 @@ def read_text_invoice(document: BusinessDocument, text: str) -> Read:
         found.add("supplier", metadata.sender.value, metadata.sender.page, metadata.sender.quote)
     if metadata.recipient:
         found.add("customer", metadata.recipient.value, metadata.recipient.page, metadata.recipient.quote)
-    references = find_references(text)
+    # A label and the value on the line below it first ("Rechnungsnummer:" over "MKS-2026-041"), then each line.
+    references = references_in_lines([*lines, *_lines(text)])
 
     def reference(label: str) -> SourcedValue | None:
         return next((value for value in references if value.label == label), None)
@@ -306,6 +346,134 @@ def record_invoice(
     return save_invoice(document.document_id, kind, values, sources, treatment, database_path)
 
 
+def _saved_reading(document: BusinessDocument, database_path: Path) -> Read:
+    einvoice = saved_einvoice(document.document_id, database_path) if document.has_invoice_xml else None
+    if einvoice is not None:
+        return read_einvoice(einvoice)
+    saved = get_document(document.document_id, database_path)
+    try:
+        text = extract_pdf_text(saved.pdf_bytes) if saved else ""
+    except PdfDocumentError:
+        text = ""
+    return read_text_invoice(document, text)
+
+
+def records_out_of_invoices(database_path: Path = DATABASE_PATH) -> int:
+    """Move the documents taken for invoices whose title names a record of payments; return how many moved.
+
+    A payment advice, a receipt, or a cash report names the invoice it
+    pays, and was read as an invoice before the rules knew its title
+    (business_classifier.record_category). It becomes a payment record (a
+    bank statement a bank record) and leaves the invoices. A document a
+    person put among the invoices, or one with payments recorded, stays.
+    """
+    initialize_database(database_path)
+    with closing(_connect(database_path)) as connection:
+        settled = {
+            row[0]
+            for row in connection.execute(
+                "SELECT invoice_id FROM invoice_settlements UNION SELECT credit_note_id FROM invoice_settlements"
+            )
+        }
+    moved = 0
+    for document in list_business_documents(database_path):
+        if (
+            document.category not in INVOICE_CATEGORIES
+            or document.has_invoice_xml
+            or document.review_status == CONFIRMED
+            or document.document_id in settled
+        ):
+            continue
+        saved = get_document(document.document_id, database_path)
+        try:
+            text = extract_pdf_text(saved.pdf_bytes) if saved else ""
+        except PdfDocumentError:
+            text = ""
+        category = record_category(text, document.filename)
+        why = PAYMENT_RECORD_REASON if category == PAYMENT_RECORD else BANK_RECORD_REASON
+        if category and set_found_category(document.document_id, category, why, database_path):
+            moved += 1
+    return moved
+
+
+def reread_incomplete_invoices(database_path: Path = DATABASE_PATH) -> int:
+    """Read the saved document of every invoice without a total again; return how many got values.
+
+    Invoices read by an earlier version may lack what the rules read now,
+    such as an amount on the line below its label. Only empty fields that
+    no person corrected are filled (fill_invoice_gaps).
+    """
+    filled = 0
+    documents = {document.document_id: document for document in list_business_documents(database_path)}
+    for invoice in list_invoices(database_path):
+        document = documents.get(invoice.document_id)
+        if document is None or invoice.total is not None:
+            continue
+        _, values, sources, treatment = _saved_reading(document, database_path)
+        if fill_invoice_gaps(invoice.document_id, values, sources, treatment, database_path):
+            filled += 1
+    return filled
+
+
+def directions_from_file_names(database_path: Path = DATABASE_PATH) -> int:
+    """Set the direction of the invoices it is not known of from their file names; return how many got one.
+
+    First by the words of the name ("Lieferantenrechnung", "Ausgangsrechnung")
+    or the prefix of its number ("INV-" received, "REV-" issued). Then a
+    reminder or a credit note whose name names another document
+    ("Gutschrift_zu_INV-002") goes the way of that invoice. A payment advice,
+    a receipt or a statement ("Zahlungsavis_REV-001") gets none: it is not a
+    second invoice. Only documents no person has decided on are changed
+    (set_found_direction).
+    """
+    documents = [
+        document for document in list_business_documents(database_path) if document.category in INVOICE_CATEGORIES
+    ]
+    kinds = {invoice.document_id: invoice.kind for invoice in list_invoices(database_path)}
+    known = {
+        file_number(document.filename): document.direction
+        for document in documents
+        if file_number(document.filename) and document.direction != UNKNOWN_DIRECTION
+    }
+    open_ones = [
+        document
+        for document in documents
+        if document.direction == UNKNOWN_DIRECTION and document.review_status != CONFIRMED
+    ]
+    decided: set[str] = set()
+
+    def by_related_file(document: BusinessDocument) -> tuple[str, str]:
+        if kinds.get(document.document_id) not in (CREDIT_NOTE, REMINDER) or names_no_invoice(document.filename):
+            return UNKNOWN_DIRECTION, ""
+        related = {known.get(number, UNKNOWN_DIRECTION) for number in file_references(document.filename)}
+        related.discard(UNKNOWN_DIRECTION)
+        return (related.pop(), FROM_RELATED_FILE) if len(related) == 1 else (UNKNOWN_DIRECTION, "")
+
+    def by_name(document: BusinessDocument) -> tuple[str, str]:
+        return direction_of_filename(document.filename)
+
+    def by_prefix(document: BusinessDocument) -> tuple[str, str]:
+        return direction_of_prefix(document.filename)
+
+    # The words and the number prefix first, then the documents named in a
+    # reminder or credit note, and last the prefix of those whose named
+    # document gave no direction.
+    changed = 0
+    for rule in (by_name, by_related_file, by_prefix):
+        for document in open_ones:
+            if document.document_id in decided:
+                continue
+            direction, why = rule(document)
+            if direction != UNKNOWN_DIRECTION and set_found_direction(
+                document.document_id, direction, why, database_path
+            ):
+                changed += 1
+                decided.add(document.document_id)
+                if number := file_number(document.filename):
+                    known[number] = direction
+    return changed
+
+
 def sync_invoices(database_path: Path = DATABASE_PATH) -> int:
     """Give every invoice in the inbox its invoice row; return how many were added.
 
@@ -319,13 +487,6 @@ def sync_invoices(database_path: Path = DATABASE_PATH) -> int:
     for document in list_business_documents(database_path):
         if document.category not in INVOICE_CATEGORIES or document.document_id in known:
             continue
-        einvoice = saved_einvoice(document.document_id, database_path) if document.has_invoice_xml else None
-        text = ""
-        if einvoice is None:
-            saved = get_document(document.document_id, database_path)
-            try:
-                text = extract_pdf_text(saved.pdf_bytes) if saved else ""
-            except PdfDocumentError:
-                text = ""
-        added += record_invoice(document, text, einvoice, database_path)
+        kind, values, sources, treatment = _saved_reading(document, database_path)
+        added += save_invoice(document.document_id, kind, values, sources, treatment, database_path)
     return added

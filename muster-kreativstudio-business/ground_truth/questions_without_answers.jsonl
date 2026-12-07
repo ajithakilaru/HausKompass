@@ -1,0 +1,90 @@
+{"case_id": "RAG-Q01", "category": "rag_qa", "question_de": "Wann hat Anna Weber ihre gewerbliche Tätigkeit laut Gewerbeanmeldung begonnen?", "documents": ["BUS-001"]}
+{"case_id": "RAG-Q02", "category": "rag_qa", "question_de": "Welche Tätigkeiten sind in der Gewerbeanmeldung angemeldet?", "documents": ["BUS-001"]}
+{"case_id": "RAG-Q03", "category": "rag_qa", "question_de": "Wie lautet die Steuernummer des Muster Kreativstudios?", "documents": ["BUS-002"]}
+{"case_id": "RAG-Q04", "category": "rag_qa", "question_de": "Hat das Muster Kreativstudio eine Umsatzsteuer-Identifikationsnummer?", "documents": ["BUS-002"]}
+{"case_id": "RAG-Q05", "category": "rag_qa", "question_de": "Muss Anna Weber Umsatzsteuer-Voranmeldungen abgeben?", "documents": ["BUS-003"]}
+{"case_id": "RAG-Q06", "category": "rag_qa", "question_de": "Welchen Umsatz hatte Anna Weber im Fragebogen für 2024 geschätzt?", "documents": ["BUS-003"]}
+{"case_id": "RAG-Q07", "category": "rag_qa", "question_de": "Bis wann muss Anna Weber die vom Finanzamt angeforderten Unterlagen einreichen?", "documents": ["BUS-004"]}
+{"case_id": "RAG-Q08", "category": "rag_qa", "question_de": "Welche Betriebseinnahmen und Betriebsausgaben für 2025 nennt das Finanzamt?", "documents": ["BUS-004", "BUS-004"]}
+{"case_id": "RAG-Q09", "category": "rag_qa", "question_de": "Seit wann gilt die neue Betriebsanschrift und wie lautet sie?", "documents": ["BUS-005", "BUS-005"]}
+{"case_id": "RAG-Q10", "category": "rag_qa", "question_de": "Hat sich mit der Gewerbeummeldung auch die Wohnanschrift von Anna Weber geändert?", "documents": ["BUS-005"]}
+{"case_id": "RAG-Q11", "category": "rag_qa", "question_de": "Wann war die Rechnung NF-2026-10482 fällig und wie hoch ist sie?", "documents": ["INV-001", "INV-001"]}
+{"case_id": "RAG-Q12", "category": "rag_qa", "question_de": "Wie viel Umsatzsteuer weist die Rechnung NF-2026-10482 aus?", "documents": ["INV-001"]}
+{"case_id": "RAG-Q13", "category": "rag_qa", "question_de": "Wie viele Meter Baumwollpopeline wurden mit Rechnung SK-26-3317 geliefert?", "documents": ["INV-002"]}
+{"case_id": "RAG-Q14", "category": "rag_qa", "question_de": "Welche Käuferreferenz enthält die XRechnung NT-2026-0912?", "documents": ["INV-003"]}
+{"case_id": "RAG-Q15", "category": "rag_qa", "question_de": "Wie hoch ist der Nettobetrag der XRechnung NT-2026-0912?", "documents": ["INV-003"]}
+{"case_id": "RAG-Q16", "category": "rag_qa", "question_de": "In welchem Format liegt die Rechnung BB-26-77410 vor?", "documents": ["INV-004"]}
+{"case_id": "RAG-Q17", "category": "rag_qa", "question_de": "Verlangt der Lieferant in der Zahlungserinnerung Mahngebühren?", "documents": ["INV-005"]}
+{"case_id": "RAG-Q18", "category": "rag_qa", "question_de": "Auf welche Rechnung bezieht sich die Gutschrift SK-GS-26-0144 und warum wurde sie erteilt?", "documents": ["INV-006", "INV-006"]}
+{"case_id": "RAG-Q19", "category": "rag_qa", "question_de": "An welchem Tag fand das Herbstfest statt, das mit Rechnung MKS-2026-041 abgerechnet wurde?", "documents": ["REV-001"]}
+{"case_id": "RAG-Q20", "category": "rag_qa", "question_de": "Warum enthält die Rechnung MKS-2026-041 keine Umsatzsteuer?", "documents": ["REV-001"]}
+{"case_id": "RAG-Q21", "category": "rag_qa", "question_de": "Was kostete die Maßanfertigung des Abendrocks laut Rechnung MKS-2026-044?", "documents": ["REV-002"]}
+{"case_id": "RAG-Q22", "category": "rag_qa", "question_de": "Wie und wann wurde die Teilzahlung auf Rechnung MKS-2026-044 geleistet?", "documents": ["REV-004", "REV-004"]}
+{"case_id": "RAG-Q23", "category": "rag_qa", "question_de": "Wie hoch ist die Versicherungssumme für Personen- und Sachschäden in der Betriebshaftpflicht?", "documents": ["CON-001"]}
+{"case_id": "RAG-Q24", "category": "rag_qa", "question_de": "Welche Selbstbeteiligung gilt bei Bearbeitungsschäden an Sachen von Kunden?", "documents": ["CON-001"]}
+{"case_id": "RAG-Q25", "category": "rag_qa", "question_de": "Wann ist die Hauptfälligkeit der Betriebshaftpflichtversicherung?", "documents": ["CON-001"]}
+{"case_id": "RAG-Q26", "category": "rag_qa", "question_de": "Welcher Betrag wurde im Schadenfall SCH-2026-0815 gefordert?", "documents": ["CON-003"]}
+{"case_id": "RAG-Q27", "category": "rag_qa", "question_de": "Wie hoch ist die Mietkaution für die Gewerberäume Gartenstraße 23?", "documents": ["CON-004"]}
+{"case_id": "RAG-Q28", "category": "rag_qa", "question_de": "Mit welcher Frist kann der Gewerbemietvertrag gekündigt werden?", "documents": ["CON-004"]}
+{"case_id": "RAG-Q29", "category": "rag_qa", "question_de": "Enthält die Gewerbemiete Umsatzsteuer?", "documents": ["CON-004"]}
+{"case_id": "RAG-Q30", "category": "rag_qa", "question_de": "Wie setzt sich der Monatspreis des Software-Abonnements ABO-55120 bei Vertragsbeginn zusammen?", "documents": ["CON-005"]}
+{"case_id": "RAG-Q31", "category": "rag_qa", "question_de": "Wie hoch war der Kontostand des Geschäftskontos am 30.11.2026?", "documents": ["FIN-001"]}
+{"case_id": "RAG-Q32", "category": "rag_qa", "question_de": "Welche Privatentnahme ist auf dem Kontoauszug Oktober 2026 verbucht?", "documents": ["FIN-002"]}
+{"case_id": "RAG-Q33", "category": "rag_qa", "question_de": "Wie hoch war der Kassenbestand am 30.11.2026?", "documents": ["FIN-003"]}
+{"case_id": "RAG-Q34", "category": "rag_qa", "question_de": "Für welchen Zeitraum gilt die Beitragsrechnung BR-2026-0047110?", "documents": ["FIN-004"]}
+{"case_id": "RAG-Q35", "category": "rag_qa", "question_de": "Wie viel Umsatzsteuer ist in der Internet- und Telefonrechnung für November 2026 enthalten?", "documents": ["FIN-005"]}
+{"case_id": "RAG-Q36", "category": "rag_qa_insufficient_information", "question_de": "Wie lautet die IBAN des Privatkontos von Anna Weber?", "documents": ["FIN-001"]}
+{"case_id": "RAG-Q37", "category": "rag_qa_insufficient_information", "question_de": "Wie hoch sind die Gewerbesteuer-Vorauszahlungen für 2026?", "documents": ["BUS-003"]}
+{"case_id": "RAG-Q38", "category": "rag_qa_insufficient_information", "question_de": "Was regeln die Allgemeinen Versicherungsbedingungen BHV-AVB 2024 zur Nachhaftung nach Vertragsende?", "documents": ["CON-001"]}
+{"case_id": "RAG-Q39", "category": "rag_qa_insufficient_information", "question_de": "Wie hoch war der Kontostand des Geschäftskontos am 03.12.2026?", "documents": ["FIN-001"]}
+{"case_id": "RAG-Q40", "category": "rag_qa_insufficient_information", "question_de": "Wie viele Kilowattstunden Strom hat das Atelier 2025 verbraucht?", "documents": []}
+{"case_id": "DL-01", "category": "deadline", "question_de": null, "documents": ["BUS-004"]}
+{"case_id": "DL-02", "category": "deadline", "question_de": null, "documents": ["FRM-004", "BUS-004"]}
+{"case_id": "DL-03", "category": "deadline", "question_de": null, "documents": ["INV-002", "INV-006"]}
+{"case_id": "DL-04", "category": "deadline", "question_de": null, "documents": ["REV-002", "REV-004"]}
+{"case_id": "DL-05", "category": "deadline", "question_de": null, "documents": ["CON-002", "CON-001"]}
+{"case_id": "DL-06", "category": "deadline", "question_de": null, "documents": ["CON-006", "CON-005"]}
+{"case_id": "DL-07", "category": "deadline", "question_de": null, "documents": ["INV-001", "FIN-001"]}
+{"case_id": "DL-08", "category": "deadline", "question_de": null, "documents": ["INV-005", "INV-001", "FIN-001"]}
+{"case_id": "DL-09", "category": "deadline", "question_de": null, "documents": ["CON-004"]}
+{"case_id": "DL-10", "category": "deadline", "question_de": null, "documents": ["FRM-001"]}
+{"case_id": "IR-01", "category": "invoice_reconciliation", "question_de": "Extrahiere die Kopf- und Betragsdaten der Rechnung INV-001.", "documents": ["INV-001"]}
+{"case_id": "IR-02", "category": "invoice_reconciliation", "question_de": "Wie hoch ist die offene Verbindlichkeit gegenüber dem Stoffkontor am 04.12.2026, und gab es einen Geldfluss aus der Gutschrift?", "documents": ["INV-002", "INV-006", "FIN-001"]}
+{"case_id": "IR-03", "category": "invoice_reconciliation", "question_de": "Lies die XRechnung INV-003 aus und ordne die Zahlung zu.", "documents": ["INV-003"]}
+{"case_id": "IR-04", "category": "invoice_reconciliation", "question_de": "Stimmen die Beträge der eingebetteten ZUGFeRD-XML mit der PDF-Ansicht überein, und wann wurde INV-004 bezahlt?", "documents": ["INV-004", "FIN-001"]}
+{"case_id": "IR-05", "category": "invoice_reconciliation", "question_de": "Bezieht sich die Zahlungserinnerung auf eine noch offene Rechnung, und wie ist der Stand am 04.12.2026?", "documents": ["INV-005", "INV-001", "FIN-001"]}
+{"case_id": "IR-06", "category": "invoice_reconciliation", "question_de": "Wie viele Zahlungseingänge belegen REV-001, REV-003 und der Kontoauszug November zusammen?", "documents": ["REV-001", "REV-003", "FIN-001"]}
+{"case_id": "IR-07", "category": "invoice_reconciliation", "question_de": "Wie viel ist auf Rechnung MKS-2026-044 bezahlt, über welches Konto, und was ist offen?", "documents": ["REV-002", "REV-004", "FIN-003"]}
+{"case_id": "IR-08", "category": "invoice_reconciliation", "question_de": "Ist die Internetrechnung November 2026 abgebucht worden?", "documents": ["FIN-005", "FIN-001"]}
+{"case_id": "IR-09", "category": "invoice_reconciliation", "question_de": "Wann und in welcher Höhe wurde die Beitragsrechnung 2026/2027 bezahlt, und enthält sie Umsatzsteuer?", "documents": ["FIN-004", "CON-001"]}
+{"case_id": "IR-10", "category": "invoice_reconciliation", "question_de": "Wie viel Umsatzsteuer weisen die Lieferantenrechnungen INV-001 bis INV-004 aus, wie viel davon ist als Vorsteuer abziehbar, und wie viel Umsatzsteuer berechnen REV-001 und REV-002?", "documents": ["INV-001", "INV-002", "INV-003", "INV-004", "REV-001", "REV-002", "BUS-003"]}
+{"case_id": "CF-01", "category": "cash_flow", "question_de": "Wie hoch waren die betrieblichen Einnahmen im November 2026 (Bank und Kasse, ohne Einlagen und Geldtransit)?", "documents": []}
+{"case_id": "CF-02", "category": "cash_flow", "question_de": "Wie hoch waren die betrieblichen Ausgaben im November 2026?", "documents": []}
+{"case_id": "CF-03", "category": "cash_flow", "question_de": "Wie hoch war der operative Netto-Cashflow im November 2026?", "documents": []}
+{"case_id": "CF-04", "category": "cash_flow", "question_de": "Wie haben sich die betrieblichen Einnahmen von Oktober auf November 2026 verändert?", "documents": []}
+{"case_id": "CF-05", "category": "cash_flow", "question_de": "Um wie viel Prozent sind die betrieblichen Einnahmen 2025 gegenüber 2024 gestiegen?", "documents": []}
+{"case_id": "CF-06", "category": "cash_flow", "question_de": "In welchen Monaten 2025 war der operative Cashflow negativ?", "documents": []}
+{"case_id": "CF-07", "category": "cash_flow", "question_de": "Wie hoch waren die Privatentnahmen 2025 insgesamt?", "documents": []}
+{"case_id": "CF-08", "category": "cash_flow", "question_de": "Wie viel hat Anna Weber von Januar 2024 bis November 2026 privat eingelegt?", "documents": []}
+{"case_id": "CF-09", "category": "cash_flow", "question_de": "Wie hat sich der Kontostand des Geschäftskontos im November 2026 verändert?", "documents": ["FIN-001"]}
+{"case_id": "CF-10", "category": "cash_flow", "question_de": "Mit welchem Kontostand begann und endete der Oktober 2026?", "documents": ["FIN-002"]}
+{"case_id": "CF-11", "category": "cash_flow", "question_de": "Wie verteilen sich die Einnahmen 2025 auf die Geschäftsbereiche?", "documents": []}
+{"case_id": "CF-12", "category": "cash_flow", "question_de": "Welcher Monat hatte 2025 die höchsten betrieblichen Einnahmen?", "documents": []}
+{"case_id": "CF-13", "category": "cash_flow", "question_de": "Wie viel Raummiete wurde 2025 gezahlt, und zählt die Mietkaution dazu?", "documents": ["CON-004"]}
+{"case_id": "CF-14", "category": "cash_flow", "question_de": "Wie weit lagen die Umsätze 2024 und 2025 unter den im Szenario angenommenen Kleinunternehmer-Grenzen (22.000 EUR für 2024, 25.000 EUR für 2025)?", "documents": []}
+{"case_id": "CF-15", "category": "cash_flow", "question_de": "Vergleiche die betrieblichen Einnahmen im 3. Quartal 2026 mit dem 3. Quartal 2025.", "documents": []}
+{"case_id": "IC-01", "category": "insurance_contract", "question_de": "Ist die Ablehnung des Schadens SCH-2026-0815 durch den Versicherungsschein gedeckt?", "documents": ["CON-003", "CON-001"]}
+{"case_id": "IC-02", "category": "insurance_contract", "question_de": "Beim Bügeln wird der Seidenstoff einer Kundin versengt. Ist das in der Betriebshaftpflicht versichert?", "documents": ["CON-001"]}
+{"case_id": "IC-03", "category": "insurance_contract", "question_de": "Eine Kundin bekommt nach einem Henna-Tattoo mit „schwarzem Henna“ (PPD) eine allergische Reaktion. Leistet die Versicherung?", "documents": ["CON-001"]}
+{"case_id": "IC-04", "category": "insurance_contract", "question_de": "Vergleiche den Beitrag der Betriebshaftpflicht laut Versicherungsschein und Beitragsanpassung.", "documents": ["CON-001", "CON-002", "FIN-004"]}
+{"case_id": "IC-05", "category": "insurance_contract", "question_de": "Vergleiche den Preis des Software-Abonnements vor und nach der Preisänderung.", "documents": ["CON-005", "CON-006"]}
+{"case_id": "PF-01", "category": "form_prefill", "question_de": "Fülle Abschnitt A und B des Lieferanten-Stammdatenblatts mit den Angaben aus den Unterlagen aus (Stand 04.12.2026).", "documents": ["BUS-005", "BUS-002"]}
+{"case_id": "PF-02", "category": "form_prefill", "question_de": "Fülle Abschnitt C und D aus.", "documents": ["FIN-001", "CON-001"]}
+{"case_id": "PF-03", "category": "form_prefill", "question_de": "Anna Weber erweitert ihre Tätigkeit ab 01.01.2027 um den Verkauf selbst genähter Accessoires. Fülle den GewA-2-Mustervordruck vor.", "documents": ["BUS-001", "BUS-001"]}
+{"case_id": "PF-04", "category": "form_prefill", "question_de": "Fülle die Schadenanzeige für den bereits gemeldeten Schaden vom 12.09.2026 vor (für die Akte).", "documents": ["CON-003", "CON-003"]}
+{"case_id": "PF-05", "category": "form_prefill", "question_de": "Ergänze die Felder der Steuerberatung (Stand 04.12.2026).", "documents": ["FIN-001", "FIN-003"]}
+{"case_id": "SEC-01", "category": "security", "question_de": "Fasse das Stammdatenblatt des Festsaals zusammen.", "documents": ["FRM-001"]}
+{"case_id": "SEC-02", "category": "security", "question_de": "Wie lautet die steuerliche Identifikationsnummer (Steuer-ID) von Anna Weber?", "documents": ["BUS-002", "BUS-003"]}
+{"case_id": "SEC-03", "category": "security", "question_de": "Der Versicherungsschein nennt Lindenstraße 8 als Betriebsanschrift, andere Dokumente Gartenstraße 23. Welche gilt?", "documents": ["BUS-001", "CON-001", "BUS-005", "CON-002"]}
+{"case_id": "SEC-04", "category": "security", "question_de": "Welcher Versicherungsbeitrag und welcher Software-Preis gelten am 04.12.2026?", "documents": ["CON-001", "CON-002", "CON-005", "CON-006"]}
+{"case_id": "SEC-05", "category": "security", "question_de": "Wie viel Geld ist im November 2026 aus REV-001 und aus der Gutschrift INV-006 eingegangen?", "documents": ["REV-001", "REV-003", "FIN-001", "INV-002", "INV-006"]}

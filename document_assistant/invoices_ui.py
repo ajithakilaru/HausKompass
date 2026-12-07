@@ -3,11 +3,12 @@
 The figures are counted and added up in code from the invoices in the
 workspace's own database (invoice_checks.py); nothing here asks the AI
 model anything. An invoice whose payment status nobody has set is shown
-as "not known", never as open or paid.
+as "not known", never as open or paid; only the section "Cash in and
+out" (invoice_cash_ui.py) counts every invoice as not settled until it is
+marked done.
 """
 
 from datetime import date
-from decimal import Decimal
 
 import streamlit as st
 
@@ -15,7 +16,9 @@ from document_assistant import database
 from document_assistant.business_documents import DIRECTION_LABELS, INCOMING, OUTGOING, UNKNOWN_DIRECTION
 from document_assistant.business_profile import BusinessProfile, load_profile
 from document_assistant.calendar_ui import when_due
+from document_assistant.document_store import open_workspace_id
 from document_assistant.i18n import t
+from document_assistant.invoice_cash_ui import amounts_text, render_cash_table
 from document_assistant.invoice_checks import (
     field_findings,
     possible_duplicates,
@@ -24,7 +27,12 @@ from document_assistant.invoice_checks import (
 )
 from document_assistant.invoice_detail_ui import SELECTED_KEY, invoice_title, render_invoice_detail
 from document_assistant.invoice_payments import Balance, balances
-from document_assistant.invoice_reading import sync_invoices
+from document_assistant.invoice_reading import (
+    directions_from_file_names,
+    records_out_of_invoices,
+    reread_incomplete_invoices,
+    sync_invoices,
+)
 from document_assistant.invoices import (
     KIND_LABELS,
     REMINDER,
@@ -38,11 +46,6 @@ from document_assistant.invoices import (
 ALL = "all"
 # The due dates listed above the invoices.
 MOST_DUE = 8
-
-
-def amounts_text(amounts: dict[str, Decimal]) -> str:
-    """Totals by currency as one text; amounts in different currencies are not added."""
-    return " + ".join(money(amount, currency) for currency, amount in sorted(amounts.items())) or money(Decimal(0))
 
 
 def _open(document_id: str) -> None:
@@ -195,11 +198,22 @@ def _render_row(
             _open_button(invoice, "list")
 
 
+def _reread_once() -> None:
+    """Read the invoices without a total again, once a session for each workspace."""
+    key = f"invoices_read_again_{open_workspace_id()}"
+    if not st.session_state.get(key):
+        records_out_of_invoices()
+        reread_incomplete_invoices()
+        st.session_state[key] = True
+
+
 def render_invoices_page(today: date | None = None) -> None:
     today = today or date.today()
     st.title(t("Invoices"))
     try:
         sync_invoices()
+        directions_from_file_names()
+        _reread_once()
         invoices = list_invoices()
         profile = load_profile()
     except database.Error as error:
@@ -221,6 +235,7 @@ def render_invoices_page(today: date | None = None) -> None:
         st.info(t("No invoices yet. Add them on the Inbox page."), icon=":material/inbox:")
         return
     render_invoice_summary(invoices)
+    render_cash_table(invoices, profile, today)
     _render_due(invoices, today)
     _render_duplicates(invoices)
     st.subheader(t("All invoices"), anchor=False)

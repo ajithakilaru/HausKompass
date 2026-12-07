@@ -24,7 +24,15 @@ from datetime import date
 from decimal import Decimal, InvalidOperation
 from pathlib import Path
 
-from document_assistant.cash_flow import OPERATING_EXPENSE, OPERATING_INCOME, TYPE_LABELS, CashFlowError
+from document_assistant.cash_flow import (
+    ACCOUNT_LABELS,
+    BANK_ACCOUNT,
+    CASH_BOX,
+    OPERATING_EXPENSE,
+    OPERATING_INCOME,
+    TYPE_LABELS,
+    CashFlowError,
+)
 
 MAX_FILE_BYTES = 2_000_000
 MAX_ROWS = 5_000
@@ -36,7 +44,7 @@ DELIMITERS = (";", ",", "\t", "|")
 _BINARY_STARTS = (b"%PDF", b"PK\x03\x04", b"\xd0\xcf\x11\xe0", b"MZ", b"\x7fELF", b"\x89PNG", b"\xff\xd8\xff", b"GIF8")
 
 # The fields a column can be mapped to, in the order offered. In English; translated where they are shown.
-DATE, AMOUNT, TYPE, DESCRIPTION, CATEGORY, COUNTERPARTY, CURRENCY = (
+DATE, AMOUNT, TYPE, DESCRIPTION, CATEGORY, COUNTERPARTY, CURRENCY, BOOKING_STATUS, ACCOUNT = (
     "transaction_date",
     "amount",
     "transaction_type",
@@ -44,6 +52,10 @@ DATE, AMOUNT, TYPE, DESCRIPTION, CATEGORY, COUNTERPARTY, CURRENCY = (
     "category",
     "counterparty",
     "currency",
+    # Whether the row was paid or is only planned ("actual", "planned", "vorgemerkt"); optional.
+    "booking_status",
+    # Which account the money moved on: the bank account or the cash box; optional.
+    "account",
 )
 MAPPED_FIELDS = {
     DATE: "Date",
@@ -53,12 +65,25 @@ MAPPED_FIELDS = {
     CATEGORY: "Category",
     COUNTERPARTY: "Counterparty",
     CURRENCY: "Currency",
+    BOOKING_STATUS: "Status",
+    ACCOUNT: "Account",
 }
 REQUIRED = (DATE, AMOUNT)
 # Column names that hold a field, in German and English, the likeliest first.
 _COLUMN_NAMES = {
     DATE: ("datum", "buchungstag", "buchungsdatum", "date", "transaction date", "valuta", "wertstellung"),
-    AMOUNT: ("betrag", "amount", "betrag (eur)", "betrag eur", "umsatz", "summe", "wert"),
+    # A column with the sign first: it tells which way an internal transfer went.
+    AMOUNT: (
+        "signed amount",
+        "signed amount eur",
+        "betrag",
+        "amount",
+        "betrag (eur)",
+        "betrag eur",
+        "umsatz",
+        "summe",
+        "wert",
+    ),
     TYPE: ("typ", "type", "art", "buchungsart", "transaction type"),
     DESCRIPTION: ("verwendungszweck", "beschreibung", "description", "zweck", "memo", "text", "buchungstext"),
     CATEGORY: ("kategorie", "category"),
@@ -74,16 +99,55 @@ _COLUMN_NAMES = {
         "name",
     ),
     CURRENCY: ("währung", "waehrung", "currency"),
+    BOOKING_STATUS: ("status", "buchungsstatus", "state", "zustand"),
+    ACCOUNT: ("account", "kontoart", "konto art", "account type", "kasse oder bank"),
 }
+# Fields whose column is only suggested by its whole name: "Account number" or "Konto" holds an IBAN.
+_WHOLE_NAME_ONLY = (ACCOUNT,)
+# Accounts written in German or English.
+_ACCOUNT_WORDS = {
+    BANK_ACCOUNT: ("bank", "bankkonto", "girokonto", "geschäftskonto", "geschaeftskonto", "bank account", "checking"),
+    CASH_BOX: ("cash", "kasse", "bar", "barkasse", "handkasse", "kassenbuch", "cash box", "petty cash"),
+}
+# Words of a status cell that say the row is not paid yet.
+PLANNED_WORDS = (
+    "planned",
+    "plan",
+    "geplant",
+    "forecast",
+    "prognose",
+    "budget",
+    "scheduled",
+    "pending",
+    "vorgemerkt",
+    "umsatz vorgemerkt",
+    "offen",
+)
 # Types written in German or English.
 _TYPE_WORDS = {
     OPERATING_INCOME: ("income", "einnahme", "einnahmen", "erlös", "erlöse", "revenue", "eingang"),
     OPERATING_EXPENSE: ("expense", "expenses", "ausgabe", "ausgaben", "aufwand", "kosten", "ausgang"),
     "owner_contribution": ("einlage", "privateinlage", "owner contribution", "contribution"),
-    "private_withdrawal": ("entnahme", "privatentnahme", "withdrawal", "private withdrawal"),
+    "private_withdrawal": (
+        "entnahme",
+        "privatentnahme",
+        "withdrawal",
+        "private withdrawal",
+        "owner withdrawal",
+        "owner draw",
+        "drawings",
+    ),
     "loan_receipt": ("darlehen", "kredit", "darlehensauszahlung", "loan", "loan receipt"),
     "loan_repayment": ("tilgung", "darlehenstilgung", "rückzahlung", "loan repayment", "repayment"),
     "internal_transfer": ("umbuchung", "übertrag", "transfer", "internal transfer"),
+    "security_deposit": ("kaution", "mietkaution", "kautionszahlung", "deposit", "security deposit", "rent deposit"),
+    "deposit_refund": (
+        "kautionsrückzahlung",
+        "kautionsrueckzahlung",
+        "kaution zurück",
+        "deposit refund",
+        "deposit returned",
+    ),
 }
 
 # A whole file that is refused. In English with placeholders; translated where shown.
@@ -132,6 +196,15 @@ SIGN_MISMATCH = "A negative amount does not fit this type: money went out."
 UNKNOWN_CATEGORY = "No category is named like this. Correct it, or add the category first."
 AMBIGUOUS_CATEGORY = "More than one category fits this name. Write the full name."
 FORMULA = "This text starts like a spreadsheet formula. Correct it before importing."
+PLANNED_ROW = (
+    "Planned, not paid yet, so it is not imported. Enter planned payments on the Planned and recurring tab, "
+    "or correct the status if it was paid."
+)
+BAD_IMPORT_ACCOUNT = "Unknown account. Use bank, Bankkonto, cash, or Kasse."
+FUTURE_DATE = (
+    "The date is after today. Only payments that were made are imported; enter planned ones on the "
+    "Planned and recurring tab."
+)
 ROW_PROBLEMS = (
     ROW_CELLS,
     BAD_IMPORT_DATE,
@@ -142,6 +215,9 @@ ROW_PROBLEMS = (
     UNKNOWN_CATEGORY,
     AMBIGUOUS_CATEGORY,
     FORMULA,
+    PLANNED_ROW,
+    FUTURE_DATE,
+    BAD_IMPORT_ACCOUNT,
 )
 
 
@@ -260,7 +336,7 @@ def suggest_mapping(headers: Sequence[str]) -> dict[str, str]:
     for wanted in MAPPED_FIELDS:
         names = _COLUMN_NAMES[wanted]
         found = next((keys[name] for name in names if name in keys and keys[name] not in taken), None)
-        if found is None:
+        if found is None and wanted not in _WHOLE_NAME_ONLY:
             found = next(
                 (
                     header
@@ -346,6 +422,20 @@ def parse_type(text: str) -> str | None:
         if wanted in (name_key(kind), name_key(label)):
             return kind
     return next((kind for kind, words in _TYPE_WORDS.items() if wanted in words), None)
+
+
+def parse_account(text: str) -> str | None:
+    """The account a cell names (BANK_ACCOUNT, CASH_BOX), in German or English; None if it names none."""
+    wanted = name_key(text)
+    for account, label in ACCOUNT_LABELS.items():
+        if wanted in (name_key(account), name_key(label)):
+            return account
+    return next((account for account, words in _ACCOUNT_WORDS.items() if wanted in words), None)
+
+
+def is_planned(text: str) -> bool:
+    """Whether a status cell says the row is planned or not booked yet."""
+    return name_key(text) in PLANNED_WORDS
 
 
 def looks_like_formula(text: str) -> bool:

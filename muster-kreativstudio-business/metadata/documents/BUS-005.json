@@ -1,0 +1,25 @@
+{
+  "document_id": "BUS-005",
+  "title": "Gewerbeummeldung (Muster-Vordruck GewA 2, nicht amtlich) – Empfangsbescheinigung",
+  "document_type": "trade_registration_change",
+  "group": "business",
+  "format": "pdf",
+  "files": [
+    "documents/BUS-005_Gewerbeummeldung_Adressaenderung_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "BUS-005_Gewerbeummeldung_Adressaenderung_SYNTHETISCH.pdf": "d1c4c759ec18bd10a1124e1edee75b22040300cad1cefecd76c4479d02a8a88d"
+  },
+  "pages": 1,
+  "issuer": "Stadt Musterbach – Gewerbeamt",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2025-03-04",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "BUS-001",
+    "CON-004"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

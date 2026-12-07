@@ -1,0 +1,212 @@
+[
+  {
+    "document_id": "BUS-001",
+    "title": "Gewerbeanmeldung (Muster-Vordruck GewA 1, nicht amtlich) – Empfangsbescheinigung",
+    "file": "documents/BUS-001_Gewerbeanmeldung_GewA1_SYNTHETISCH.pdf",
+    "issue_date": "2024-01-10",
+    "format": "pdf"
+  },
+  {
+    "document_id": "BUS-002",
+    "title": "Mitteilung über die Vergabe der Steuernummer",
+    "file": "documents/BUS-002_Mitteilung_Steuernummer_SYNTHETISCH.pdf",
+    "issue_date": "2024-02-12",
+    "format": "pdf"
+  },
+  {
+    "document_id": "BUS-003",
+    "title": "Bestätigung der steuerlichen Erfassung",
+    "file": "documents/BUS-003_Bestaetigung_steuerliche_Erfassung_SYNTHETISCH.pdf",
+    "issue_date": "2024-02-26",
+    "format": "pdf"
+  },
+  {
+    "document_id": "BUS-004",
+    "title": "Einkommensteuer 2025 – Anforderung von Unterlagen",
+    "file": "documents/BUS-004_Finanzamt_Anforderung_Unterlagen_SYNTHETISCH.pdf",
+    "issue_date": "2026-11-10",
+    "format": "pdf"
+  },
+  {
+    "document_id": "BUS-005",
+    "title": "Gewerbeummeldung (Muster-Vordruck GewA 2, nicht amtlich) – Empfangsbescheinigung",
+    "file": "documents/BUS-005_Gewerbeummeldung_Adressaenderung_SYNTHETISCH.pdf",
+    "issue_date": "2025-03-04",
+    "format": "pdf"
+  },
+  {
+    "document_id": "INV-001",
+    "title": "Rechnung NF-2026-10482",
+    "file": "documents/INV-001_Lieferantenrechnung_Hennamaterial_SYNTHETISCH.pdf",
+    "issue_date": "2026-10-16",
+    "format": "pdf"
+  },
+  {
+    "document_id": "INV-002",
+    "title": "Rechnung SK-26-3317",
+    "file": "documents/INV-002_Lieferantenrechnung_Schneidereimaterial_SYNTHETISCH.pdf",
+    "issue_date": "2026-11-06",
+    "format": "pdf"
+  },
+  {
+    "document_id": "INV-003",
+    "title": "XRechnung NT-2026-0912 – Sichtansicht",
+    "file": "documents/INV-003_XRechnung_Betriebsausstattung_SYNTHETISCH.xml",
+    "issue_date": "2026-09-14",
+    "format": "xrechnung_xml"
+  },
+  {
+    "document_id": "INV-004",
+    "title": "Rechnung BB-26-77410",
+    "file": "documents/INV-004_ZUGFeRD_Bueromaterial_SYNTHETISCH.pdf",
+    "issue_date": "2026-11-09",
+    "format": "zugferd_pdf"
+  },
+  {
+    "document_id": "INV-005",
+    "title": "Zahlungserinnerung",
+    "file": "documents/INV-005_Zahlungserinnerung_INV-001_SYNTHETISCH.pdf",
+    "issue_date": "2026-11-18",
+    "format": "pdf"
+  },
+  {
+    "document_id": "INV-006",
+    "title": "Gutschrift (Rechnungskorrektur) SK-GS-26-0144",
+    "file": "documents/INV-006_Gutschrift_zu_INV-002_SYNTHETISCH.pdf",
+    "issue_date": "2026-11-13",
+    "format": "pdf"
+  },
+  {
+    "document_id": "REV-001",
+    "title": "Rechnung MKS-2026-041",
+    "file": "documents/REV-001_Ausgangsrechnung_Henna_Event_SYNTHETISCH.pdf",
+    "issue_date": "2026-11-02",
+    "format": "pdf"
+  },
+  {
+    "document_id": "REV-002",
+    "title": "Rechnung MKS-2026-044",
+    "file": "documents/REV-002_Ausgangsrechnung_Schneiderei_SYNTHETISCH.pdf",
+    "issue_date": "2026-11-18",
+    "format": "pdf"
+  },
+  {
+    "document_id": "REV-003",
+    "title": "Zahlungsavis – Bestätigung der Überweisung",
+    "file": "documents/REV-003_Zahlungsavis_REV-001_SYNTHETISCH.pdf",
+    "issue_date": "2026-11-20",
+    "format": "pdf"
+  },
+  {
+    "document_id": "REV-004",
+    "title": "Quittung Q-2026-018 – Teilzahlung",
+    "file": "documents/REV-004_Quittung_Teilzahlung_REV-002_SYNTHETISCH.pdf",
+    "issue_date": "2026-11-25",
+    "format": "pdf"
+  },
+  {
+    "document_id": "CON-001",
+    "title": "Versicherungsschein Betriebshaftpflichtversicherung",
+    "file": "documents/CON-001_Betriebshaftpflicht_Versicherungsschein_SYNTHETISCH.pdf",
+    "issue_date": "2024-01-29",
+    "format": "pdf"
+  },
+  {
+    "document_id": "CON-002",
+    "title": "Beitragsanpassung Ihrer Betriebshaftpflichtversicherung",
+    "file": "documents/CON-002_Beitragsanpassung_Betriebshaftpflicht_SYNTHETISCH.pdf",
+    "issue_date": "2026-11-16",
+    "format": "pdf"
+  },
+  {
+    "document_id": "CON-003",
+    "title": "Ihr Haftpflichtschaden – Leistungsentscheidung",
+    "file": "documents/CON-003_Ablehnung_Versicherungsschaden_SYNTHETISCH.pdf",
+    "issue_date": "2026-10-07",
+    "format": "pdf"
+  },
+  {
+    "document_id": "CON-004",
+    "title": "Mietvertrag über Gewerberäume",
+    "file": "documents/CON-004_Gewerbemietvertrag_Atelier_SYNTHETISCH.pdf",
+    "issue_date": "2025-02-14",
+    "format": "pdf"
+  },
+  {
+    "document_id": "CON-005",
+    "title": "Auftragsbestätigung Ihres Software-Abonnements",
+    "file": "documents/CON-005_Softwareabonnement_Auftragsbestaetigung_SYNTHETISCH.pdf",
+    "issue_date": "2024-01-24",
+    "format": "pdf"
+  },
+  {
+    "document_id": "CON-006",
+    "title": "Preisänderung Ihres Abonnements BelegFix Start",
+    "file": "documents/CON-006_Softwareabonnement_Preiserhoehung_SYNTHETISCH.pdf",
+    "issue_date": "2026-10-28",
+    "format": "pdf"
+  },
+  {
+    "document_id": "FIN-001",
+    "title": "Kontoauszug Nr. 11/2026",
+    "file": "documents/FIN-001_Kontoauszug_November_2026_SYNTHETISCH.pdf",
+    "issue_date": "2026-12-01",
+    "format": "pdf"
+  },
+  {
+    "document_id": "FIN-002",
+    "title": "Kontoauszug Nr. 10/2026",
+    "file": "documents/FIN-002_Kontoauszug_Oktober_2026_SYNTHETISCH.pdf",
+    "issue_date": "2026-11-02",
+    "format": "pdf"
+  },
+  {
+    "document_id": "FIN-003",
+    "title": "Kassenbericht November 2026",
+    "file": "documents/FIN-003_Kassenbericht_November_2026_SYNTHETISCH.pdf",
+    "issue_date": "2026-11-30",
+    "format": "pdf"
+  },
+  {
+    "document_id": "FIN-004",
+    "title": "Beitragsrechnung 2026/2027",
+    "file": "documents/FIN-004_Beitragsrechnung_Betriebshaftpflicht_2026_SYNTHETISCH.pdf",
+    "issue_date": "2026-01-05",
+    "format": "pdf"
+  },
+  {
+    "document_id": "FIN-005",
+    "title": "Ihre Rechnung für November 2026",
+    "file": "documents/FIN-005_Rechnung_Internet_Telefon_November_2026_SYNTHETISCH.pdf",
+    "issue_date": "2026-11-03",
+    "format": "pdf"
+  },
+  {
+    "document_id": "FRM-001",
+    "title": "Stammdatenblatt für neue Lieferanten und Dienstleister",
+    "file": "documents/FRM-001_Lieferanten_Stammdatenblatt_blanko_SYNTHETISCH.pdf",
+    "issue_date": "2026-11-27",
+    "format": "pdf"
+  },
+  {
+    "document_id": "FRM-002",
+    "title": "Gewerbe-Ummeldung (Muster-Vordruck GewA 2, nicht amtlich) – Blankoformular",
+    "file": "documents/FRM-002_Gewerbeummeldung_GewA2_blanko_SYNTHETISCH.pdf",
+    "issue_date": "2026-01-02",
+    "format": "pdf"
+  },
+  {
+    "document_id": "FRM-003",
+    "title": "Schadenanzeige Betriebshaftpflichtversicherung",
+    "file": "documents/FRM-003_Schadenanzeige_Betriebshaftpflicht_blanko_SYNTHETISCH.pdf",
+    "issue_date": "2024-01-29",
+    "format": "pdf"
+  },
+  {
+    "document_id": "FRM-004",
+    "title": "Unterlagen für die Anfrage des Finanzamts und die EÜR 2026",
+    "file": "documents/FRM-004_Steuerberatung_Unterlagenanforderung_SYNTHETISCH.pdf",
+    "issue_date": "2026-11-25",
+    "format": "pdf"
+  }
+]

@@ -1,0 +1,24 @@
+{
+  "document_id": "CON-002",
+  "title": "Beitragsanpassung Ihrer Betriebshaftpflichtversicherung",
+  "document_type": "premium_adjustment",
+  "group": "contracts",
+  "format": "pdf",
+  "files": [
+    "documents/CON-002_Beitragsanpassung_Betriebshaftpflicht_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "CON-002_Beitragsanpassung_Betriebshaftpflicht_SYNTHETISCH.pdf": "46090733bc528840b2124987fa006d2f93b45344c9fbb47cafe910207f0c7f7a"
+  },
+  "pages": 1,
+  "issuer": "Muster Gewerbe Versicherung AG",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2026-11-16",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "CON-001"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

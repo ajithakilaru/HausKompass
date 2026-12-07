@@ -33,6 +33,7 @@ from document_assistant.business_documents import (
     CATEGORY_LABELS,
     CUSTOMER_INVOICE,
     E_INVOICE,
+    PAYMENT_RECORD,
     REMINDER_OR_CREDIT,
     SUPPLIER_INVOICE,
     TAX_OFFICE,
@@ -49,7 +50,15 @@ from document_assistant.invoices import FIELDS, KIND_LABELS, STATUS_LABELS, TREA
 from document_assistant.invoices import list_invoices as _list_invoices
 
 # What a tax adviser usually asks for; the person can choose otherwise.
-DEFAULT_CATEGORIES = (SUPPLIER_INVOICE, CUSTOMER_INVOICE, E_INVOICE, REMINDER_OR_CREDIT, BANK, TAX_OFFICE)
+DEFAULT_CATEGORIES = (
+    SUPPLIER_INVOICE,
+    CUSTOMER_INVOICE,
+    E_INVOICE,
+    REMINDER_OR_CREDIT,
+    BANK,
+    PAYMENT_RECORD,
+    TAX_OFFICE,
+)
 CSV_COLUMNS = (
     "document",
     "kind",

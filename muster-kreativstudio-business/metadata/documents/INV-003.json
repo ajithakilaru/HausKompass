@@ -1,0 +1,24 @@
+{
+  "document_id": "INV-003",
+  "title": "XRechnung NT-2026-0912 – Sichtansicht",
+  "document_type": "supplier_invoice",
+  "group": "invoices",
+  "format": "xrechnung_xml",
+  "files": [
+    "documents/INV-003_XRechnung_Betriebsausstattung_SYNTHETISCH.xml",
+    "documents/INV-003_XRechnung_Sichtansicht_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "INV-003_XRechnung_Betriebsausstattung_SYNTHETISCH.xml": "2bd2b4f3036c9d20e092b82dd015d6f2d4ff510397c96ebd5442ec552caa6e18",
+    "INV-003_XRechnung_Sichtansicht_SYNTHETISCH.pdf": "65eecc4a43fb985d578c9fab43086bb442bf5a122b2da36a0d816c9c8e0e3a25"
+  },
+  "pages": null,
+  "issuer": "Nähtechnik Muster GmbH",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2026-09-14",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

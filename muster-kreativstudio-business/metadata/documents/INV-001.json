@@ -1,0 +1,22 @@
+{
+  "document_id": "INV-001",
+  "title": "Rechnung NF-2026-10482",
+  "document_type": "supplier_invoice",
+  "group": "invoices",
+  "format": "pdf",
+  "files": [
+    "documents/INV-001_Lieferantenrechnung_Hennamaterial_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "INV-001_Lieferantenrechnung_Hennamaterial_SYNTHETISCH.pdf": "56b4d1257127447050437b03dbcdef88bd05c9214eb401f2d8283f4e29f2f611"
+  },
+  "pages": 1,
+  "issuer": "Naturfarben Muster Handels GmbH",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2026-10-16",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

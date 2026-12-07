@@ -1,0 +1,24 @@
+{
+  "document_id": "FRM-001",
+  "title": "Stammdatenblatt für neue Lieferanten und Dienstleister",
+  "document_type": "supplier_onboarding_form",
+  "group": "forms",
+  "format": "pdf",
+  "files": [
+    "documents/FRM-001_Lieferanten_Stammdatenblatt_blanko_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "FRM-001_Lieferanten_Stammdatenblatt_blanko_SYNTHETISCH.pdf": "c2d7d2aa79531700216abd5a2ca6ed3e8b874f55cc638840d5f0b91ba672ffcb"
+  },
+  "pages": 2,
+  "issuer": "Festsaal Rosengarten Muster GmbH",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2026-11-27",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "REV-001"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

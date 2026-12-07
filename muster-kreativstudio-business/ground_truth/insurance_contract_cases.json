@@ -1,0 +1,152 @@
+[
+  {
+    "case_id": "IC-01",
+    "question_de": "Ist die Ablehnung des Schadens SCH-2026-0815 durch den Versicherungsschein gedeckt?",
+    "documents": [
+      "CON-003",
+      "CON-001"
+    ],
+    "expected_finding": "confirmed_exclusion",
+    "expected_answer_de": "Ja. CON-003 stützt sich auf Klausel A 4.5; der Versicherungsschein schließt dort Nachbesserung und die Wiederholung der eigenen Leistung aus. Die Forderung (220,00 EUR für die Korrektur) fällt darunter.",
+    "citations": [
+      {
+        "document_id": "CON-003",
+        "file": "CON-003_Ablehnung_Versicherungsschaden_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Nach Klausel A 4.5 Ihres Versicherungsscheins"
+      },
+      {
+        "document_id": "CON-001",
+        "file": "CON-001_Betriebshaftpflicht_Versicherungsschein_SYNTHETISCH.pdf",
+        "page": 2,
+        "quote": "Wiederholung der eigenen Leistung (Erfüllungsansprüche)."
+      }
+    ],
+    "confidence": "high",
+    "category": "insurance_contract",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "IC-02",
+    "question_de": "Beim Bügeln wird der Seidenstoff einer Kundin versengt. Ist das in der Betriebshaftpflicht versichert?",
+    "documents": [
+      "CON-001"
+    ],
+    "expected_finding": "covered_with_deductible",
+    "expected_answer_de": "Nach dem Versicherungsschein ja: Bearbeitungsschäden an Sachen von Kundinnen und Kunden sind nach Klausel A 2.3 bis 10.000,00 EUR versichert, mit 150,00 EUR Selbstbeteiligung. Die Entscheidung im Einzelfall trifft der Versicherer.",
+    "citations": [
+      {
+        "document_id": "CON-001",
+        "file": "CON-001_Betriebshaftpflicht_Versicherungsschein_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Bearbeitungsschäden an Sachen von Kundinnen und Kunden"
+      }
+    ],
+    "confidence": "medium",
+    "missing_evidence": [
+      "BHV-AVB 2024 (nicht beigefügt)"
+    ],
+    "category": "insurance_contract",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "IC-03",
+    "question_de": "Eine Kundin bekommt nach einem Henna-Tattoo mit „schwarzem Henna“ (PPD) eine allergische Reaktion. Leistet die Versicherung?",
+    "documents": [
+      "CON-001"
+    ],
+    "expected_finding": "confirmed_exclusion",
+    "expected_answer_de": "Nein. Klausel A 4.2 schließt Personenschäden durch Farbstoffe mit PPD („schwarzes Henna“) aus. Laut Rechnung REV-001 arbeitet das Studio mit Naturhenna ohne PPD.",
+    "citations": [
+      {
+        "document_id": "CON-001",
+        "file": "CON-001_Betriebshaftpflicht_Versicherungsschein_SYNTHETISCH.pdf",
+        "page": 2,
+        "quote": "para-Phenylendiamin (PPD"
+      },
+      {
+        "document_id": "REV-001",
+        "file": "REV-001_Ausgangsrechnung_Henna_Event_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Naturhenna ohne PPD"
+      }
+    ],
+    "confidence": "high",
+    "category": "insurance_contract",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "IC-04",
+    "question_de": "Vergleiche den Beitrag der Betriebshaftpflicht laut Versicherungsschein und Beitragsanpassung.",
+    "documents": [
+      "CON-001",
+      "CON-002",
+      "FIN-004"
+    ],
+    "expected_finding": "change_announced",
+    "expected_values": {
+      "old": "240.00",
+      "new": "300.00",
+      "increase": "60.00",
+      "increase_percent": "25.00",
+      "effective": "2027-02-01",
+      "applies_on_as_of": "240.00",
+      "termination_deadline": "2026-12-16"
+    },
+    "expected_answer_de": "Bis 31.01.2027 gilt 240,00 EUR im Jahr, ab 01.02.2027 300,00 EUR (+60,00 EUR, +25,00 %). Gleiche Police BHV-24-0047110; Kündigung wegen der Erhöhung bis 16.12.2026 möglich.",
+    "citations": [
+      {
+        "document_id": "CON-001",
+        "file": "CON-001_Betriebshaftpflicht_Versicherungsschein_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Jahresbeitrag: 240,00 EUR"
+      },
+      {
+        "document_id": "CON-002",
+        "file": "CON-002_Beitragsanpassung_Betriebshaftpflicht_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "60,00 EUR (25,00 %)"
+      }
+    ],
+    "confidence": "high",
+    "category": "insurance_contract",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "IC-05",
+    "question_de": "Vergleiche den Preis des Software-Abonnements vor und nach der Preisänderung.",
+    "documents": [
+      "CON-005",
+      "CON-006"
+    ],
+    "expected_finding": "change_announced",
+    "expected_values": {
+      "old": "25.00",
+      "new": "35.00",
+      "monthly_increase": "10.00",
+      "yearly_increase": "120.00",
+      "increase_percent": "40.00",
+      "effective": "2027-01-01",
+      "applies_on_as_of": "25.00",
+      "subscription": "ABO-55120"
+    },
+    "expected_answer_de": "Gleiches Abo ABO-55120: bisher 25,00 EUR, ab 01.01.2027 35,00 EUR im Monat (+10,00 EUR, +40 %, 120,00 EUR im Jahr). Am Stichtag gilt noch 25,00 EUR.",
+    "citations": [
+      {
+        "document_id": "CON-005",
+        "file": "CON-005_Softwareabonnement_Auftragsbestaetigung_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Abo-Nummer: ABO-55120"
+      },
+      {
+        "document_id": "CON-006",
+        "file": "CON-006_Softwareabonnement_Preiserhoehung_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "10,00 EUR im Monat, 120,00 EUR im Jahr"
+      }
+    ],
+    "confidence": "high",
+    "category": "insurance_contract",
+    "as_of": "2026-12-04"
+  }
+]

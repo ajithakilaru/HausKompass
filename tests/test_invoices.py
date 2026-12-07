@@ -238,6 +238,26 @@ class FiveInvoicesTests(_InvoiceTestCase):
         # Neither is hidden or removed: a person decides which to keep.
         self.assertEqual(totals(invoices, INCOMING).count, 3)
 
+    def test_a_file_whose_supplier_was_not_read_goes_with_the_one_supplier_of_its_number(self) -> None:
+        self._five()
+        copy = self._named("lieferantenrechnung-kopie.pdf")
+        # As a PDF view of an XRechnung, where the supplier is not found on the page.
+        correct_invoice(copy.document_id, {"supplier": ""})
+
+        [group] = possible_duplicates(list_invoices())
+
+        self.assertEqual(
+            {invoice.filename for invoice in group}, {"lieferantenrechnung.pdf", "lieferantenrechnung-kopie.pdf"}
+        )
+        # Another total: not the same invoice.
+        correct_invoice(copy.document_id, {"gross": "480,00"})
+        self.assertEqual(possible_duplicates(list_invoices()), [])
+        correct_invoice(copy.document_id, {"gross": "476,00"})
+        # A second supplier with the same number: which one it is from is not known.
+        other = samples.letter("Andere Teile AG", "Hafenweg 1 · 20095 Hamburg", samples.US, invoices_of.SUPPLIER_BODY)
+        self._add("andere.pdf", samples.pdf(other))
+        self.assertEqual(possible_duplicates(list_invoices()), [])
+
     def test_a_credit_note_is_linked_to_its_invoice_and_counts_against_it(self) -> None:
         ids = self._five()
         invoices = list_invoices()
@@ -711,10 +731,19 @@ class InvoicePageTests(_InvoiceTestCase):
                 "Open, to pay": "476,00 EUR",
                 "Outgoing invoices": "2",
                 "Open, to receive": "642,60 EUR",
+                # "Cash in and out" counts every invoice as not settled, whatever its status:
+                # the supplier invoice once, though it is saved twice, and the supplier's credit note as cash in.
+                "Cash to come in": "1.047,20 EUR",
+                "Cash to go out": "476,00 EUR",
+                "Difference": "571,20 EUR",
             },
         )
         captions = [caption.value for caption in app.caption]
         self.assertTrue(any("3 invoice(s) have no payment status yet" in caption for caption in captions), captions)
+        # The supplier invoice saved twice is counted once; a note names the file left out.
+        [left_out] = [caption for caption in captions if "is left out: it looks like a copy of" in caption]
+        self.assertIn("lieferantenrechnung.pdf", left_out)
+        self.assertIn("lieferantenrechnung-kopie.pdf", left_out)
         text = self._text(app)
         self.assertIn("**17.11.2026** (14 day(s) overdue) · Invoice RT-2026-0815 · Incoming · 476,00 EUR", text)
         self.assertIn("**04.12.2026** (due in 3 days) · Invoice 2026-032 · Outgoing", text)

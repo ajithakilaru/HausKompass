@@ -1,0 +1,22 @@
+{
+  "document_id": "FIN-001",
+  "title": "Kontoauszug Nr. 11/2026",
+  "document_type": "bank_statement",
+  "group": "finance",
+  "format": "pdf",
+  "files": [
+    "documents/FIN-001_Kontoauszug_November_2026_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "FIN-001_Kontoauszug_November_2026_SYNTHETISCH.pdf": "73192c8191220347120a7b96a1fef6d2cd633e450983964bc0bd12e7df99f43a"
+  },
+  "pages": 2,
+  "issuer": "Testbank Musterbach eG",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2026-12-01",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

@@ -85,6 +85,19 @@ def _account_page(directory: str, page: str) -> None:
                 )
             elif page == "conversations":
                 render_conversations_page()
+            elif page == "confirm":
+                from types import SimpleNamespace
+
+                from document_assistant.calendar_ui import render_calendar_confirmation
+                from document_assistant.document_extraction import DueDate
+
+                letter = SimpleNamespace(
+                    due_dates=[
+                        DueDate(date="2026-12-01", description="Kita fee", page=1),
+                        DueDate(date="2026-12-15", description="Last day to object", page=2),
+                    ]
+                )
+                render_calendar_confirmation(letter, "doc-2", "kita.pdf")
             else:
                 render_document_library(None, "test-model")
         finally:
@@ -149,9 +162,44 @@ class AccountPageTests(unittest.TestCase):
             [button.label for button in app.button],
             ["◀", "▶", "Source: strom.pdf, page 1", "Done", "Remove"],
         )
-        # The deadline is three days away, so its reminder is already shown.
-        self.assertEqual([header.value for header in app.subheader], ["Open deadlines"])
+        # The deadline is three days away, so it is listed at the top.
+        self.assertEqual(
+            [header.value for header in app.subheader], ["Due in the next 30 days", "Open deadlines"]
+        )
+        self.assertIn("(due in 3 days): Pay the electricity bill · 📄 Source: strom.pdf, page 1", text)
+        # The reminder is not listed a second time; nothing is overdue.
+        self.assertEqual(len(app.warning) + len(app.error), 0)
         self.assertEqual(len(app.get("download_button")), 1)
+
+    def test_a_deadline_from_a_letter_can_repeat_every_month(self) -> None:
+        from datetime import date
+        from pathlib import Path
+        from unittest import mock
+
+        from document_assistant import document_store
+        from document_assistant.calendar_store import MONTHLY, ONCE, list_calendar_events
+        from document_assistant.document_store import set_user_id_provider
+
+        app = self._page("confirm")
+        self.assertEqual(
+            [box.options for box in app.selectbox][:2], [["Once", "Weekly", "Monthly"]] * 2
+        )
+        app.selectbox(key="calendar_repeat_doc-2_0").select_index(2)
+        app.button[0].click().run()
+        self.assertEqual(len(app.exception), 0, app.exception)
+
+        with mock.patch.object(document_store, "USERS_DIRECTORY", Path(self.directory) / "users"):
+            set_user_id_provider(lambda: "issuer|test")
+            try:
+                saved = list_calendar_events(document_id="doc-2")
+            finally:
+                set_user_id_provider(None)
+        self.assertEqual(
+            sorted((event.title, event.repeats, event.first_date) for event in saved),
+            [("Kita fee", MONTHLY, date(2026, 12, 1)), ("Last day to object", ONCE, None)],
+        )
+        # Both are in the calendar now, the monthly one by its first date.
+        self.assertEqual(sum("in your calendar" in element.value for element in app.markdown), 2)
 
     def test_the_source_of_a_deadline_opens_the_document(self) -> None:
         app = self._page("calendar")
@@ -214,6 +262,44 @@ class AccountPageTests(unittest.TestCase):
         self.assertEqual(grid.count("Pay the electricity bill</div>"), 2)
         self.assertIn(">⏰ Pay the electricity bill</div>", grid)
         self.assertNotIn("strom", grid)
+
+    def test_the_month_grid_shows_every_date_of_a_repeating_payment(self) -> None:
+        from datetime import date
+
+        from document_assistant.calendar_store import MONTHLY, WEEKLY, CalendarEvent
+        from document_assistant.calendar_ui import _month_grid
+
+        def payment(title: str, repeats: str, first: date, done_through: date | None = None) -> CalendarEvent:
+            return CalendarEvent(
+                event_id=1,
+                document_id="doc-1",
+                filename="kita.pdf",
+                due_date=first,
+                title=title,
+                page=1,
+                remind_days_before=1,
+                done=False,
+                repeats=repeats,
+                first_date=first,
+                done_through=done_through,
+            )
+
+        grid = _month_grid(
+            2027,
+            2,
+            [
+                payment("Kita fee", MONTHLY, date(2026, 10, 31)),
+                payment("Lunch money", WEEKLY, date(2027, 2, 1), done_through=date(2027, 2, 8)),
+            ],
+        )
+
+        # The grid of February 2027 is its four weeks, Monday 1 to Sunday 28:
+        # the fee falls on the 28th, the last day of the month.
+        self.assertEqual(grid.count(">Kita fee</div>"), 1)
+        self.assertIn('<td class=""><div class="day">28</div><div class="event" title="Kita fee">', grid)
+        # Every Monday; the first two are marked done.
+        self.assertEqual(grid.count(">Lunch money</div>"), 4)
+        self.assertEqual(grid.count('<div class="event done" title="Lunch money">'), 2)
 
     def test_conversations_page_shows_a_saved_conversation_and_deletes_it(self) -> None:
         app = self._page("conversations")

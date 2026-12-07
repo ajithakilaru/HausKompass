@@ -381,11 +381,28 @@ It is for a German Einzelunternehmen with at most five employees.
   linked to an entry (for example the Gewerbeanmeldung to the type of
   business). A link supports an entry, it does not prove it; a document of
   another workspace cannot be linked.
-- **Personal data only on request.** "Use data from my Personal workspace"
-  reads nothing until "Look up my personal data" is clicked, then offers the
-  names and addresses from the personal letters, and fills the form only on
-  "Use this name and address". Nothing is saved before "Save business
-  profile". The personal tax ID is never offered: a business has other numbers.
+- **Filled from the business documents on request.** "Use data from my
+  business documents" reads nothing until "Fill in from my business
+  documents" is clicked. It then reads the documents of the open business
+  workspace, never the Personal workspace. From the Gewerbeanmeldung (as a
+  letter with "Label: value" lines or as the GewA 1 form, whose numbered
+  fields have the value on the line below) it takes the type of business,
+  the owner's name, the trading name, the address of the premises, the
+  activity and its start, the date of registration, the commercial register,
+  and the phone and e-mail of the form's own fields, never the office's
+  letterhead; a Gewerbeummeldung gives the new address of the premises. A
+  letter of the tax office gives the tax number; the invoices the business
+  wrote give the trading name, VAT ID, tax number, and the small-business
+  rule. Only invoices whose direction is known to be outgoing count, so a
+  supplier's VAT ID is never taken. A value from a confirmed document wins,
+  then the one of the newest document. Blank forms are skipped. Entries
+  already made are kept, the notice names the document of each value, and
+  nothing is saved before "Save business profile".
+- **Documents saved on the Documents page count too.** A document saved
+  there in a business workspace is classified as an Inbox upload is, so
+  the profile, the forms, Invoices, and the Action center see it.
+  Documents saved there before this existed are classified once when the
+  workspace is opened. The reading is the app's own; no AI model is used.
 - **Storage.** The profile is in the workspace's encrypted database, so it is
   not readable from Personal or from another workspace, and it is part of the
   download in that workspace's folder. `sensitive_values()` lists the entries
@@ -414,11 +431,38 @@ the search vectors. What is new is in four small modules:
 | `business_documents.py` | The business row of a document: category, direction, confidence, review status, values, uploaded file, invoice XML |
 
 **Categories:** business registration, tax office letter, supplier invoice,
-customer invoice, e-invoice, bank record, commercial rental agreement,
+customer invoice, e-invoice, bank record, payment advice, receipt, or cash
+report, commercial rental agreement,
 business liability insurance, commercial property insurance, supplier or
 customer contract, subscription or
 utility agreement, chamber or authority correspondence, payment reminder or
 credit note, and "other".
+
+**Payment advice, receipt, or cash report.** Such a record names the invoice
+it pays ("Rechnung MKS-2026-041", "Rechnungsdatum"), so its words look like
+an invoice's. Its title decides first (`record_category`): the file name, or
+a line near the top, before the salutation, that starts with "Zahlungsavis",
+"Quittung", "Kassenbericht", "Kassenbuch", "Zahlungsbestätigung", "payment
+advice", or "receipt" makes it a payment record, and one that starts with
+"Kontoauszug" a bank record. A title that also says "Rechnung" ("Rechnung /
+Quittung" of a cash sale) stays an invoice, and a checklist in a letter
+that lists a "Kassenbericht" does not count. A payment record is no invoice
+and is not in the Invoices page or its totals; like a bank record it is
+offered as evidence of a payment, read for the bookings of the Cash flow
+import, and exported for the tax adviser. Documents read as invoices before
+are moved once a session (`records_out_of_invoices`), unless a person put
+them among the invoices or payments of them are recorded; the reason is
+noted with the document.
+
+**A letter that asks for documents.** A tax adviser's request lists the
+documents to send ("Gutschrift ... zur Rechnung", "Gewerbemietvertrag"), and
+their words would make it a credit note or a lease. The lines after "folgende
+Unterlagen", "Checkliste", or "Bitte reichen Sie ... ein" are left out of the
+words that decide the category (`without_listed_documents`), up to a line
+such as "Frist", "Bitte", or "Mit freundlichen Grüßen", at most 40 lines; the
+deadline in the letter is still found. A letter that names "Finanzamt" only in
+its text is not the tax office's own: a line that starts with "Finanzamt", its
+letterhead or signature, counts five times as much as the word in a sentence.
 
 **No model classifies or extracts.** The category comes from weighted words
 typical of each kind of document; the confidence (0 to 1) says how clearly
@@ -487,6 +531,8 @@ invoice it is about.
 | `invoice_checks.py` | Findings, e-invoice rules, duplicates, links, totals, due dates, payment evidence |
 | `invoice_payments.py` | Payments and credit notes of an invoice, matched to cash-flow transactions; reversal |
 | `invoice_payments_ui.py` | The "Payments" part of one invoice's page |
+| `invoice_cash_ui.py` | "Cash in and out": what is open by side, with Done or not done per invoice, and the payments found in the cash flow |
+| `invoice_matching.py` | Which saved transactions may pay which open invoices: by invoice number, or by party and the exact open amount |
 | `einvoice.py` | Now also reads delivery date, VAT breakdown, payment and order references, lines |
 
 **No model reads or checks an invoice.** A value is read only where a line
@@ -494,10 +540,67 @@ names it ("Rechnungsnummer: ...", "Umsatzsteuer 19 %: ...", "Zahlbar bis
 ..."), and keeps its page and line; the detail page shows "Source: page 1"
 next to it. One value can be calculated: the due date from "zahlbar innerhalb
 von 14 Tagen" and the invoice date, shown as "Calculated from page 1".
-Amounts are `Decimal`, never floats, and are stored as text.
+Amounts are `Decimal`, never floats, and are stored as text. A label that
+ends in a colon takes the value on the line below it ("Rechnungsbetrag
+brutto:" / "350,00 EUR"), as invoices laid out as tables write them. Invoices
+read by an earlier version without a total are read again from the saved
+document once a session; only their empty fields that no person corrected
+are filled, each with the history line "Read again from the saved document".
+
+**Cash in and out** (`invoice_cash_ui.py`) counts every invoice as not settled
+until it is marked done, whatever its payment status. Receivables (outgoing
+invoices, and credit notes received) are cash to come in; payables are cash
+to go out; each side is a table with the open amount per invoice, added up by
+currency. Ticking "Done" records a confirmed payment of what is open, dated
+today, in the cash flow (`record_payment`, a new transaction); unticking
+reverses the payments of the invoice with the reason "Marked not done". A
+status set by hand without recorded payments is only changed (to paid or
+open), because no money of it was ever entered. Invoices whose direction is
+not known are in neither side until a person chooses one in the table.
+Files that look like the same invoice (a PDF and its XRechnung, a copy
+uploaded again) are counted once: the file added first is in the table, and
+a note names each one left out (`later_copies`), as on the dashboard and
+for the assistant.
+
+**Payments found in the cash flow** (`invoice_matching.py`). Bookings that
+came in by import (a bank export, a bank statement, a cash report) are
+transactions without a link to the invoices they pay. Above the tables, the
+section lists the transactions that may pay an open invoice, in code and
+without a model: one fits when it goes the right way (money out for a
+payable, in for a receivable), is in the invoice's currency, still has an
+amount that pays no invoice, and either names the invoice number or payment
+reference in its text or counterparty (separators do not matter:
+"RT20260900" names RT-2026-0900), or, naming none, has the invoice's party as
+counterparty and exactly the open amount, not before the invoice date, with
+no other transaction or invoice fitting the same way. A match pays what is
+open or what is left of the transaction, whichever is less, so a part
+payment leaves the rest open. Nothing is linked by itself: the person
+unticks any that is not the payment and clicks "Record the ticked payments";
+each is then recorded as a payment by its own transaction
+(`record_payment(…, transaction_id=…)`), dated as it was paid and counted
+once. After an import, the message says how many of the new transactions
+may pay open invoices. With the synthetic documents, the bank statement and
+the cash report pay INV-001 (350,00), INV-004 (175,00), REV-001 (650,00), and
+100,00 of REV-002, which leaves 180,00 open. An invoice number on the line
+below its label ("Rechnungsnummer:" over "MKS-2026-041") is read as well.
 
 **Incoming or outgoing** is the direction of the business document, decided
-in the inbox from the business profile. The one who writes an invoice, a
+in the inbox from the business profile. When the profile cannot decide, the
+words of the file name do: "Lieferantenrechnung", "Eingangsrechnung", or
+"supplier invoice" is incoming; "Ausgangsrechnung", "Kundenrechnung", or
+"customer invoice" outgoing. Then the prefix of the number the file name
+starts with (`PREFIX_DIRECTIONS`): "INV-" and "ER-" incoming, "REV-" and "AR-"
+outgoing; another prefix, or the word "Rechnung" alone, decides nothing. A
+reminder or a credit note whose file name names another document
+("Gutschrift_zu_INV-002") goes the way of that invoice; only when that
+invoice gives no direction does its own prefix decide. A name that says the
+document records a payment or lists money ("Zahlungsavis", "Quittung",
+"Kassenbericht", "Kontoauszug", "Zahlungsbestätigung", "receipt", "payment
+advice") gets no direction from its name at all, so "REV-003_Zahlungsavis_REV-001"
+is not counted as a second invoice. Saved invoices whose direction is not
+known get one this way too (`directions_from_file_names`), unless a person
+decided on them; the reason is noted with the document and in the invoice's
+history. The one who writes an invoice, a
 credit note, or a reminder is taken as the supplier.
 
 **Findings** say what the app saw, not whether an invoice is valid:
@@ -531,8 +634,11 @@ there.
 **Possible duplicates.** The same file uploaded twice is refused by its hash
 in the inbox. Two different files are a possible duplicate when they are of
 one kind and one supplier and have the same number, or, without a number, the
-same date and total. Both stay; the page warns that their amounts are counted
-twice until one is deleted.
+same date and total. A file whose supplier was not read, such as the PDF view
+of an XRechnung, goes with the files of the one supplier that has its number,
+if their totals do not differ; if two suppliers have that number, it goes with
+neither. Both stay; the page warns that their amounts are counted twice until
+one is deleted.
 
 **Reminders and credit notes** are linked to the invoice whose number they
 name, if it is in the workspace. A reminder adds nothing to the totals; a
@@ -1045,7 +1151,8 @@ a link that opens the saved document.
 
 **Export for the tax adviser** (`business_export.py`), for the period of the
 dashboard and the categories chosen (by default invoices, e-invoices,
-reminders and credit notes, bank records, letters of the tax office):
+reminders and credit notes, bank records, payment advices, receipts and
+cash reports, letters of the tax office):
 
 | File | Holds |
 |---|---|
@@ -1076,7 +1183,8 @@ not an Einnahmenüberschussrechnung, and not tax advice, and the page says so.
 
 | Module | Does |
 |---|---|
-| `cash_flow.py` | The transaction: checking an entry, adding, changing, deleting, restoring, history; the opening balance |
+| `cash_flow.py` | The transaction: checking an entry, adding, changing, deleting, restoring, history |
+| `cash_flow_opening.py` | The opening balance, of all accounts or of one, and its history |
 | `cash_flow_queries.py` | Filter, sort, pages; the sums by currency; the balance on a day |
 | `cash_flow_categories.py` | The categories of a workspace: adding, renaming, archiving, deleting; sums by category |
 | `cash_flow_recurring.py` | Recurring entries, the days they fall on, planned entries, marking one as completed |
@@ -1103,7 +1211,7 @@ not an Einnahmenüberschussrechnung, and not tax advice, and the page says so.
 amount is always above 0 and at most 999.999.999,99, and the type says
 whether the money came in or went out.
 
-**Seven types, and what each does:**
+**Nine types, and what each does:**
 
 | Type | Operating result | Balance |
 |---|---|---|
@@ -1113,11 +1221,31 @@ whether the money came in or went out.
 | Private withdrawal | – | − |
 | Loan receipt | – | + |
 | Loan repayment | – | − |
+| Deposit paid (Kaution) | – | − |
+| Deposit returned | – | + |
 | Internal transfer | – | – |
+
+A deposit, such as the Mietkaution of a lease, is money the business still
+owns: paying it lowers the balance but is no expense, and getting it back is
+no income. The Cash flow page lists deposits under the totals when there
+are any, and the annual report has a row for each.
 
 A transfer between the business's own accounts (bank to cash box) is shown in
 the list and counted as a transfer only: it is in no sum of income or
-expenses and does not change the balance. Only operating income and operating
+expenses and does not change the balance of all accounts together.
+
+**Accounts.** Each transaction is on the bank account or the cash box
+(`account`; empty means: the cash box when it was paid in cash, else the
+bank account). The balance of each account is counted on its own, from an
+opening balance of its own (`balance_on(…, account=…)`, `account_balances`).
+A transfer is saved on each account it touches, with its direction
+(`transfer_direction`: into or out of that account), so it raises one
+balance and lowers the other; a transfer without a direction changes no
+account balance, and the page says how many there are. The summary shows
+the balance of each account that has an opening balance, next to the
+balance of all accounts together. With the synthetic data, the bank account
+goes from 1.487,01 to 1.299,01 in November 2026 and the October statement
+ends at 1.487,01. Only operating income and operating
 expenses have a category, and only one of their own kind. Amounts in different currencies are never added to each
 other.
 
@@ -1137,7 +1265,8 @@ delete: the row stays, leaves every list and sum, and can be restored with
 
 **The opening balance** is what the business had at the start of a day.
 Transactions from that day on are added to it; earlier ones are taken to be
-in it already. Each time it is set, a new version is kept.
+in it already. Each time it is set, a new version is kept. It is set for all
+accounts together, for the bank account, or for the cash box.
 
 **The functions** follow the convention of the other modules: the app has no
 HTTP server, so the "API" is the functions of `cash_flow.py` and
@@ -1305,21 +1434,39 @@ person has seen every row and confirmed.
    is chosen as decimal separator (the app proposes the one the file uses).
    Without a type column, the sign gives it: above 0 is operating income,
    below 0 an operating expense. Types can be written in German or English
-   ("Einnahme", "Ausgabe", "Privatentnahme", "Umbuchung", …). Categories
-   are found by ID, name, former name, or German alias ("Miete",
+   ("Einnahme", "Ausgabe", "Privatentnahme", "Umbuchung", "Kaution", …),
+   and as other tools name them (`owner_withdrawal`, `security_deposit`).
+   Categories are found by ID, name, former name, or German alias ("Miete",
    "Material"); without one, "Other income" or "Other operating expenses" is
-   used, and the row says so.
+   used, and the row says so. Category names of the file that are not
+   categories yet are listed above the table, each once, with the button
+   "Add them as new categories" (`missing_categories`,
+   `add_missing_categories`); nothing is added without that click.
+   An optional "Account" column ("account", "Kontoart") puts a row on the
+   bank account ("Bank", "Girokonto", "Geschäftskonto") or the cash box
+   ("Kasse", "bar", "cash"); rows that name none take the account chosen
+   for the file. A column named "Konto" or "Account number" is not taken
+   for it, since it usually holds an IBAN. When the file's amounts have
+   signs, a transfer below 0 went out of its account and one above 0 came
+   in; a file without signs leaves the direction open. A column of signed
+   amounts ("signed amount") is proposed before an unsigned one.
+   An optional "Status" column ("status", "Buchungsstatus") keeps rows that
+   are only planned ("planned", "geplant", "vorgemerkt", "pending", …) out:
+   they need a correction, as does any row dated after today. Planned
+   payments belong on the "Planned and recurring" tab.
 5. **Preview and validation.** Each row is *ready*, a *possible duplicate*,
    or *needs a correction*, with the reason: a date that does not exist, an
    amount that is not one or is 0, an unknown type, a negative amount for
    income, an unknown or ambiguous category, a different number of cells,
+   a planned row or a date after today,
    or text that starts like a spreadsheet formula (`=`, `+`, `@`, …). Every
    row then passes the same checks as a transaction entered by hand.
 6. **Corrections.** A cell can be corrected in the preview table; the
    corrected row is checked again and marked "corrected by you". Rows can be
    left out.
-7. **Duplicates.** A row is a possible duplicate if a saved transaction has
-   the same type, amount, and currency within 3 days and the same day,
+7. **Duplicates.** A row is a possible duplicate if a saved transaction on
+   the same account has the same type, amount, and currency within 3 days
+   and the same day,
    counterparty, or description; or if the same row came earlier in the
    file; and the whole file is flagged if it was imported before (same
    SHA-256). Possible duplicates are imported only when ticked.
@@ -1338,6 +1485,28 @@ person has seen every row and confirmed.
     transactions are deleted the usual, reversible way (with "Import imp-…
     rolled back: reason" in their history); the batch stays listed as rolled
     back. It is refused while one of its transactions pays an invoice.
+
+**From the documents of the workspace.** Under "Import from", the tab also
+offers "A bank statement or cash report in your documents"
+(`cash_flow_documents.py`). The PDFs saved in the inbox are read in code, no
+model: a booking is a date, its text, and an amount, on one line
+("Buchungstag 16.11.2026 … -476,00") or as a table read cell by cell. An
+amount with a sign says itself whether money came in or went out; one
+without (a cash report with "Einnahme" and "Ausgabe" columns) is told by the
+balance after it, compared with the one before ("Anfangsbestand", "Alter
+Kontostand"); a booking neither tells is left out and counted, never
+guessed. "Privatentnahme", "Privateinlage", and "Geldtransit" or
+"Bareinzahlung" give the type; otherwise the sign does. The bookings are
+written as a CSV file in memory (named after the document, `….pdf.csv`) and
+go through the same preview, duplicate check, confirmation, and rollback.
+A cash report ("Kassenbericht", "Kassenbuch") is imported on the cash box,
+any other statement on the bank account; the account can be changed before
+the import. So the 300,00 Geldtransit is saved twice, out of the cash box
+and into the bank account, and neither is a duplicate of the other.
+Only documents with at least one booking are offered, bank records first.
+With the synthetic documents in `muster-kreativstudio-business/documents`,
+the two bank statements give 13 and 10 bookings and the cash report 7, each
+summing to the change of the balance the document states.
 
 Only a business workspace imports, and only into the open one: the tables are
 in its own database, so another workspace or account never sees a batch.
@@ -2557,13 +2726,14 @@ document_assistant/
 ├── invoice_checks.py      Findings, duplicates, links, totals of invoices
 ├── invoices_ui.py, invoice_detail_ui.py   The Invoices page and one invoice
 ├── invoice_payments.py, invoice_payments_ui.py   Payments of invoices in the cash flow
-├── cash_flow.py, cash_flow_queries.py   Cash flow: transactions, opening balance; filter, sort, pages, sums
+├── cash_flow.py, cash_flow_opening.py, cash_flow_queries.py   Cash flow: transactions, opening balance; filter, sort, pages, sums
 ├── cash_flow_categories.py, cash_flow_recurring.py   Categories; recurring and planned entries
 ├── cash_flow_ui.py, cash_flow_plan_ui.py   The Cash flow page and its tabs
 ├── cash_flow_dashboard.py, cash_flow_charts.py, cash_flow_dashboard_ui.py   Its dashboard
 ├── cash_flow_comparison.py, cash_flow_comparison_charts.py, cash_flow_comparison_report.py,
 │   cash_flow_comparison_ui.py   Year-over-year comparison, its charts and reports
 ├── cash_flow_csv.py, cash_flow_import.py, cash_flow_import_ui.py   CSV import: reading, preview, batches, rollback
+├── cash_flow_documents.py   Bookings of bank statements and cash reports in the inbox, for the import
 ├── cash_flow_reports.py, cash_flow_reports_ui.py   Management cash-flow reports and their downloads
 ├── business_events.py, business_event_detection.py   Business deadlines: the events and finding them
 ├── business_rules.py      Legal deadlines: versioned rules with their sources

@@ -12,9 +12,11 @@ import streamlit as st
 
 from document_assistant import database
 from document_assistant.cash_flow import (
+    ACCOUNT_LABELS,
     CHANGE_LABELS,
     DEFAULT_CURRENCY,
     FIELD_LABELS,
+    INTERNAL_TRANSFER,
     KIND_OF,
     LONGEST_DESCRIPTION,
     LONGEST_NAME,
@@ -23,21 +25,21 @@ from document_assistant.cash_flow import (
     PAYMENT_METHOD_LABELS,
     RECONCILIATION_LABELS,
     SIGNS,
+    TRANSFER_LABELS,
     TYPE_LABELS,
     UNRECONCILED,
     CashFlowError,
     Transaction,
     add_transaction,
     delete_transaction,
-    opening_balance,
     restore_transaction,
-    set_opening_balance,
     transaction_history,
     update_transaction,
 )
 from document_assistant.cash_flow_comparison_ui import render_year_comparison
 from document_assistant.cash_flow_dashboard_ui import render_cash_flow_dashboard
 from document_assistant.cash_flow_import_ui import render_import
+from document_assistant.cash_flow_opening import opening_balance, set_opening_balance
 from document_assistant.cash_flow_plan_ui import (
     MESSAGE_KEY,
     PROBLEMS_KEY,
@@ -50,10 +52,12 @@ from document_assistant.cash_flow_queries import (
     DEFAULT_SORT,
     SORT_LABELS,
     Filter,
+    account_balances,
     balance_on,
     find_transactions,
     list_transactions,
     totals,
+    transfers_without_direction,
 )
 from document_assistant.cash_flow_reports_ui import render_reports
 from document_assistant.document_store import DocumentRecord, list_documents
@@ -136,14 +140,21 @@ def _edit(transaction_id: int | None) -> None:
     st.session_state.pop(PROBLEMS_KEY, None)
 
 
+def _opening_key(account: str, name: str) -> str:
+    """A key of each account for the fields of the opening balance, so each shows its own."""
+    return f"cash_opening_{name}_{account or ALL}"
+
+
 def _save_opening() -> None:
     state = st.session_state
+    account = state.get("cash_opening_account", "")
     try:
         set_opening_balance(
-            state.get("cash_opening_date"),
-            state.get("cash_opening_amount", ""),
-            state.get("cash_opening_currency", DEFAULT_CURRENCY),
-            state.get("cash_opening_note", ""),
+            state.get(_opening_key(account, "date")),
+            state.get(_opening_key(account, "amount"), ""),
+            state.get(_opening_key(account, "currency"), DEFAULT_CURRENCY),
+            state.get(_opening_key(account, "note"), ""),
+            account=account,
         )
     except CashFlowError as error:
         _fail("opening", error)
@@ -209,9 +220,18 @@ def _render_form(
         if kind in KIND_OF:
             current = editing.category if editing else ""
             _choice(t("Category"), category_options(KIND_OF[kind], current), category_key, current, translate=False)
+        elif kind == INTERNAL_TRANSFER:
+            _choice(
+                t("Transfer direction"),
+                TRANSFER_LABELS,
+                _key(target, "transfer_direction"),
+                editing.transfer_direction if editing else "",
+                empty=t("Not stated"),
+            )
+            st.caption(t("Into or out of the account below. Of both accounts together, a transfer changes nothing."))
         else:
             st.caption(t("This type has no category and is neither income nor an expense."))
-    first, second, third = st.columns(3)
+    first, second, third, fourth = st.columns(4)
     first.text_input(
         t("Amount"),
         value=_plain(editing.amount) if editing else "",
@@ -232,6 +252,14 @@ def _render_form(
             _key(target, "payment_method"),
             editing.payment_method if editing else "",
             empty=t("Not stated"),
+        )
+    with fourth:
+        _choice(
+            t("Account"),
+            ACCOUNT_LABELS,
+            _key(target, "account"),
+            editing.account if editing else "",
+            empty=t("By the payment method"),
         )
     first, second = st.columns(2)
     first.text_input(
@@ -328,13 +356,55 @@ def _render_summary(transactions: list[Transaction], today: date) -> None:
                 transfers=money(sums.internal_transfers, currency),
             )
         )
+        if sums.deposits_paid or sums.deposits_returned:
+            st.caption(
+                t(
+                    "Deposits paid {paid} and returned {returned}: they change the balance, but are no expense "
+                    "and no income.",
+                    paid=money(sums.deposits_paid, currency),
+                    returned=money(sums.deposits_returned, currency),
+                )
+            )
     if balance is None:
         st.caption(t("Set an opening balance below to see the balance."))
+    _render_account_balances(transactions, today)
+
+
+def _render_account_balances(transactions: list[Transaction], today: date) -> None:
+    """The balance of the bank account and of the cash box, where each has an opening balance of its own."""
+    balances = account_balances(today)
+    if balances:
+        for column, (account, balance) in zip(st.columns(len(ACCOUNT_LABELS)), balances.items(), strict=False):
+            column.metric(
+                t(ACCOUNT_LABELS[account]),
+                money(balance.amount, balance.opening.currency),
+                help=t(
+                    "The opening balance of this account of {date} with its transactions since. A transaction "
+                    "without an account counts on the cash box when it was paid in cash, else on the bank account.",
+                    date=f"{balance.opening.balance_date:%d.%m.%Y}",
+                ),
+            )
+    unknown = transfers_without_direction(transactions)
+    if unknown:
+        st.caption(
+            t(
+                "{count} internal transfer(s) do not say whether the money went into the account or out of it: "
+                "they change no account balance. Edit them and choose the transfer direction.",
+                count=unknown,
+            )
+        )
 
 
 def _render_opening(today: date) -> None:
-    opening = opening_balance()
     with st.expander(t("Opening balance")):
+        _choice(
+            t("Account"),
+            ACCOUNT_LABELS,
+            "cash_opening_account",
+            empty=t("All accounts together"),
+        )
+        account = st.session_state.get("cash_opening_account", "")
+        opening = opening_balance(account=account)
         if opening:
             st.markdown(
                 t(
@@ -346,26 +416,30 @@ def _render_opening(today: date) -> None:
         st.caption(
             t(
                 "What the business had at the start of a day. Transactions from that day on are added "
-                "to it; earlier ones are in it already. The amount may be below 0."
+                "to it; earlier ones are in it already. The amount may be below 0. Set one for the bank "
+                "account and one for the cash box to see the balance of each."
             )
         )
         first, second, third = st.columns(3)
         first.date_input(
-            t("Date"), value=opening.balance_date if opening else today, format="DD.MM.YYYY", key="cash_opening_date"
+            t("Date"),
+            value=opening.balance_date if opening else today,
+            format="DD.MM.YYYY",
+            key=_opening_key(account, "date"),
         )
         second.text_input(
             t("Amount"),
             value=_plain(opening.amount) if opening else "",
-            key="cash_opening_amount",
+            key=_opening_key(account, "amount"),
             placeholder="1.234,56",
         )
         third.text_input(
             t("Currency"),
             value=opening.currency if opening else DEFAULT_CURRENCY,
-            key="cash_opening_currency",
+            key=_opening_key(account, "currency"),
             max_chars=3,
         )
-        st.text_input(t("Note (optional)"), key="cash_opening_note", max_chars=LONGEST_NOTE)
+        st.text_input(t("Note (optional)"), key=_opening_key(account, "note"), max_chars=LONGEST_NOTE)
         _render_problems("opening")
         st.button(t("Save opening balance"), key="cash_opening_save", on_click=_save_opening, icon=":material/save:")
 
@@ -413,6 +487,8 @@ def _render_row(transaction: Transaction) -> None:
         details = [
             transaction.description,
             t(PAYMENT_METHOD_LABELS[transaction.payment_method]) if transaction.payment_method else "",
+            t(ACCOUNT_LABELS[transaction.account]) if transaction.account else "",
+            t(TRANSFER_LABELS[transaction.transfer_direction]) if transaction.transfer_direction else "",
             t(RECONCILIATION_LABELS[transaction.reconciliation_status]),
             transaction.invoice_name,
             transaction.document_name,

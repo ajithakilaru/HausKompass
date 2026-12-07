@@ -1,0 +1,26 @@
+{
+  "document_id": "BUS-004",
+  "title": "Einkommensteuer 2025 – Anforderung von Unterlagen",
+  "document_type": "tax_document_request",
+  "group": "business",
+  "format": "pdf",
+  "files": [
+    "documents/BUS-004_Finanzamt_Anforderung_Unterlagen_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "BUS-004_Finanzamt_Anforderung_Unterlagen_SYNTHETISCH.pdf": "75578f46c94cd58d561a713a72379a08ad0ad3412cf78b718ed54ddcc94442bc"
+  },
+  "pages": 1,
+  "issuer": "Finanzamt Musterbach",
+  "recipient": "Frau Anna Weber",
+  "issue_date": "2026-11-10",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "BUS-003",
+    "BUS-005",
+    "CON-004"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

@@ -47,6 +47,12 @@ one transaction per database. What is given up is said by the step:
   that holds an import, also a rolled-back one, is refused.
 - 12 -> 11 drops the text read from the saved documents. Nothing is lost:
   the earlier app reads it from the PDFs again.
+- 13 -> 12 drops the columns of repeating deadlines from the calendar. A
+  database that holds a deadline repeating every week or every month is
+  refused: remove it from the calendar first, or keep the newer app.
+- 14 -> 13 drops the accounts of the cash flow (the columns account and
+  transfer_direction, and the account of an opening balance). The tables
+  are empty in a Personal database; one that holds a transaction is refused.
 
 The databases of business workspaces are never taken back: only a version
 of the app that knows workspaces opens them.
@@ -67,6 +73,27 @@ def _drop_workspace_settings(connection: database.Connection) -> None:
 
 def _drop_document_texts(connection: database.Connection) -> None:
     connection.execute("DROP TABLE IF EXISTS document_texts")
+
+
+def _drop_calendar_repeats(connection: database.Connection) -> None:
+    if connection.execute("SELECT 1 FROM calendar_events WHERE repeats != '' LIMIT 1").fetchone():
+        raise database.Error(
+            "The calendar holds a deadline that repeats, which an earlier "
+            "version of the app cannot keep. Nothing was changed."
+        )
+    connection.execute("ALTER TABLE calendar_events DROP COLUMN repeats")
+    connection.execute("ALTER TABLE calendar_events DROP COLUMN done_through")
+
+
+def _drop_cash_flow_accounts(connection: database.Connection) -> None:
+    for table in ("cash_flow_transactions", "cash_flow_opening_balances"):
+        if connection.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone():
+            raise database.Error(
+                f"{table} holds business data, which an earlier version of the app cannot keep. Nothing was changed."
+            )
+    connection.execute("ALTER TABLE cash_flow_transactions DROP COLUMN account")
+    connection.execute("ALTER TABLE cash_flow_transactions DROP COLUMN transfer_direction")
+    connection.execute("ALTER TABLE cash_flow_opening_balances DROP COLUMN account")
 
 
 def _drop_empty(connection: database.Connection, tables: tuple[str, ...]) -> None:
@@ -100,6 +127,8 @@ ROLLBACKS: dict[int, Callable[[database.Connection], None]] = {
     11: lambda connection: _drop_empty(connection, ("cash_flow_import_rows", "cash_flow_imports")),
     # Text read from the PDFs, which are kept: an earlier app reads them again.
     12: _drop_document_texts,
+    13: _drop_calendar_repeats,
+    14: _drop_cash_flow_accounts,
 }
 
 

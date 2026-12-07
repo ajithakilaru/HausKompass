@@ -1,0 +1,24 @@
+{
+  "document_id": "INV-005",
+  "title": "Zahlungserinnerung",
+  "document_type": "payment_reminder",
+  "group": "invoices",
+  "format": "pdf",
+  "files": [
+    "documents/INV-005_Zahlungserinnerung_INV-001_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "INV-005_Zahlungserinnerung_INV-001_SYNTHETISCH.pdf": "153b0a199007db3b5b00b9c87ec614b4c1d100627be191b2531dbe5fd159c44f"
+  },
+  "pages": 1,
+  "issuer": "Naturfarben Muster Handels GmbH",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2026-11-18",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "INV-001"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

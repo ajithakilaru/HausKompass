@@ -1,0 +1,22 @@
+{
+  "document_id": "BUS-001",
+  "title": "Gewerbeanmeldung (Muster-Vordruck GewA 1, nicht amtlich) – Empfangsbescheinigung",
+  "document_type": "trade_registration",
+  "group": "business",
+  "format": "pdf",
+  "files": [
+    "documents/BUS-001_Gewerbeanmeldung_GewA1_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "BUS-001_Gewerbeanmeldung_GewA1_SYNTHETISCH.pdf": "f09c24c198d8eea31bbafc4a92705006a634dfe569c10e27fc40e7b8ec63fe6a"
+  },
+  "pages": 2,
+  "issuer": "Stadt Musterbach – Gewerbeamt",
+  "recipient": "Frau Anna Weber",
+  "issue_date": "2024-01-10",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

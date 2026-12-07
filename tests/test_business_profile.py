@@ -94,14 +94,13 @@ TRADE_PROFILE = BusinessProfile(
 )
 
 
-def _personal_letter() -> str:
-    """The details of a private letter to Anna, as saved with the letter."""
-    from test_insurance_review import _insurance
+def _add_business_document(filename: str, lines: list[str], profile: BusinessProfile | None = None) -> str:
+    """Upload a sample business document to the open workspace, as the Inbox does."""
+    from business_samples import pdf
 
-    letter = _insurance("Liability insurance (Haftpflichtversicherung)", "HP-1")
-    return letter.model_copy(
-        update={"recipient_name": "Frau Anna Beispiel", "recipient_address": "Privatweg 7, 10115 Berlin"}
-    ).model_dump_json()
+    from document_assistant.business_intake import add_to_inbox
+
+    return add_to_inbox(filename, pdf(lines), profile).document.document_id
 
 
 class _ProfileTestCase(unittest.TestCase):
@@ -453,20 +452,166 @@ class SeparationTests(_ProfileTestCase):
         self.assertEqual(json.loads(versions[0]["profile_json"])["owner_name"], "Mara Beispiel")
         self.assertEqual(json.loads(archive.read("database/business_profile_versions.json")), [])
 
-    def test_household_data_is_read_from_the_accounts_own_personal_workspace(self) -> None:
-        from document_assistant.business_profile_ui import household_identities
+    def test_the_documents_of_the_workspace_give_the_entries_with_their_source(self) -> None:
+        import business_samples as samples
 
-        details = _personal_letter()
+        from document_assistant.business_profile_ui import FoundValue, found_values
+
+        # Uploaded while the profile was saved, so the app knows which invoices are the business's own.
+        for filename, lines in (
+            ("gewerbeanmeldung.pdf", samples.REGISTRATION_LINES),
+            ("finanzamt.pdf", samples.TAX_OFFICE_LINES),
+            ("kundenrechnung.pdf", samples.CUSTOMER_INVOICE_LINES),
+            ("radteile.pdf", samples.SUPPLIER_INVOICE_LINES),
+        ):
+            _add_business_document(filename, lines, samples.PROFILE)
+
+        self.assertEqual(
+            found_values(),
+            {
+                "business_type": FoundValue(TRADE, "gewerbeanmeldung.pdf"),
+                "owner_name": FoundValue("Jonas Beispiel", "gewerbeanmeldung.pdf"),
+                "business_name": FoundValue("Beispiel Fahrradwerkstatt", "kundenrechnung.pdf"),
+                "street": FoundValue("Musterweg 3", "gewerbeanmeldung.pdf"),
+                "postal_code": FoundValue("54321", "gewerbeanmeldung.pdf"),
+                "city": FoundValue("Beispielstadt", "gewerbeanmeldung.pdf"),
+                "activity": FoundValue("Reparatur und Verkauf von Fahrrädern", "gewerbeanmeldung.pdf"),
+                "start_date": FoundValue("02.05.2023", "gewerbeanmeldung.pdf"),
+                # The tax office's number, also on the customer invoice, the newest document.
+                "tax_number": FoundValue("000/000/00000", "kundenrechnung.pdf"),
+                # The customer invoice shows 19 % VAT.
+                "small_business": FoundValue(NO, "kundenrechnung.pdf"),
+            },
+        )
+        # The supplier's VAT ID is on an incoming invoice: not the business's own.
+        self.assertNotIn("vat_id", found_values())
+        # Reading saved nothing.
+        self.assertIsNone(load_profile())
+
+    def test_the_gewa1_form_and_a_later_change_of_address_are_read(self) -> None:
+        from document_assistant.business_profile_ui import FoundValue, found_values
+
+        office = ["Stadt Musterbach - Gewerbeamt", "Stadt Musterbach - Gewerbeamt · Rathausplatz 1 · 00761 Musterbach"]
+        to_anna = ["", "Frau Anna Weber", "Lindenstraße 8", "00761 Musterbach", ""]
+        # The form puts each value on the line below its numbered field.
+        _add_business_document(
+            "Gewerbeanmeldung_GewA1.pdf",
+            [
+                *office,
+                *to_anna,
+                "Gewerbeanmeldung (Vordruck GewA 1) - Empfangsbescheinigung",
+                "1 Name:",
+                "Weber",
+                "2 Vorname:",
+                "Anna",
+                "7 Telefon:",
+                "0171 3920061",
+                "8 E-Mail:",
+                "kontakt@kreativstudio.example",
+                "10 Betriebsbezeichnung:",
+                "Muster Kreativstudio",
+                "11 Anschrift der Betriebsstätte:",
+                "Lindenstraße 8, 00761 Musterbach",
+                "13 Angemeldete Tätigkeit:",
+                "Henna-Körperkunst (Mehndi), kreative Dienstleistungen",
+                "(Workshops, Gestaltung)",
+                "14 Beginn der angemeldeten Tätigkeit:",
+                "15.01.2024",
+                "20 Handwerksrolle / Handelsregister:",
+                "nicht eingetragen",
+                "Eingang der Anmeldung:",
+                "10.01.2024",
+                # The office's own phone, in its letterhead.
+                "Telefon",
+                "030 23125 761",
+            ],
+        )
+        _add_business_document(
+            "Gewerbeummeldung_Adressaenderung.pdf",
+            [
+                *office,
+                *to_anna,
+                "Gewerbeummeldung (Vordruck GewA 2) - Empfangsbescheinigung",
+                "Ihre Gewerbeummeldung ist am 04.03.2025 beim Gewerbeamt eingegangen.",
+                "Bisherige Anschrift der Betriebsstätte:",
+                "Lindenstraße 8, 00761 Musterbach",
+                "Neue Anschrift der Betriebsstätte:",
+                "Gartenstraße 23, 00761 Musterbach",
+                "Angemeldete Tätigkeit:",
+                "unverändert: Henna-Körperkunst (Mehndi), kreative Dienstleistungen",
+                "(Workshops, Gestaltung)",
+            ],
+        )
+        # A blank form to fill in states nothing.
+        _add_business_document(
+            "Gewerbeummeldung_GewA2_blanko.pdf",
+            [
+                *office,
+                "Gewerbeummeldung GewA 2 (blanko)",
+                "Betriebsbezeichnung:",
+                "____________",
+                "Neue Anschrift der Betriebsstätte:",
+                "............",
+            ],
+        )
+        _add_business_document(
+            "Mitteilung_Steuernummer.pdf",
+            [
+                "Finanzamt Musterbach",
+                "Finanzamt Musterbach · Am Finanzpark 4 · 00762 Musterbach",
+                *to_anna,
+                "Mitteilung über die Vergabe der Steuernummer",
+                "Steuernummer:",
+                "99999/00427 (Testwert)",
+                "Datum: 12.02.2024",
+            ],
+        )
+
+        found = found_values()
+
+        self.assertEqual(
+            {name: value.value for name, value in found.items()},
+            {
+                "business_type": TRADE,
+                "owner_name": "Anna Weber",
+                "business_name": "Muster Kreativstudio",
+                # From the change of address, which is newer.
+                "street": "Gartenstraße 23",
+                "postal_code": "00761",
+                "city": "Musterbach",
+                "activity": "Henna-Körperkunst (Mehndi), kreative Dienstleistungen (Workshops, Gestaltung)",
+                "start_date": "15.01.2024",
+                "trade_registered_on": "10.01.2024",
+                "commercial_register": NO,
+                "tax_number": "99999/00427",
+                "email": "kontakt@kreativstudio.example",
+                "phone": "0171 3920061",
+            },
+        )
+        self.assertEqual(found["street"], FoundValue("Gartenstraße 23", "Gewerbeummeldung_Adressaenderung.pdf"))
+        self.assertEqual(found["phone"].source, "Gewerbeanmeldung_GewA1.pdf")
+
+    def test_invoices_whose_direction_is_not_known_are_not_used(self) -> None:
+        import business_samples as samples
+
+        from document_assistant.business_profile_ui import found_values
+
+        # File names that do not say the direction either.
+        _add_business_document("rechnung-flink.pdf", samples.CUSTOMER_INVOICE_LINES)
+        _add_business_document("radteile.pdf", samples.SUPPLIER_INVOICE_LINES)
+
+        self.assertEqual(found_values(), {})
+
+    def test_the_letters_of_the_personal_workspace_are_not_read(self) -> None:
+        import business_samples as samples
+
+        from document_assistant.business_profile_ui import found_values
+
         self.workspace_id = None
-        save_document("doc-home", "brief.pdf", "Other", "A letter", b"%PDF-home", extraction_json=details)
+        _add_business_document("gewerbeanmeldung.pdf", samples.REGISTRATION_LINES)
         self.workspace_id = self.business.workspace_id
 
-        self.assertEqual(household_identities(ANNA), [("Anna Beispiel", "Privatweg 7, 10115 Berlin")])
-        self.assertEqual(household_identities(BEN), [])
-        # Looking it up saved nothing in the business workspace.
-        self.assertIsNone(load_profile())
-        self.assertEqual(list_documents(), [])
-
+        self.assertEqual(found_values(), {})
 
 class MigrationTests(_ProfileTestCase):
     def test_a_database_of_the_version_before_gets_the_tables_and_keeps_its_data(self) -> None:
@@ -578,8 +723,9 @@ class ProfilePageTests(_ProfileTestCase):
         self.user = demo
         self.workspace_id = create_business_workspace(demo, "Demo").workspace_id
         app = self._page(demo)
-        # The demo account is shared: no personal data is offered in it.
-        self.assertEqual(len(app.expander), 0)
+        # The demo account is shared: it offers no personal data, only the
+        # documents of its own business workspace.
+        self.assertEqual([expander.label for expander in app.expander], ["Use data from my business documents"])
 
         app = self._click(app, "Fill in a fictional example")
         self.assertIn("fictional example profile", app.info[0].value)
@@ -590,43 +736,49 @@ class ProfilePageTests(_ProfileTestCase):
         self.assertEqual(app.success[0].value, "Business profile saved.")
         self.assertEqual(load_profile(), fictional_profile())
 
-    def test_personal_data_is_taken_over_only_when_asked_for(self) -> None:
-        details = _personal_letter()
-        save_document(
-            "doc-home",
-            "brief.pdf",
-            "Other",
-            "A letter",
-            b"%PDF-home",
-            user_database_path(ANNA),
-            extraction_json=details,
-        )
+    def test_the_form_is_filled_from_the_business_documents_only_when_asked_for(self) -> None:
+        import business_samples as samples
+
+        _add_business_document("gewerbeanmeldung.pdf", samples.REGISTRATION_LINES)
+        _add_business_document("finanzamt.pdf", samples.TAX_OFFICE_LINES)
         with mock.patch(
-            "document_assistant.business_profile_ui.household_identities",
-            wraps=__import__("document_assistant.business_profile_ui", fromlist=["x"]).household_identities,
+            "document_assistant.business_profile_ui.found_values",
+            wraps=__import__("document_assistant.business_profile_ui", fromlist=["x"]).found_values,
         ) as looked_up:
             app = self._page()
-            app.radio(key="profile_business_type").set_value(FREELANCE)
+            app.radio(key="profile_business_type").set_value(TRADE)
             self._run(app)
-            # Nothing was read from the Personal workspace, and nothing filled in.
+            app.text_input(key="profile_city").set_value("Musterhausen")
+            self._run(app)
+            # Nothing was read, and nothing filled in.
             looked_up.assert_not_called()
             self.assertEqual(app.text_input(key="profile_owner_name").value, "")
-            self.assertNotIn("Anna Beispiel", self._captions(app))
-            self.assertEqual(len(app.selectbox), 0)
 
-            app = self._click(app, "Look up my personal data")
-            looked_up.assert_called()
-            # Shown, but still not taken over.
-            self.assertEqual(app.text_input(key="profile_owner_name").value, "")
+            app = self._click(app, "Fill in from my business documents")
+            looked_up.assert_called_once()
 
-            app = self._click(app, "Use this name and address")
+        self.assertEqual(app.text_input(key="profile_owner_name").value, "Jonas Beispiel")
+        self.assertEqual(app.text_input(key="profile_street").value, "Musterweg 3")
+        self.assertEqual(app.text_input(key="profile_postal_code").value, "54321")
+        self.assertEqual(app.text_input(key="profile_activity").value, "Reparatur und Verkauf von Fahrrädern")
+        self.assertEqual(f"{app.date_input(key='profile_start_date').value:%Y-%m-%d}", "2023-05-02")
+        self.assertEqual(app.text_input(key="profile_tax_number").value, "000/000/00000")
+        # What was entered before is kept; nothing is read for e-mail and phone.
+        self.assertEqual(app.text_input(key="profile_city").value, "Musterhausen")
+        self.assertEqual(app.text_input(key="profile_email").value, "")
+        notice = app.info[0].value
+        self.assertIn("Filled in from your business documents: Owner's full name (gewerbeanmeldung.pdf); ", notice)
+        self.assertIn("Tax number (Steuernummer) (finanzamt.pdf).", notice)
+        self.assertIn("Kept what you had entered: City.", notice)
+        # Filling in is not saving.
+        self.assertIsNone(load_profile())
 
-        self.assertEqual(app.text_input(key="profile_owner_name").value, "Anna Beispiel")
-        self.assertEqual(app.text_input(key="profile_street").value, "Privatweg 7")
-        self.assertEqual(app.text_input(key="profile_postal_code").value, "10115")
-        self.assertEqual(app.text_input(key="profile_city").value, "Berlin")
-        self.assertIn("Check it before you save", app.info[0].value)
-        # Taking over is not saving.
+    def test_a_workspace_without_such_documents_says_so(self) -> None:
+        app = self._page()
+
+        app = self._click(app, "Fill in from my business documents")
+
+        self.assertIn("Nothing for the profile was found", app.info[0].value)
         self.assertIsNone(load_profile())
 
     def test_the_profile_is_edited_and_its_history_and_documents_are_shown(self) -> None:

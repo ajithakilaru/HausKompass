@@ -28,6 +28,7 @@ from document_assistant.business_classifier import (
     INVOICE,
     category_of_invoice,
     classify_text,
+    direction_of_filename,
     find_amounts,
     find_dates,
     find_direction,
@@ -49,6 +50,7 @@ from document_assistant.business_documents import (
     Metadata,
     SourcedValue,
     get_business_document,
+    list_business_documents,
     save_business_document,
 )
 from document_assistant.business_event_detection import record_events
@@ -58,6 +60,8 @@ from document_assistant.document_embeddings import build_document_index
 from document_assistant.document_store import (
     DATABASE_PATH,
     get_document,
+    list_documents,
+    load_document_text,
     save_document,
     save_document_embeddings,
 )
@@ -214,7 +218,9 @@ def _status(confidence: float, direction: str, complete: bool) -> str:
     return AUTOMATIC if sure else NEEDS_REVIEW
 
 
-def _analyse_invoice(read: ReadFile, profile: BusinessProfile | None) -> tuple[str, str, float, str, Metadata]:
+def _analyse_invoice(
+    read: ReadFile, profile: BusinessProfile | None, filename: str = ""
+) -> tuple[str, str, float, str, Metadata]:
     """An e-invoice: every value is an element of its XML."""
     invoice = read.invoice
     assert invoice is not None
@@ -236,6 +242,8 @@ def _analyse_invoice(read: ReadFile, profile: BusinessProfile | None) -> tuple[s
         direction, why = INCOMING, "The buyer is the business of the profile."
     else:
         direction, why = UNKNOWN_DIRECTION, "Neither seller nor buyer matches the business profile."
+    if direction == UNKNOWN_DIRECTION and (named := direction_of_filename(filename))[0] != UNKNOWN_DIRECTION:
+        direction, why = named
     reasons = ["The file is a structured invoice; its category follows from its format.", why, *invoice.problems]
     metadata = Metadata(
         sender=next(iter(value("Sender", "Seller")), None),
@@ -265,7 +273,7 @@ def analyse(
 ) -> tuple[str, str, float, str, Metadata]:
     """(category, direction, confidence, review status, metadata) of a read file."""
     if read.invoice is not None:
-        return _analyse_invoice(read, profile)
+        return _analyse_invoice(read, profile, filename)
     classification = classify_text(read.text, filename)
     if read.media_type == EMAIL:
         sender = SourcedValue("Sender", read.mail_from, 1, f"From: {read.mail_from}") if read.mail_from else None
@@ -280,7 +288,7 @@ def analyse(
     else:
         sender, recipient = find_parties(read.text)
     category = classification.category
-    direction, why = find_direction(category, sender, recipient, profile)
+    direction, why = find_direction(category, sender, recipient, profile, filename)
     if category == INVOICE:
         category = category_of_invoice(direction)
     elif category == REMINDER_OR_CREDIT and direction == UNKNOWN_DIRECTION:
@@ -341,6 +349,28 @@ def add_to_inbox(
         index = build_document_index(embeddings, masked)
         save_document_embeddings(document_id, embedding_model, index.vectors, database_path)
         indexed = True
+    saved = _record(
+        document_id,
+        read,
+        (category, direction, confidence, status, metadata),
+        # Kept apart only where neither the saved PDF nor the kept XML is the file.
+        None if data in (read.pdf_bytes, read.invoice_xml) else data,
+        profile,
+        database_path,
+    )
+    return IntakeResult(saved, indexed=indexed)
+
+
+def _record(
+    document_id: str,
+    read: ReadFile,
+    analysed: tuple[str, str, float, str, Metadata],
+    original_bytes: bytes | None,
+    profile: BusinessProfile | None,
+    database_path: Path,
+) -> BusinessDocument:
+    """Save the business row of a saved document, and what follows from it."""
+    category, direction, confidence, status, metadata = analysed
     save_business_document(
         document_id,
         read.media_type,
@@ -349,8 +379,7 @@ def add_to_inbox(
         confidence,
         status,
         metadata,
-        # Kept apart only where neither the saved PDF nor the kept XML is the file.
-        original_bytes=None if data in (read.pdf_bytes, read.invoice_xml) else data,
+        original_bytes=original_bytes,
         invoice_xml=read.invoice_xml,
         database_path=database_path,
     )
@@ -362,4 +391,51 @@ def add_to_inbox(
     record_events(saved, read.text, profile.owner_name if profile else "", database_path=database_path)
     # A policy, a lease, or another contract also gets what it states (contract_reading.py).
     record_contract(saved, read.text, database_path)
-    return IntakeResult(saved, indexed=indexed)
+    return saved
+
+
+def classify_saved_document(
+    document_id: str,
+    profile: BusinessProfile | None,
+    database_path: Path = DATABASE_PATH,
+) -> BusinessDocument | None:
+    """Give a document saved without its business row (on the Documents page) that row.
+
+    It is read and classified from its saved PDF as an upload to the inbox
+    is, and keeps its entry in the library. Returns None for a document
+    that has its row already or is not saved; raises IntakeError for one
+    without readable text.
+    """
+    stored = get_document(document_id, database_path)
+    if stored is None or get_business_document(document_id, database_path) is not None:
+        return None
+    try:
+        read = _read_page_file(PDF, stored.pdf_bytes)
+    except IntakeError:
+        # A scan has no text layer; the text recognised when it was saved will do.
+        saved_text = load_document_text(document_id, database_path)
+        if not saved_text or saved_text[1] or not saved_text[0].strip():
+            raise
+        read = ReadFile(PDF, saved_text[0], stored.pdf_bytes)
+    except (PdfDocumentError, ImageDocumentError) as error:
+        raise IntakeError(str(error)) from error
+    return _record(document_id, read, analyse(read, stored.filename, profile), None, profile, database_path)
+
+
+def classify_saved_documents(profile: BusinessProfile | None, database_path: Path = DATABASE_PATH) -> int:
+    """Give every saved document of the workspace that lacks one its business row.
+
+    Returns how many were classified. Documents without readable text are
+    left as they are.
+    """
+    classified = {document.document_id for document in list_business_documents(database_path)}
+    count = 0
+    for document in list_documents(database_path):
+        if document.document_id in classified:
+            continue
+        try:
+            if classify_saved_document(document.document_id, profile, database_path):
+                count += 1
+        except IntakeError:
+            continue
+    return count

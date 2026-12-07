@@ -102,7 +102,12 @@ class ExistingAccountTests(_WorkspaceTestCase):
     def _account_from_before_workspaces(self) -> None:
         with mock.patch.object(document_store, "_MIGRATIONS", (_create_tables,)):
             save_document("doc-old", "old.pdf", "Tax", "From before", b"%PDF-old")
-            add_calendar_events([NewCalendarEvent("doc-old", "old.pdf", date(2027, 3, 1), "Pay", None, 7)])
+        # A deadline as the app of version 1 wrote it, without the columns added since.
+        with closing(document_store._connect(user_database_path(ANNA))) as connection, connection:
+            connection.execute(
+                "INSERT INTO calendar_events (document_id, filename, due_date, title, page, "
+                "remind_days_before, created_at) VALUES ('doc-old', 'old.pdf', '2027-03-01', 'Pay', NULL, 7, '')"
+            )
         self.assertEqual(schema_version(user_database_path(ANNA)), 1)
 
     def test_an_existing_account_keeps_its_personal_data_and_is_not_asked(self) -> None:

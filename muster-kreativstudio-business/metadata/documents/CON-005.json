@@ -1,0 +1,22 @@
+{
+  "document_id": "CON-005",
+  "title": "Auftragsbestätigung Ihres Software-Abonnements",
+  "document_type": "software_subscription",
+  "group": "contracts",
+  "format": "pdf",
+  "files": [
+    "documents/CON-005_Softwareabonnement_Auftragsbestaetigung_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "CON-005_Softwareabonnement_Auftragsbestaetigung_SYNTHETISCH.pdf": "22962549a9c5ff5d43a02be9e2819e293470adc4703748131c08ab556893754f"
+  },
+  "pages": 1,
+  "issuer": "Muster Cloudsoft GmbH",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2024-01-24",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

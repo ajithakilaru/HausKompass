@@ -1,0 +1,53 @@
+{
+  "INV-003": {
+    "standard": "XRechnung 3.0 (CIUS of EN 16931), UN/CEFACT CII D16B",
+    "guideline": "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0",
+    "xsd": {
+      "schema": "UN/CEFACT CII D16B (KoSIT validator configuration 2026-08-31)",
+      "errors": []
+    },
+    "schematron": [
+      {
+        "rules": "EN 16931 CII (CEN, via KoSIT 2026-08-31)",
+        "fired_rules": 92,
+        "findings": []
+      },
+      {
+        "rules": "XRechnung 3.0.2 CII (KoSIT)",
+        "fired_rules": 22,
+        "findings": [
+          {
+            "rule": "BR-DE-19",
+            "severity": "warning",
+            "location": "/Q{urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100}CrossIndustryInvoice[1]/Q{urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100}SupplyChainTradeTransaction[1]/Q{urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100}ApplicableHeaderTradeSettlement[1]/Q{urn:un:unece:uncefact:data:standard:ReusableAggregateBusinessInformationEntity:100}SpecifiedTradeSettlementPaymentMeans[1]",
+            "message": "[BR-DE-19] \"Payment account identifier\" (BT-84) soll eine korrekte IBAN enthalten, wenn in \"Payment means type code\" (BT-81) mit dem Code 58 SEPA als Zahlungsmittel gefordert wird."
+          }
+        ]
+      }
+    ]
+  },
+  "INV-004": {
+    "standard": "ZUGFeRD 2 / Factur-X 1.0, profile EN 16931 (COMFORT)",
+    "guideline": "urn:cen.eu:en16931:2017",
+    "xsd": {
+      "schema": "Factur-X 1.09 EN16931 XSD (factur-x package)",
+      "errors": []
+    },
+    "schematron": [
+      {
+        "rules": "Factur-X EN16931 Schematron (factur-x package)",
+        "fired_rules": 130,
+        "findings": []
+      }
+    ]
+  },
+  "INV-004_pdf": {
+    "attachment": "factur-x.xml",
+    "af_relationship": "/Data",
+    "xmp_pdfa_part": true,
+    "xmp_conformance_level": true,
+    "xmp_document_type": true,
+    "output_intent": true,
+    "unembedded_fonts": []
+  }
+}

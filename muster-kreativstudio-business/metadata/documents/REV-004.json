@@ -1,0 +1,25 @@
+{
+  "document_id": "REV-004",
+  "title": "Quittung Q-2026-018 – Teilzahlung",
+  "document_type": "payment_receipt",
+  "group": "revenue",
+  "format": "pdf",
+  "files": [
+    "documents/REV-004_Quittung_Teilzahlung_REV-002_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "REV-004_Quittung_Teilzahlung_REV-002_SYNTHETISCH.pdf": "386e7b3313a3694557e82fcaeb10a70b0f41aa0ef23f945021328da1e838021e"
+  },
+  "pages": 1,
+  "issuer": "Muster Kreativstudio, Inh. Anna Weber",
+  "recipient": "Sabine Musterfrau",
+  "issue_date": "2026-11-25",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "FIN-003",
+    "REV-002"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

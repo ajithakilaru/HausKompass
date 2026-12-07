@@ -34,6 +34,7 @@ from document_assistant.business_documents import (
     NEEDS_REVIEW,
     OTHER,
     OUTGOING,
+    PAYMENT_RECORD,
     PROPERTY_INSURANCE,
     REGISTRATION,
     SUBSCRIPTION,
@@ -359,7 +360,7 @@ def detect_document_events(document: BusinessDocument, text: str, today: date | 
         _contract_terms(finder, lines, today)
         _payments(finder, lines)
         _prices_and_options(finder, lines)
-    elif document.category in (OTHER, BANK):
+    elif document.category in (OTHER, BANK, PAYMENT_RECORD):
         _requests(finder, lines)
     # One event for one thing: the same type and day once per document.
     return list({event.key: event for event in finder.events}.values())

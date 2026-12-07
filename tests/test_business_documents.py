@@ -37,7 +37,9 @@ from document_assistant.business_documents import (
     NEEDS_REVIEW,
     OTHER,
     OUTGOING,
+    PAYMENT_RECORD,
     PROPERTY_INSURANCE,
+    REGISTRATION,
     REMINDER_OR_CREDIT,
     SUPPLIER_INVOICE,
     TAX_OFFICE,
@@ -126,8 +128,9 @@ class TwelveDocumentsTests(_InboxTestCase):
     def test_one_document_of_each_category_is_classified_and_stored_in_its_workspace(self) -> None:
         self.assertEqual(len(samples.SAMPLES), 12)
         sampled = {category for _, _, category, _ in samples.SAMPLES}
-        self.assertEqual(sampled, set(CATEGORY_LABELS) - {OTHER, PROPERTY_INSURANCE})
+        self.assertEqual(sampled, set(CATEGORY_LABELS) - {OTHER, PROPERTY_INSURANCE, PAYMENT_RECORD})
         # Commercial property insurance came with the contracts: test_contracts.py has its document.
+        # Payment advices, receipts, and cash reports have theirs in test_payment_records.py.
 
         for filename, data, category, direction in samples.SAMPLES:
             with self.subTest(filename=filename):
@@ -438,9 +441,8 @@ class StoreTests(_InboxTestCase):
         self.assertFalse(review_business_document("nowhere", CONTRACT, OUTGOING))
 
     def test_a_document_without_a_profile_keeps_its_direction_open(self) -> None:
-        document = self._add(
-            "lieferantenrechnung.pdf", samples.pdf(samples.SUPPLIER_INVOICE_LINES), profile=None
-        ).document
+        # A file name without "Lieferantenrechnung" or the like: nothing says which way it went.
+        document = self._add("rechnung-1.pdf", samples.pdf(samples.SUPPLIER_INVOICE_LINES), profile=None).document
 
         self.assertEqual((document.category, document.direction), (SUPPLIER_INVOICE, UNKNOWN_DIRECTION))
         self.assertEqual(document.review_status, NEEDS_REVIEW)
@@ -651,3 +653,37 @@ class InboxPageTests(_InboxTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class SavedOnTheDocumentsPageTests(_InboxTestCase):
+    """Documents saved in a business workspace without the inbox get their business row later."""
+
+    def _save_as_documents_page(self, filename: str, data: bytes) -> str:
+        import hashlib
+
+        from document_assistant.document_store import save_document
+
+        document_id = hashlib.sha256(data).hexdigest()
+        save_document(document_id, filename, "Gewerbeanmeldung", "Saved on the Documents page", data)
+        return document_id
+
+    def test_saved_documents_are_classified_once_and_keep_their_library_entry(self) -> None:
+        from document_assistant.business_intake import classify_saved_documents
+        from document_assistant.invoices import list_invoices
+
+        registration = self._save_as_documents_page("gewerbeanmeldung.pdf", samples.pdf(samples.REGISTRATION_LINES))
+        invoice = self._save_as_documents_page("kundenrechnung.pdf", samples.pdf(samples.CUSTOMER_INVOICE_LINES))
+        # Not readable: a page without text.
+        self._save_as_documents_page("scan.pdf", samples.pdf([]))
+        self.assertEqual(list_business_documents(), [])
+
+        self.assertEqual(classify_saved_documents(samples.PROFILE), 2)
+
+        categories = {document.document_id: document.category for document in list_business_documents()}
+        self.assertEqual(categories, {registration: REGISTRATION, invoice: CUSTOMER_INVOICE})
+        self.assertEqual([saved.document_id for saved in list_invoices()], [invoice])
+        # The library entry is the one the Documents page saved, not a second one.
+        self.assertEqual(len(list_documents()), 3)
+        self.assertEqual(get_document(registration).category, "Gewerbeanmeldung")
+        # Done once: the next time nothing is left but the scan.
+        self.assertEqual(classify_saved_documents(samples.PROFILE), 0)

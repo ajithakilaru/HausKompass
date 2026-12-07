@@ -1,0 +1,24 @@
+{
+  "document_id": "CON-001",
+  "title": "Versicherungsschein Betriebshaftpflichtversicherung",
+  "document_type": "liability_policy",
+  "group": "contracts",
+  "format": "pdf",
+  "files": [
+    "documents/CON-001_Betriebshaftpflicht_Versicherungsschein_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "CON-001_Betriebshaftpflicht_Versicherungsschein_SYNTHETISCH.pdf": "d5a98cfa5d16987058aadf0905e4b571d0b1bb421a3cfe175a8ece9845d04bc3"
+  },
+  "pages": 2,
+  "issuer": "Muster Gewerbe Versicherung AG",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2024-01-29",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "FRM-003"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

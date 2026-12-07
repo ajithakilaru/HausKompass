@@ -711,3 +711,40 @@ def add_document_texts(connection: database.Connection) -> None:
         )
         """
     )
+
+
+def add_calendar_repeats(connection: database.Connection) -> None:
+    """Version 13: deadlines that repeat every week or every month (calendar_store.py).
+
+    repeats is empty for a deadline that happens once, as every deadline
+    did before. A repeating one keeps its first date in due_date and the
+    last date marked done in done_through. An earlier app reads neither
+    column; going back is refused while a deadline repeats.
+    """
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(calendar_events)")}
+    if "repeats" not in columns:
+        connection.execute("ALTER TABLE calendar_events ADD COLUMN repeats TEXT NOT NULL DEFAULT ''")
+    if "done_through" not in columns:
+        connection.execute("ALTER TABLE calendar_events ADD COLUMN done_through TEXT")
+
+
+def add_cash_flow_accounts(connection: database.Connection) -> None:
+    """Version 14: the account a transaction moved money on, and the opening balance of each account (cash_flow.py).
+
+    account is "bank" or "cash", or empty for a transaction entered before
+    (it counts by its payment method). transfer_direction says whether an
+    internal transfer brought money into its account or took it out; it is
+    empty for every other type. An opening balance with an empty account is
+    the one of all accounts together, as every opening balance was before.
+    The tables stay empty in a Personal database; going back drops the columns.
+    """
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(cash_flow_transactions)")}
+    if "account" not in columns:
+        connection.execute("ALTER TABLE cash_flow_transactions ADD COLUMN account TEXT NOT NULL DEFAULT ''")
+    if "transfer_direction" not in columns:
+        connection.execute(
+            "ALTER TABLE cash_flow_transactions ADD COLUMN transfer_direction TEXT NOT NULL DEFAULT ''"
+        )
+    columns = {row["name"] for row in connection.execute("PRAGMA table_info(cash_flow_opening_balances)")}
+    if "account" not in columns:
+        connection.execute("ALTER TABLE cash_flow_opening_balances ADD COLUMN account TEXT NOT NULL DEFAULT ''")

@@ -8,12 +8,14 @@ from langchain_openai import ChatOpenAI
 from document_assistant import database
 from document_assistant.ai_events import counting_events
 from document_assistant.analytics_ui import render_analytics_page
-from document_assistant.app_log import configure_logging
+from document_assistant.app_log import configure_logging, log_error
 from document_assistant.app_settings import chat_model_id, load_settings
 from document_assistant.business_actions_ui import calendar_entries, render_action_center
 from document_assistant.business_dashboard_ui import render_business_dashboard
 from document_assistant.business_forms_ui import render_business_forms_page
 from document_assistant.business_inbox_ui import render_business_inbox
+from document_assistant.business_intake import classify_saved_documents
+from document_assistant.business_profile import load_profile
 from document_assistant.business_profile_ui import render_business_profile_page
 from document_assistant.calendar_ui import (
     render_calendar_page,
@@ -42,6 +44,7 @@ from document_assistant.documents_ui import render_documents_page
 from document_assistant.form_ui import render_form_page
 from document_assistant.help_ui import render_guide_helper, render_help_page
 from document_assistant.i18n import render_language_choice, t
+from document_assistant.invoice_reading import directions_from_file_names, records_out_of_invoices
 from document_assistant.invoices_ui import render_invoices_page
 from document_assistant.key_data_ui import render_key_data_page
 from document_assistant.knowledge_ui import render_knowledge_page
@@ -176,21 +179,14 @@ def _require_sign_in() -> None:
     )
     if signed_in and has_account:
         # Whoever runs the app decides who may use it and its AI budget.
-        st.error(
-            t(
-                "This account may not use this app. Ask the person who runs "
-                "it to add your e-mail address."
-            )
-        )
+        st.error(t("This account may not use this app. Ask the person who runs it to add your e-mail address."))
         st.button(t("Sign out"), on_click=st.logout, icon=":material/logout:")
     elif signed_in:
         # Signed in, but the provider sent no permanent account ID.
         st.error(t("Your sign-in provider did not return an account ID."))
         st.button(t("Sign out"), on_click=st.logout, icon=":material/logout:")
     elif _sign_in_is_configured():
-        st.button(
-            t("Sign in"), on_click=st.login, type="primary", icon=":material/login:"
-        )
+        st.button(t("Sign in"), on_click=st.login, type="primary", icon=":material/login:")
     else:
         st.info(
             t(
@@ -228,12 +224,8 @@ def _require_privacy_setup() -> None:
 
 def _render_account() -> None:
     if not st.user.get("is_logged_in", False):
-        st.sidebar.caption(
-            t("Demo mode: no sign-in, one local account on this computer.")
-        )
-        st.sidebar.button(
-            t("Leave the demo"), on_click=_leave_demo, icon=":material/logout:"
-        )
+        st.sidebar.caption(t("Demo mode: no sign-in, one local account on this computer."))
+        st.sidebar.button(t("Leave the demo"), on_click=_leave_demo, icon=":material/logout:")
         return
     st.sidebar.caption(
         t(
@@ -286,6 +278,8 @@ def run_app() -> None:
             )
         )
     render_mode_switch()
+    if workspace.is_business:
+        _classify_saved_documents(workspace)
     pages = _business_pages(user_id, workspace) if workspace.is_business else _personal_pages()
     in_developer_mode = developer_mode()
     if in_developer_mode:
@@ -359,6 +353,25 @@ def _personal_pages() -> list:
         ),
         st.Page(_render_help_page, title=t("Help"), icon=":material/help:", url_path="help"),
     ]
+
+
+def _classify_saved_documents(workspace: Workspace) -> None:
+    """Documents saved on the Documents page of a business workspace get their Inbox entry.
+
+    Once a session for each workspace: only documents without one are read.
+    """
+    done_key = f"classified_saved_documents_{workspace.workspace_id}"
+    if st.session_state.get(done_key):
+        return
+    try:
+        with st.spinner(t("Sorting your saved documents into the Inbox…")):
+            classify_saved_documents(load_profile())
+            records_out_of_invoices()
+            directions_from_file_names()
+    except database.Error as error:
+        log_error("classify saved documents", error)
+        return
+    st.session_state[done_key] = True
 
 
 def _business_pages(user_id: str, workspace: Workspace) -> list:

@@ -24,6 +24,8 @@ from decimal import Decimal
 from pathlib import Path
 
 from document_assistant.cash_flow import (
+    ACCOUNT_LABELS,
+    DEPOSIT_REFUND,
     INTERNAL_TRANSFER,
     LOAN_RECEIPT,
     LOAN_REPAYMENT,
@@ -31,13 +33,13 @@ from document_assistant.cash_flow import (
     OPERATING_INCOME,
     OWNER_CONTRIBUTION,
     PRIVATE_WITHDRAWAL,
+    SECURITY_DEPOSIT,
     SELECT,
     SIGNS,
-    OpeningBalance,
     Transaction,
-    opening_balance,
     record,
 )
+from document_assistant.cash_flow_opening import OpeningBalance, opening_balance
 from document_assistant.document_store import DATABASE_PATH, _connect, initialize_database
 
 DEFAULT_PAGE_SIZE = 25
@@ -196,12 +198,15 @@ class Totals:
     loan_repayments: Decimal = Decimal(0)
     # Moved between the business's own accounts: in no other sum.
     internal_transfers: Decimal = Decimal(0)
+    # Deposits paid and returned (a Mietkaution): the balance changes, the operating result does not.
+    deposits_paid: Decimal = Decimal(0)
+    deposits_returned: Decimal = Decimal(0)
     count: int = 0
     by_category: dict[str, Decimal] = field(default_factory=dict)
 
     @property
     def operating_result(self) -> Decimal:
-        """What the business earned less what it spent. No contribution, withdrawal, loan, or transfer is in it."""
+        """What the business earned less what it spent. No contribution, withdrawal, loan, deposit, or transfer."""
         return self.operating_income - self.operating_expense
 
     @property
@@ -213,6 +218,8 @@ class Totals:
             - self.private_withdrawals
             + self.loan_receipts
             - self.loan_repayments
+            - self.deposits_paid
+            + self.deposits_returned
         )
 
 
@@ -224,6 +231,8 @@ _SUM_OF = {
     LOAN_RECEIPT: "loan_receipts",
     LOAN_REPAYMENT: "loan_repayments",
     INTERNAL_TRANSFER: "internal_transfers",
+    SECURITY_DEPOSIT: "deposits_paid",
+    DEPOSIT_REFUND: "deposits_returned",
 }
 
 
@@ -264,17 +273,42 @@ class Balance:
         return self.opening.amount + self.net_change
 
 
-def balance_on(on: date, database_path: Path = DATABASE_PATH) -> Balance | None:
+def balance_on(on: date, database_path: Path = DATABASE_PATH, account: str = "") -> Balance | None:
     """What the business has at the end of a day; None while no opening balance was set.
 
     Counted are the transactions in the currency of the opening balance
-    from its day up to the day asked for. An internal transfer adds
-    nothing: the money stays in the business.
+    from its day up to the day asked for. Of all accounts together, an
+    internal transfer adds nothing: the money stays in the business. Of
+    one account (BANK_ACCOUNT, CASH_BOX), only its transactions count, and
+    a transfer adds or takes away by its direction (Transaction.signed_in).
     """
-    opening = opening_balance(database_path)
+    opening = opening_balance(database_path, account)
     if opening is None:
         return None
     found = find_transactions(Filter(date_to=on, currency=opening.currency), database_path)
+    if account:
+        found = [transaction for transaction in found if transaction.account_of == account]
     counted = [transaction for transaction in found if transaction.transaction_date >= opening.balance_date]
-    change = sum((transaction.amount * SIGNS[transaction.transaction_type] for transaction in counted), Decimal(0))
+    change = sum(
+        (
+            transaction.signed_in(account) if account else transaction.amount * SIGNS[transaction.transaction_type]
+            for transaction in counted
+        ),
+        Decimal(0),
+    )
     return Balance(opening, on, change, len(found) - len(counted))
+
+
+def account_balances(on: date, database_path: Path = DATABASE_PATH) -> dict[str, Balance]:
+    """The balance of each account that has an opening balance of its own, by account."""
+    found = {account: balance_on(on, database_path, account) for account in ACCOUNT_LABELS}
+    return {account: balance for account, balance in found.items() if balance is not None}
+
+
+def transfers_without_direction(transactions: Sequence[Transaction]) -> int:
+    """How many internal transfers do not say whether they went into their account or out of it."""
+    return sum(
+        1
+        for transaction in transactions
+        if transaction.transaction_type == INTERNAL_TRANSFER and not transaction.transfer_direction
+    )

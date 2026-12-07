@@ -1,0 +1,26 @@
+{
+  "document_id": "FRM-004",
+  "title": "Unterlagen für die Anfrage des Finanzamts und die EÜR 2026",
+  "document_type": "accountant_request",
+  "group": "forms",
+  "format": "pdf",
+  "files": [
+    "documents/FRM-004_Steuerberatung_Unterlagenanforderung_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "FRM-004_Steuerberatung_Unterlagenanforderung_SYNTHETISCH.pdf": "23aa251ffe6c3896b5359d08c8d388030e711dc20ed85e629b6624cea7bb8dcf"
+  },
+  "pages": 2,
+  "issuer": "Steuerberatung Clara Beispiel",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2026-11-25",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "BUS-004",
+    "FIN-001",
+    "FIN-003"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

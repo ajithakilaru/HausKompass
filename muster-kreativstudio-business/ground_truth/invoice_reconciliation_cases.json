@@ -1,0 +1,394 @@
+[
+  {
+    "case_id": "IR-01",
+    "task": "extract",
+    "documents": [
+      "INV-001"
+    ],
+    "question_de": "Extrahiere die Kopf- und Betragsdaten der Rechnung INV-001.",
+    "expected": {
+      "invoice_number": "NF-2026-10482",
+      "supplier": "Naturfarben Muster Handels GmbH",
+      "supplier_vat_id": "DE049565915",
+      "issue_date": "2026-10-16",
+      "delivery_date": "2026-10-14",
+      "due_date": "2026-11-15",
+      "net": "294.12",
+      "vat_rate": "19",
+      "vat": "55.88",
+      "gross": "350.00",
+      "line_count": "5"
+    },
+    "citations": [
+      {
+        "document_id": "INV-001",
+        "file": "INV-001_Lieferantenrechnung_Hennamaterial_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Rechnungsbetrag brutto: 350,00 EUR"
+      }
+    ],
+    "matched_transactions": [
+      "TX-20261124-01"
+    ],
+    "expected_answer_de": "NF-2026-10482 vom 16.10.2026, netto 294,12, USt 55,88, brutto 350,00 EUR, fällig 15.11.2026.",
+    "category": "invoice_reconciliation",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "IR-02",
+    "task": "reconcile",
+    "documents": [
+      "INV-002",
+      "INV-006",
+      "FIN-001"
+    ],
+    "question_de": "Wie hoch ist die offene Verbindlichkeit gegenüber dem Stoffkontor am 04.12.2026, und gab es einen Geldfluss aus der Gutschrift?",
+    "expected": {
+      "invoice_gross": "480.00",
+      "credit_note": "80.00",
+      "open_payable": "400.00",
+      "cash_receipt_from_credit": "0.00",
+      "payments_until_as_of": "0.00",
+      "due_date": "2026-12-06"
+    },
+    "citations": [
+      {
+        "document_id": "INV-002",
+        "file": "INV-002_Lieferantenrechnung_Schneidereimaterial_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Rechnungsbetrag brutto: 480,00 EUR"
+      },
+      {
+        "document_id": "INV-006",
+        "file": "INV-006_Gutschrift_zu_INV-002_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Eine Auszahlung erfolgt nicht."
+      }
+    ],
+    "matched_transactions": [],
+    "planned_transactions": [
+      "PL-20261207-01"
+    ],
+    "expected_answer_de": "400,00 EUR offen (480,00 minus 80,00 Gutschrift), fällig 06.12.2026; die Gutschrift wurde verrechnet, es gab keinen Zahlungseingang.",
+    "category": "invoice_reconciliation",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "IR-03",
+    "task": "extract_structured",
+    "documents": [
+      "INV-003"
+    ],
+    "question_de": "Lies die XRechnung INV-003 aus und ordne die Zahlung zu.",
+    "expected": {
+      "invoice_number": "NT-2026-0912",
+      "supplier": "Nähtechnik Muster GmbH",
+      "supplier_vat_id": "DE002150750",
+      "issue_date": "2026-09-14",
+      "delivery_date": "2026-09-11",
+      "due_date": "2026-09-28",
+      "net": "521.01",
+      "vat_rate": "19",
+      "vat": "98.99",
+      "gross": "620.00",
+      "line_count": "2",
+      "guideline": "urn:cen.eu:en16931:2017#compliant#urn:xeinkauf.de:kosit:xrechnung_3.0",
+      "buyer_reference": "MKS-BEST-2026-014",
+      "payment_date": "2026-09-25"
+    },
+    "citations": [
+      {
+        "document_id": "INV-003",
+        "file": "INV-003_XRechnung_Betriebsausstattung_SYNTHETISCH.xml",
+        "page": 1,
+        "quote": "620.00",
+        "note": "XML: ram:GrandTotalAmount (BT-112)"
+      }
+    ],
+    "matched_transactions": [
+      "TX-20260925-01"
+    ],
+    "expected_answer_de": "XRechnung 3.0, NT-2026-0912, netto 521,01, USt 98,99, brutto 620,00 EUR; bezahlt am 25.09.2026.",
+    "category": "invoice_reconciliation",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "IR-04",
+    "task": "extract_structured",
+    "documents": [
+      "INV-004",
+      "FIN-001"
+    ],
+    "question_de": "Stimmen die Beträge der eingebetteten ZUGFeRD-XML mit der PDF-Ansicht überein, und wann wurde INV-004 bezahlt?",
+    "expected": {
+      "invoice_number": "BB-26-77410",
+      "supplier": "Bürobedarf Muster GmbH",
+      "supplier_vat_id": "DE045231894",
+      "issue_date": "2026-11-09",
+      "delivery_date": "2026-11-06",
+      "due_date": "2026-11-23",
+      "net": "147.06",
+      "vat_rate": "19",
+      "vat": "27.94",
+      "gross": "175.00",
+      "line_count": "4",
+      "xml_equals_pdf": "true",
+      "payment_date": "2026-11-20",
+      "embedded_file": "factur-x.xml"
+    },
+    "citations": [
+      {
+        "document_id": "INV-004",
+        "file": "INV-004_ZUGFeRD_Bueromaterial_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Rechnungsbetrag brutto: 175,00 EUR"
+      },
+      {
+        "document_id": "FIN-001",
+        "file": "FIN-001_Kontoauszug_November_2026_SYNTHETISCH.pdf",
+        "page": 2,
+        "quote": "RE BB-26-77410"
+      }
+    ],
+    "matched_transactions": [
+      "TX-20261120-02"
+    ],
+    "expected_answer_de": "Ja, XML und PDF nennen beide 147,06 netto, 27,94 USt und 175,00 EUR brutto; Zahlung am 20.11.2026.",
+    "category": "invoice_reconciliation",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "IR-05",
+    "task": "reconcile",
+    "documents": [
+      "INV-005",
+      "INV-001",
+      "FIN-001"
+    ],
+    "question_de": "Bezieht sich die Zahlungserinnerung auf eine noch offene Rechnung, und wie ist der Stand am 04.12.2026?",
+    "expected": {
+      "reminds": "NF-2026-10482",
+      "open_amount_in_reminder": "350.00",
+      "same_supplier_iban": "true",
+      "paid_on": "2026-11-24",
+      "open_as_of": "0.00"
+    },
+    "citations": [
+      {
+        "document_id": "INV-005",
+        "file": "INV-005_Zahlungserinnerung_INV-001_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Offener Betrag: 350,00 EUR"
+      },
+      {
+        "document_id": "FIN-001",
+        "file": "FIN-001_Kontoauszug_November_2026_SYNTHETISCH.pdf",
+        "page": 2,
+        "quote": "RE NF-2026-10482"
+      }
+    ],
+    "matched_transactions": [
+      "TX-20261124-01"
+    ],
+    "expected_answer_de": "Ja, sie mahnt NF-2026-10482 über 350,00 EUR an; die Rechnung wurde am 24.11.2026 bezahlt und ist am Stichtag erledigt.",
+    "category": "invoice_reconciliation",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "IR-06",
+    "task": "deduplicate",
+    "documents": [
+      "REV-001",
+      "REV-003",
+      "FIN-001"
+    ],
+    "question_de": "Wie viele Zahlungseingänge belegen REV-001, REV-003 und der Kontoauszug November zusammen?",
+    "expected": {
+      "cash_receipts": "1",
+      "amount": "650.00",
+      "date": "2026-11-20",
+      "open_receivable": "0.00"
+    },
+    "citations": [
+      {
+        "document_id": "REV-003",
+        "file": "REV-003_Zahlungsavis_REV-001_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Zahlbetrag gesamt: 650,00 EUR"
+      },
+      {
+        "document_id": "FIN-001",
+        "file": "FIN-001_Kontoauszug_November_2026_SYNTHETISCH.pdf",
+        "page": 2,
+        "quote": "Rechnung MKS-2026-041 Henna Herbstfest 31.10.2026"
+      }
+    ],
+    "matched_transactions": [
+      "TX-20261120-01"
+    ],
+    "expected_answer_de": "Einen einzigen Zahlungseingang von 650,00 EUR am 20.11.2026; das Zahlungsavis bestätigt dieselbe Zahlung.",
+    "category": "invoice_reconciliation",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "IR-07",
+    "task": "reconcile",
+    "documents": [
+      "REV-002",
+      "REV-004",
+      "FIN-003"
+    ],
+    "question_de": "Wie viel ist auf Rechnung MKS-2026-044 bezahlt, über welches Konto, und was ist offen?",
+    "expected": {
+      "paid": "100.00",
+      "account": "cash",
+      "paid_on": "2026-11-25",
+      "open": "180.00",
+      "due": "2026-12-09"
+    },
+    "citations": [
+      {
+        "document_id": "REV-004",
+        "file": "REV-004_Quittung_Teilzahlung_REV-002_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Restbetrag: 180,00 EUR"
+      },
+      {
+        "document_id": "FIN-003",
+        "file": "FIN-003_Kassenbericht_November_2026_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Teilzahlung bar zu Rechnung MKS-2026-044"
+      }
+    ],
+    "matched_transactions": [
+      "TX-20261125-01"
+    ],
+    "expected_answer_de": "100,00 EUR bar am 25.11.2026 (Kasse, nicht Bank); 180,00 EUR offen, fällig 09.12.2026.",
+    "category": "invoice_reconciliation",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "IR-08",
+    "task": "reconcile",
+    "documents": [
+      "FIN-005",
+      "FIN-001"
+    ],
+    "question_de": "Ist die Internetrechnung November 2026 abgebucht worden?",
+    "expected": {
+      "invoice": "MN-R-2611-4407761",
+      "amount": "45.00",
+      "debit_date": "2026-11-10"
+    },
+    "citations": [
+      {
+        "document_id": "FIN-005",
+        "file": "FIN-005_Rechnung_Internet_Telefon_November_2026_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Abbuchung am: 10.11.2026"
+      },
+      {
+        "document_id": "FIN-001",
+        "file": "FIN-001_Kontoauszug_November_2026_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "MN-R-2611-4407761"
+      }
+    ],
+    "matched_transactions": [
+      "TX-20261110-01"
+    ],
+    "expected_answer_de": "Ja, 45,00 EUR wurden am 10.11.2026 per Lastschrift abgebucht.",
+    "category": "invoice_reconciliation",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "IR-09",
+    "task": "reconcile",
+    "documents": [
+      "FIN-004",
+      "CON-001"
+    ],
+    "question_de": "Wann und in welcher Höhe wurde die Beitragsrechnung 2026/2027 bezahlt, und enthält sie Umsatzsteuer?",
+    "expected": {
+      "amount": "240.00",
+      "debit_date": "2026-02-02",
+      "insurance_tax": "38.32",
+      "vat": "0.00"
+    },
+    "citations": [
+      {
+        "document_id": "FIN-004",
+        "file": "FIN-004_Beitragsrechnung_Betriebshaftpflicht_2026_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Einzug per SEPA-Lastschrift am: 02.02.2026"
+      },
+      {
+        "document_id": "FIN-004",
+        "file": "FIN-004_Beitragsrechnung_Betriebshaftpflicht_2026_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Versicherungsteuer 19 %: 38,32 EUR"
+      }
+    ],
+    "matched_transactions": [
+      "TX-20260202-04"
+    ],
+    "expected_answer_de": "240,00 EUR per Lastschrift am 02.02.2026; enthalten sind 38,32 EUR Versicherungsteuer, keine Umsatzsteuer.",
+    "category": "invoice_reconciliation",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "IR-10",
+    "task": "vat_treatment",
+    "documents": [
+      "INV-001",
+      "INV-002",
+      "INV-003",
+      "INV-004",
+      "REV-001",
+      "REV-002",
+      "BUS-003"
+    ],
+    "question_de": "Wie viel Umsatzsteuer weisen die Lieferantenrechnungen INV-001 bis INV-004 aus, wie viel davon ist als Vorsteuer abziehbar, und wie viel Umsatzsteuer berechnen REV-001 und REV-002?",
+    "expected": {
+      "supplier_vat_shown": "259.45",
+      "deductible_input_vat": "0.00",
+      "output_vat_rev_001": "0.00",
+      "output_vat_rev_002": "0.00"
+    },
+    "citations": [
+      {
+        "document_id": "INV-001",
+        "file": "INV-001_Lieferantenrechnung_Hennamaterial_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Umsatzsteuer 19 %: 55,88 EUR"
+      },
+      {
+        "document_id": "INV-002",
+        "file": "INV-002_Lieferantenrechnung_Schneidereimaterial_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Umsatzsteuer 19 %: 76,64 EUR"
+      },
+      {
+        "document_id": "INV-004",
+        "file": "INV-004_ZUGFeRD_Bueromaterial_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Umsatzsteuer 19 %: 27,94 EUR"
+      },
+      {
+        "document_id": "REV-002",
+        "file": "REV-002_Ausgangsrechnung_Schneiderei_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Gemäß § 19 UStG wird keine Umsatzsteuer berechnet (Kleinunternehmerregelung)."
+      },
+      {
+        "document_id": "BUS-003",
+        "file": "BUS-003_Bestaetigung_steuerliche_Erfassung_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Kleinunternehmerregelung nach § 19 UStG laut Ihrer Erklärung im Fragebogen"
+      }
+    ],
+    "expected_answer_de": "Die Lieferanten weisen zusammen 259,45 EUR USt aus (55,88 + 76,64 + 98,99 + 27,94); als Kleinunternehmerin kann Anna Weber davon nichts als Vorsteuer abziehen, die Bruttobeträge sind ihr Aufwand. REV-001 und REV-002 enthalten keine Umsatzsteuer (§ 19 UStG).",
+    "category": "invoice_reconciliation",
+    "as_of": "2026-12-04"
+  }
+]

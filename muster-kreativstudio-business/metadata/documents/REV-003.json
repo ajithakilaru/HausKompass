@@ -1,0 +1,25 @@
+{
+  "document_id": "REV-003",
+  "title": "Zahlungsavis – Bestätigung der Überweisung",
+  "document_type": "payment_confirmation",
+  "group": "revenue",
+  "format": "pdf",
+  "files": [
+    "documents/REV-003_Zahlungsavis_REV-001_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "REV-003_Zahlungsavis_REV-001_SYNTHETISCH.pdf": "09e24335579bfccfd615816c4d237400ec613b3cc2cdc4048195ae5cfc088175"
+  },
+  "pages": 1,
+  "issuer": "Festsaal Rosengarten Muster GmbH",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2026-11-20",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "FIN-001",
+    "REV-001"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

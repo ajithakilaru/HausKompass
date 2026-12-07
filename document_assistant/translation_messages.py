@@ -71,11 +71,13 @@ def dynamic_messages() -> set[str]:
         TYPE_LABELS,
     )
     from document_assistant.calendar_ui import MONTH_NAMES, WEEKDAY_NAMES
+    from document_assistant.cash_flow import ACCOUNT_LABELS as CASH_ACCOUNT_LABELS
     from document_assistant.cash_flow import CATEGORY_LABELS as CASH_CATEGORY_LABELS
     from document_assistant.cash_flow import CHANGE_LABELS as CASH_CHANGE_LABELS
     from document_assistant.cash_flow import FIELD_LABELS as CASH_FIELD_LABELS
     from document_assistant.cash_flow import PAYMENT_METHOD_LABELS, RECONCILIATION_LABELS, SOURCE_LABELS
     from document_assistant.cash_flow import PROBLEMS as CASH_PROBLEMS
+    from document_assistant.cash_flow import TRANSFER_LABELS as CASH_TRANSFER_LABELS
     from document_assistant.cash_flow import TYPE_LABELS as CASH_TYPE_LABELS
     from document_assistant.cash_flow_categories import CATEGORY_PROBLEMS
     from document_assistant.cash_flow_categories import KIND_LABELS as CASH_KIND_LABELS
@@ -87,6 +89,7 @@ def dynamic_messages() -> set[str]:
     from document_assistant.cash_flow_dashboard import PERIOD_LABELS as CASH_PERIOD_LABELS
     from document_assistant.cash_flow_import import IMPORT_NOTES, IMPORT_PROBLEMS
     from document_assistant.cash_flow_import import STATUS_LABELS as IMPORT_STATUS_LABELS
+    from document_assistant.cash_flow_import_ui import SOURCE_LABELS as IMPORT_SOURCE_LABELS
     from document_assistant.cash_flow_plan_ui import PLAN_LABELS
     from document_assistant.cash_flow_queries import SORT_LABELS
     from document_assistant.cash_flow_recurring import FREQUENCY_LABELS, RECURRING_PROBLEMS
@@ -127,7 +130,9 @@ def dynamic_messages() -> set[str]:
     from document_assistant.first_steps_ui import FIRST_STEPS
     from document_assistant.help_ui import EXAMPLE_QUESTIONS, PAGE_QUESTIONS
     from document_assistant.insurance_review import PRIORITIES
+    from document_assistant.invoice_cash_ui import DIRECTION_NOTE, DONE_NOTE, MATCH_NOTE, NOT_DONE_NOTE
     from document_assistant.invoice_checks import FINDING_MESSAGES
+    from document_assistant.invoice_matching import REASON_LABELS as MATCH_REASON_LABELS
     from document_assistant.invoice_payments import PAYMENT_PROBLEMS, SETTLEMENT_LABELS
     from document_assistant.invoice_payments_ui import PROBLEM_LABELS as PAYMENT_FIELD_LABELS
     from document_assistant.invoices import FIELDS as INVOICE_FIELDS
@@ -166,12 +171,19 @@ def dynamic_messages() -> set[str]:
         *CASH_CHANGE_LABELS.values(),
         *CASH_FIELD_LABELS.values(),
         *PAYMENT_METHOD_LABELS.values(),
+        *CASH_ACCOUNT_LABELS.values(),
+        *CASH_TRANSFER_LABELS.values(),
         *RECONCILIATION_LABELS.values(),
         *SOURCE_LABELS.values(),
         *CASH_PROBLEMS,
         *CATEGORY_PROBLEMS,
         *RECURRING_PROBLEMS,
         *PAYMENT_PROBLEMS,
+        DONE_NOTE,
+        NOT_DONE_NOTE,
+        DIRECTION_NOTE,
+        MATCH_NOTE,
+        *MATCH_REASON_LABELS.values(),
         *SETTLEMENT_LABELS.values(),
         *PAYMENT_FIELD_LABELS.values(),
         *ROLE_LABELS.values(),
@@ -199,6 +211,7 @@ def dynamic_messages() -> set[str]:
         *IMPORT_PROBLEMS,
         *IMPORT_NOTES,
         *IMPORT_STATUS_LABELS.values(),
+        *IMPORT_SOURCE_LABELS.values(),
         *VALUE_LABELS,
         *CATEGORY_LABELS.values(),
         *DIRECTION_LABELS.values(),

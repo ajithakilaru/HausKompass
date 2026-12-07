@@ -1,0 +1,49 @@
+{
+  "business_id": "biz-muster-kreativstudio",
+  "name": "Muster Kreativstudio",
+  "owner": "Anna Weber",
+  "legal_form": "Gewerbetreibendes Einzelunternehmen",
+  "activities": "Henna-Körperkunst (Mehndi), kreative Dienstleistungen (Workshops, Gestaltung), Änderungs- und Maßschneiderei",
+  "state": "Baden-Württemberg",
+  "employees": 0,
+  "business_start": "2024-01-15",
+  "addresses": [
+    {
+      "use": "business",
+      "address": "Lindenstraße 8, 00761 Musterbach",
+      "valid_from": "2024-01-15",
+      "valid_to": "2025-02-28"
+    },
+    {
+      "use": "business",
+      "address": "Gartenstraße 23, Ladeneinheit 2 (EG), 00761 Musterbach",
+      "valid_from": "2025-03-01",
+      "valid_to": null
+    },
+    {
+      "use": "home",
+      "address": "Lindenstraße 8, 00761 Musterbach",
+      "valid_from": null,
+      "valid_to": null
+    }
+  ],
+  "vat": {
+    "scheme": "Kleinunternehmerregelung § 19 UStG (eligibility assumed by the scenario)",
+    "vat_id": null,
+    "own_invoices": "no VAT charged",
+    "supplier_vat": "paid as part of the gross cost, no input-tax deduction"
+  },
+  "tax_number": "99999/00427 (test value)",
+  "bank": {
+    "bank": "Testbank Musterbach eG",
+    "iban": "DE00 6462 1875 1070 8892 88 (invalid test value)"
+  },
+  "contracts": {
+    "liability_policy": "BHV-24-0047110",
+    "lease": "GMV-2025-023",
+    "software_subscription": "ABO-55120",
+    "telecom_customer": "MN-4407761"
+  },
+  "as_of": "2026-12-04",
+  "synthetic": true
+}

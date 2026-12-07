@@ -16,12 +16,16 @@ from test_invoice_payments import _PaymentTestCase
 from document_assistant import database
 from document_assistant.cash_flow import (
     DELETED,
+    DEPOSIT_REFUND,
+    EXPENSE,
     IMPORTED,
+    INCOME,
     INTERNAL_TRANSFER,
     NOT_BUSINESS,
     OPERATING_EXPENSE,
     OPERATING_INCOME,
     PRIVATE_WITHDRAWAL,
+    SECURITY_DEPOSIT,
     CashFlowError,
     add_transaction,
     get_transaction,
@@ -33,6 +37,7 @@ from document_assistant.cash_flow_csv import (
     BAD_IMPORT_AMOUNT,
     BAD_IMPORT_DATE,
     BAD_IMPORT_TYPE,
+    BOOKING_STATUS,
     CATEGORY,
     CELL_TOO_LONG,
     COUNTERPARTY,
@@ -42,6 +47,7 @@ from document_assistant.cash_flow_csv import (
     FILE_EMPTY,
     FILE_TOO_LARGE,
     FORMULA,
+    FUTURE_DATE,
     MALFORMED,
     MAPPING_NEEDED,
     MAX_CELL,
@@ -54,6 +60,7 @@ from document_assistant.cash_flow_csv import (
     NOT_A_COLUMN,
     NOT_CSV,
     NOT_TEXT,
+    PLANNED_ROW,
     ROW_CELLS,
     SAME_COLUMN,
     SIGN_MISMATCH,
@@ -89,15 +96,17 @@ from document_assistant.cash_flow_import import (
     SAME_FILE,
     Choices,
     ImportOptions,
+    add_missing_categories,
     commit_import,
     import_sources,
     imported_rows,
     list_imports,
+    missing_categories,
     preview_import,
     rollback_import,
     rows_to_import,
 )
-from document_assistant.cash_flow_queries import Filter, find_transactions
+from document_assistant.cash_flow_queries import Filter, find_transactions, totals
 from document_assistant.document_store import SCHEMA_VERSION, WorkspaceAccessError, workspace_database_path
 from document_assistant.invoice_payments import record_payment
 from document_assistant.schema_rollback import rollback_database, schema_version
@@ -705,6 +714,107 @@ class PageTests(_ImportTestCase):
         self.workspace_id = None
         app = self._run(AppTest.from_function(_cash_app, default_timeout=60))
         self.assertIn(NOT_BUSINESS, [info.value for info in app.info])
+
+
+# Another tool's export: its own type names, a deposit, its own categories, a status, and planned rows.
+OTHER_TOOL = (
+    "Datum;Betrag;Art;Kategorie;Status;Verwendungszweck\n"
+    "03.11.2026;-1.140,00;security_deposit;;actual;Mietkaution Atelier\n"
+    "05.11.2026;-500,00;owner_withdrawal;;actual;Privatentnahme\n"
+    "06.11.2026;350,00;Einnahme;Henna-Kunst;actual;Termin\n"
+    "07.11.2026;-40,00;Ausgabe;Standgebühren;gebucht;Markt\n"
+    "08.11.2026;-60,00;Ausgabe;standgebühren;actual;Markt 2\n"
+    "07.12.2026;-400,00;Ausgabe;Material;planned;Planzahlung\n"
+    "15.12.2026;-38,00;Ausgabe;Strom;actual;Abschlag\n"
+)
+OTHER_OPTIONS = ImportOptions(today=date(2026, 12, 10))
+
+
+class OtherToolTests(_ImportTestCase):
+    def _other(self, choices: Choices | None = None):
+        file = _file(OTHER_TOOL)
+        return preview_import(file, suggest_mapping(file.headers(1)), OTHER_OPTIONS, choices)
+
+    def test_types_of_other_tools_and_deposits_are_read(self) -> None:
+        self.assertEqual(parse_type("owner_withdrawal"), PRIVATE_WITHDRAWAL)
+        self.assertEqual(parse_type("security_deposit"), SECURITY_DEPOSIT)
+        self.assertEqual(parse_type("Mietkaution"), SECURITY_DEPOSIT)
+        self.assertEqual(parse_type("Kautionsrückzahlung"), DEPOSIT_REFUND)
+
+    def test_planned_rows_and_rows_dated_after_today_are_not_imported(self) -> None:
+        self.assertEqual(suggest_mapping(_file(OTHER_TOOL).headers(1))[BOOKING_STATUS], "Status")
+
+        preview = self._other()
+
+        problems = {row.line: row.problems for row in preview.rows if row.problems.keys() - {CATEGORY}}
+        self.assertEqual(problems, {7: {BOOKING_STATUS: PLANNED_ROW}, 8: {DATE: FUTURE_DATE}})
+        # The person says the planned one was paid after all: it can be imported.
+        corrected = self._other(Choices(corrections={7: {BOOKING_STATUS: "actual"}}))
+        self.assertNotIn(BOOKING_STATUS, corrected.rows[5].problems)
+
+    def test_missing_categories_are_listed_once_and_added_when_asked_for(self) -> None:
+        preview = self._other()
+        self.assertEqual(missing_categories(preview), [(INCOME, "Henna-Kunst"), (EXPENSE, "Standgebühren")])
+        self.assertEqual(find_transactions(), [])
+
+        added = add_missing_categories(preview)
+
+        self.assertEqual(
+            [(category.kind, category.name) for category in added],
+            [(INCOME, "Henna-Kunst"), (EXPENSE, "Standgebühren")],
+        )
+        preview = self._other()
+        self.assertEqual(missing_categories(preview), [])
+        self.assertEqual([row.status for row in preview.rows], [READY] * 5 + [PROBLEM] * 2)
+
+    def test_a_deposit_changes_the_balance_but_is_no_expense(self) -> None:
+        add_missing_categories(self._other())
+        preview = self._other()
+        commit_import(_file(OTHER_TOOL), preview.mapping, OTHER_OPTIONS, Choices(), preview.token, True)
+
+        sums = totals(find_transactions())["EUR"]
+        self.assertEqual((sums.deposits_paid, sums.private_withdrawals), (Decimal("1140.00"), Decimal("500.00")))
+        self.assertEqual((sums.operating_income, sums.operating_expense), (Decimal("350.00"), Decimal("100.00")))
+        self.assertEqual(
+            sums.net_change, Decimal("350.00") - Decimal("100.00") - Decimal("500.00") - Decimal("1140.00")
+        )
+
+
+def _other_tool_app() -> None:
+    from datetime import date
+
+    from document_assistant.cash_flow_csv import read_csv, suggest_mapping
+    from document_assistant.cash_flow_import import ImportOptions
+    from document_assistant.cash_flow_import_ui import _render_preview
+
+    text = (
+        "Datum;Betrag;Art;Kategorie;Status;Verwendungszweck\n"
+        "03.11.2026;-1.140,00;security_deposit;;actual;Mietkaution Atelier\n"
+        "05.11.2026;-500,00;owner_withdrawal;;actual;Privatentnahme\n"
+        "06.11.2026;350,00;Einnahme;Henna-Kunst;actual;Termin\n"
+        "07.11.2026;-40,00;Ausgabe;Standgebühren;gebucht;Markt\n"
+        "08.11.2026;-60,00;Ausgabe;standgebühren;actual;Markt 2\n"
+        "07.12.2026;-400,00;Ausgabe;Material;planned;Planzahlung\n"
+        "15.12.2026;-38,00;Ausgabe;Strom;actual;Abschlag\n"
+    )
+    file = read_csv(text.encode("utf-8"), "umsaetze.csv")
+    _render_preview(file, suggest_mapping(file.headers(1)), ImportOptions(today=date(2026, 12, 10)))
+
+
+@slow
+class OtherToolPageTests(_ImportTestCase):
+    def test_the_preview_offers_to_add_the_missing_categories(self) -> None:
+        app = AppTest.from_function(_other_tool_app, default_timeout=60).run()
+        self.assertEqual(
+            [info.value for info in app.info],
+            ["2 category name(s) of the file are not among your categories: Henna-Kunst, Standgebühren."],
+        )
+
+        app = app.button(key="cfi_add_categories").click().run()
+
+        self.assertEqual(len(app.exception), 0, app.exception)
+        self.assertEqual(app.info, [])
+        self.assertEqual({metric.label: metric.value for metric in app.metric}["Ready"], "5")
 
 
 if __name__ == "__main__":

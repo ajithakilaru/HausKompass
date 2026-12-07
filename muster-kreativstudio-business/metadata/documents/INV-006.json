@@ -1,0 +1,24 @@
+{
+  "document_id": "INV-006",
+  "title": "Gutschrift (Rechnungskorrektur) SK-GS-26-0144",
+  "document_type": "supplier_credit_note",
+  "group": "invoices",
+  "format": "pdf",
+  "files": [
+    "documents/INV-006_Gutschrift_zu_INV-002_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "INV-006_Gutschrift_zu_INV-002_SYNTHETISCH.pdf": "8ef8d092ed4cc06684993280c2e2b485ec1ac430b5f8dc4d8ef2b557df676b49"
+  },
+  "pages": 1,
+  "issuer": "Stoffkontor Muster GmbH",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2026-11-13",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "INV-002"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

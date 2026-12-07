@@ -1,6 +1,9 @@
-"""The "Import" tab of the Cash flow page: a CSV file of past transactions, checked before anything is saved.
+"""The "Import" tab of the Cash flow page: past transactions, checked before anything is saved.
 
-The person uploads a file, chooses which column holds which field, and sees
+They come from a CSV file the person uploads, or from a bank statement or
+cash report already in the workspace's documents (cash_flow_documents.py),
+whose bookings are read into the same kind of file. For a CSV file the
+person chooses which column holds which field. Either way they see
 every row as it would be saved: ready, a possible duplicate, or in need of a
 correction. Cells can be corrected and rows left out in the table. Nothing
 is saved until the person confirms and imports; every import can be rolled
@@ -12,7 +15,7 @@ import pandas as pd
 import streamlit as st
 
 from document_assistant import database
-from document_assistant.cash_flow import CashFlowError
+from document_assistant.cash_flow import ACCOUNT_LABELS, BANK_ACCOUNT, CashFlowError
 from document_assistant.cash_flow_csv import (
     AMOUNT,
     MAPPED_FIELDS,
@@ -23,6 +26,7 @@ from document_assistant.cash_flow_csv import (
     read_csv,
     suggest_mapping,
 )
+from document_assistant.cash_flow_documents import MAPPING, statement_csv, statements_in_documents
 from document_assistant.cash_flow_import import (
     DUPLICATE,
     PROBLEM,
@@ -34,17 +38,28 @@ from document_assistant.cash_flow_import import (
     ImportPreview,
     Note,
     PreviewRow,
+    add_missing_categories,
     commit_import,
+    imported_rows,
     list_imports,
+    missing_categories,
     preview_import,
     rollback_import,
     rows_to_import,
 )
 from document_assistant.i18n import t
+from document_assistant.invoice_cash_ui import payment_suggestions
 
 KEY = "cfi"
 STATE_KEY = "cfi_state"
 MESSAGE_KEY = "cfi_message"
+# Where the transactions come from.
+FROM_FILE = "file"
+FROM_DOCUMENTS = "documents"
+SOURCE_LABELS = {
+    FROM_FILE: "A CSV file",
+    FROM_DOCUMENTS: "A bank statement or cash report in your documents",
+}
 STATUS_ICONS = {READY: "✅", DUPLICATE: "⚠️", PROBLEM: "❌"}
 
 
@@ -109,7 +124,28 @@ def _options(file: CsvFile) -> ImportOptions:
     currency = third.text_input(
         t("Currency if the file has none"), value="EUR", max_chars=3, key=_key(f"currency_{file.sha256[:12]}")
     )
-    return ImportOptions(decimal=decimal, currency=currency.strip().upper() or "EUR", header_line=int(header_line))
+    account = _account_choice(BANK_ACCOUNT, _key(f"account_{file.sha256[:12]}"))
+    return ImportOptions(
+        decimal=decimal, currency=currency.strip().upper() or "EUR", header_line=int(header_line), account=account
+    )
+
+
+def _account_choice(default: str, key: str) -> str:
+    """The account of the rows that name none: the bank account or the cash box."""
+    accounts = list(ACCOUNT_LABELS)
+    return str(
+        st.selectbox(
+            t("Account of the rows that name none"),
+            accounts,
+            index=accounts.index(default),
+            format_func=lambda value: t(ACCOUNT_LABELS[value]),
+            key=key,
+            help=t(
+                "The balance of the bank account and of the cash box is counted apart. A transfer between "
+                "them is saved on each, with its direction from the sign of the amount."
+            ),
+        )
+    )
 
 
 def _mapping(file: CsvFile, options: ImportOptions) -> dict[str, str]:
@@ -212,6 +248,7 @@ def _render_preview(file: CsvFile, mapping: dict[str, str], options: ImportOptio
             "Possible duplicates are imported only if you tick them."
         )
     )
+    _render_missing_categories(preview)
     table = _table(preview, state)
     config = {
         "line": st.column_config.NumberColumn(t("Line"), disabled=True, width="small"),
@@ -244,9 +281,38 @@ def _render_preview(file: CsvFile, mapping: dict[str, str], options: ImportOptio
             st.error(problem_text(error.problems), icon=":material/error:")
             return
         st.session_state.pop(STATE_KEY, None)
-        st.session_state[MESSAGE_KEY] = t(
-            "Imported {count} transaction(s) as import {batch}.", count=batch.imported, batch=batch.batch_id
-        )
+        message = t("Imported {count} transaction(s) as import {batch}.", count=batch.imported, batch=batch.batch_id)
+        imported = {transaction_id for _, transaction_id in imported_rows(batch.batch_id)}
+        paying = sum(1 for match in payment_suggestions() if match.transaction.transaction_id in imported)
+        if paying:
+            message += " " + t(
+                "{count} of them may pay open invoices: record them under Cash in and out on the Invoices page.",
+                count=paying,
+            )
+        st.session_state[MESSAGE_KEY] = message
+        st.rerun()
+
+
+def _render_missing_categories(preview: ImportPreview) -> None:
+    """The category names of the file that are not categories yet, and a button to add them."""
+    missing = missing_categories(preview)
+    if not missing:
+        return
+    st.info(
+        t(
+            "{count} category name(s) of the file are not among your categories: {names}.",
+            count=len(missing),
+            names=", ".join(name for _, name in missing),
+        ),
+        icon=":material/category:",
+    )
+    if st.button(t("Add them as new categories"), key=_key("add_categories"), icon=":material/add:"):
+        try:
+            added = add_missing_categories(preview)
+        except CashFlowError as error:
+            st.error(problem_text(error.problems), icon=":material/error:")
+            return
+        st.session_state[MESSAGE_KEY] = t("Added {count} categories.", count=len(added))
         st.rerun()
 
 
@@ -296,6 +362,60 @@ def _render_batch(batch: ImportBatch) -> None:
             st.rerun()
 
 
+def _render_file() -> None:
+    upload = st.file_uploader(t("CSV file"), type=["csv", "txt"], key=_key("file"))
+    if upload is None:
+        return
+    try:
+        file = read_csv(upload.getvalue(), upload.name)
+    except ImportFileError as error:
+        st.error(t(error.message, **error.values), icon=":material/block:")
+        return
+    options = _options(file)
+    mapping = _mapping(file, options)
+    _render_preview(file, mapping, options)
+
+
+def _render_documents() -> None:
+    """The bookings of a bank statement or cash report in the inbox, into the same preview as a file."""
+    found = statements_in_documents(known=st.session_state.setdefault(_key("statements"), {}))
+    if not found:
+        st.info(
+            t(
+                "No document in this workspace lists bookings to import. Add a bank statement or a cash "
+                "report (PDF) on the Inbox page."
+            ),
+            icon=":material/description:",
+        )
+        return
+    index = st.selectbox(
+        t("Document"),
+        range(len(found)),
+        format_func=lambda number: t(
+            "{file} · {count} booking(s)", file=found[number][0].filename, count=len(found[number][1].bookings)
+        ),
+        key=_key("document"),
+    )
+    document, statement = found[index]
+    st.caption(
+        t(
+            "Read from the document: the date, the amount with its sign, and the text of each booking. "
+            "The type comes from words such as Privatentnahme or Geldtransit, else from the sign. "
+            "Check each row before you import."
+        )
+    )
+    if statement.left_out:
+        st.warning(
+            t(
+                "{count} booking(s) are left out: the document does not show whether the money came in or went out.",
+                count=statement.left_out,
+            ),
+            icon=":material/rule:",
+        )
+    account = _account_choice(statement.account, _key(f"document_account_{document.document_id[:12]}"))
+    _render_preview(statement_csv(document.filename, statement), dict(MAPPING), ImportOptions(account=account))
+
+
 def render_import() -> None:
     st.caption(
         t(
@@ -306,17 +426,18 @@ def render_import() -> None:
     message = st.session_state.pop(MESSAGE_KEY, "")
     if message:
         st.success(message, icon=":material/check:")
-    upload = st.file_uploader(t("CSV file"), type=["csv", "txt"], key=_key("file"))
+    source = st.radio(
+        t("Import from"),
+        list(SOURCE_LABELS),
+        format_func=lambda value: t(SOURCE_LABELS[value]),
+        horizontal=True,
+        key=_key("source"),
+    )
     try:
-        if upload is not None:
-            try:
-                file = read_csv(upload.getvalue(), upload.name)
-            except ImportFileError as error:
-                st.error(t(error.message, **error.values), icon=":material/block:")
-            else:
-                options = _options(file)
-                mapping = _mapping(file, options)
-                _render_preview(file, mapping, options)
+        if source == FROM_DOCUMENTS:
+            _render_documents()
+        else:
+            _render_file()
         batches = list_imports()
     except CashFlowError as error:
         st.info(problem_text(error.problems), icon=":material/info:")

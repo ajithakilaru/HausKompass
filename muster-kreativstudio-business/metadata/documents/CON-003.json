@@ -1,0 +1,24 @@
+{
+  "document_id": "CON-003",
+  "title": "Ihr Haftpflichtschaden – Leistungsentscheidung",
+  "document_type": "claim_rejection",
+  "group": "contracts",
+  "format": "pdf",
+  "files": [
+    "documents/CON-003_Ablehnung_Versicherungsschaden_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "CON-003_Ablehnung_Versicherungsschaden_SYNTHETISCH.pdf": "c6f859eaf0889d934f453b27f5d40182a88e9a4b087335d71a2f5be348a64149"
+  },
+  "pages": 1,
+  "issuer": "Muster Gewerbe Versicherung AG",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2026-10-07",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "CON-001"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

@@ -1,0 +1,25 @@
+{
+  "document_id": "FIN-003",
+  "title": "Kassenbericht November 2026",
+  "document_type": "cashbook_report",
+  "group": "finance",
+  "format": "pdf",
+  "files": [
+    "documents/FIN-003_Kassenbericht_November_2026_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "FIN-003_Kassenbericht_November_2026_SYNTHETISCH.pdf": "8eebe317cbdf54164985c760a5af898a6806fa700398fe8adbe296ce66840afc"
+  },
+  "pages": 1,
+  "issuer": "Muster Kreativstudio, Inh. Anna Weber",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2026-11-30",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "FIN-001",
+    "REV-004"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

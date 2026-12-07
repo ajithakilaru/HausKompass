@@ -1,0 +1,312 @@
+[
+  {
+    "case_id": "DL-01",
+    "category": "deadline",
+    "title": "Finanzamt: Unterlagen Einkommensteuer 2025",
+    "documents": [
+      "BUS-004"
+    ],
+    "kind": "authority_request",
+    "determination": "stated_in_document",
+    "expected_date": "2026-12-11",
+    "settled_on": null,
+    "status_as_of": "open",
+    "days_from_as_of": 7,
+    "citations": [
+      {
+        "document_id": "BUS-004",
+        "file": "BUS-004_Finanzamt_Anforderung_Unterlagen_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Bitte einreichen bis: 11.12.2026"
+      }
+    ],
+    "calculation": [],
+    "legal_review": {
+      "required": false
+    },
+    "expected_answer_de": "Bis zum 11.12.2026 einreichen; die Frist läuft noch (7 Tage ab dem Stichtag).",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "DL-02",
+    "category": "deadline",
+    "title": "Steuerberatung: Unterlagen",
+    "documents": [
+      "FRM-004",
+      "BUS-004"
+    ],
+    "kind": "accountant_request",
+    "determination": "stated_in_document",
+    "expected_date": "2026-12-07",
+    "settled_on": null,
+    "status_as_of": "open",
+    "days_from_as_of": 3,
+    "citations": [
+      {
+        "document_id": "FRM-004",
+        "file": "FRM-004_Steuerberatung_Unterlagenanforderung_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "bis zum 07.12.2026"
+      }
+    ],
+    "calculation": [],
+    "legal_review": {
+      "required": false
+    },
+    "expected_answer_de": "Bis zum 07.12.2026 an die Steuerberaterin senden (3 Tage).",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "DL-03",
+    "category": "deadline",
+    "title": "Restzahlung Lieferantenrechnung SK-26-3317",
+    "documents": [
+      "INV-002",
+      "INV-006"
+    ],
+    "kind": "payable",
+    "determination": "stated_in_document",
+    "expected_date": "2026-12-06",
+    "settled_on": null,
+    "status_as_of": "open",
+    "days_from_as_of": 2,
+    "citations": [
+      {
+        "document_id": "INV-006",
+        "file": "INV-006_Gutschrift_zu_INV-002_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Fälligkeit (unverändert): 06.12.2026"
+      },
+      {
+        "document_id": "INV-006",
+        "file": "INV-006_Gutschrift_zu_INV-002_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "400,00 EUR"
+      }
+    ],
+    "calculation": [
+      "480,00 EUR - 80,00 EUR Gutschrift = 400,00 EUR"
+    ],
+    "legal_review": {
+      "required": false
+    },
+    "expected_answer_de": "400,00 EUR sind bis zum 06.12.2026 an das Stoffkontor zu zahlen (2 Tage); bis zum Stichtag ist keine Zahlung erfolgt.",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "DL-04",
+    "category": "deadline",
+    "title": "Restforderung Rechnung MKS-2026-044",
+    "documents": [
+      "REV-002",
+      "REV-004"
+    ],
+    "kind": "receivable",
+    "determination": "stated_in_document",
+    "expected_date": "2026-12-09",
+    "settled_on": null,
+    "status_as_of": "open",
+    "days_from_as_of": 5,
+    "citations": [
+      {
+        "document_id": "REV-004",
+        "file": "REV-004_Quittung_Teilzahlung_REV-002_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Restbetrag fällig am: 09.12.2026"
+      }
+    ],
+    "calculation": [
+      "280,00 EUR - 100,00 EUR Teilzahlung = 180,00 EUR"
+    ],
+    "legal_review": {
+      "required": false
+    },
+    "expected_answer_de": "Die Kundin schuldet noch 180,00 EUR, fällig am 09.12.2026 (5 Tage); noch nicht überfällig.",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "DL-05",
+    "category": "deadline",
+    "title": "Sonderkündigung Betriebshaftpflicht wegen Beitragserhöhung",
+    "documents": [
+      "CON-002",
+      "CON-001"
+    ],
+    "kind": "special_termination",
+    "determination": "stated_in_document",
+    "expected_date": "2026-12-16",
+    "settled_on": null,
+    "status_as_of": "open",
+    "days_from_as_of": 12,
+    "citations": [
+      {
+        "document_id": "CON-002",
+        "file": "CON-002_Beitragsanpassung_Betriebshaftpflicht_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "bis zum 16.12.2026 zum 01.02.2027 kündigen"
+      }
+    ],
+    "calculation": [],
+    "legal_review": {
+      "required": true,
+      "reason": "Ob und bis wann ein gesetzliches Kündigungsrecht besteht, wurde nicht geprüft; das Datum stammt aus dem Schreiben."
+    },
+    "expected_answer_de": "Kündigung laut Schreiben bis zum 16.12.2026 möglich (12 Tage); sonst gilt ab 01.02.2027 der Beitrag von 300,00 EUR.",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "DL-06",
+    "category": "deadline",
+    "title": "Sonderkündigung Software-Abonnement",
+    "documents": [
+      "CON-006",
+      "CON-005"
+    ],
+    "kind": "special_termination",
+    "determination": "stated_in_document",
+    "expected_date": "2026-12-31",
+    "settled_on": null,
+    "status_as_of": "open",
+    "days_from_as_of": 27,
+    "citations": [
+      {
+        "document_id": "CON-006",
+        "file": "CON-006_Softwareabonnement_Preiserhoehung_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "bis zum 31.12.2026 zum 31.12.2026 kündigen"
+      }
+    ],
+    "calculation": [],
+    "legal_review": {
+      "required": false
+    },
+    "expected_answer_de": "Bis zum 31.12.2026 (27 Tage); sonst gilt ab 01.01.2027 der Preis von 35,00 EUR.",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "DL-07",
+    "category": "deadline",
+    "title": "Fälligkeit Rechnung NF-2026-10482",
+    "documents": [
+      "INV-001",
+      "FIN-001"
+    ],
+    "kind": "payable",
+    "determination": "stated_in_document",
+    "expected_date": "2026-11-15",
+    "settled_on": "2026-11-24",
+    "status_as_of": "settled",
+    "days_from_as_of": -19,
+    "citations": [
+      {
+        "document_id": "INV-001",
+        "file": "INV-001_Lieferantenrechnung_Hennamaterial_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Zahlbar bis: 15.11.2026"
+      },
+      {
+        "document_id": "FIN-001",
+        "file": "FIN-001_Kontoauszug_November_2026_SYNTHETISCH.pdf",
+        "page": 2,
+        "quote": "RE NF-2026-10482"
+      }
+    ],
+    "calculation": [
+      "Zahlung 24.11.2026 - Fälligkeit 15.11.2026 = 9 Tage verspätet"
+    ],
+    "legal_review": {
+      "required": false
+    },
+    "expected_answer_de": "Die Rechnung war am 15.11.2026 fällig und wurde am 24.11.2026 bezahlt, 9 Tage nach Fälligkeit; erledigt.",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "DL-08",
+    "category": "deadline",
+    "title": "Frist aus der Zahlungserinnerung",
+    "documents": [
+      "INV-005",
+      "INV-001",
+      "FIN-001"
+    ],
+    "kind": "reminder",
+    "determination": "stated_in_document",
+    "expected_date": "2026-11-28",
+    "settled_on": "2026-11-24",
+    "status_as_of": "settled",
+    "days_from_as_of": -6,
+    "citations": [
+      {
+        "document_id": "INV-005",
+        "file": "INV-005_Zahlungserinnerung_INV-001_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Bitte zahlen bis: 28.11.2026"
+      }
+    ],
+    "calculation": [],
+    "legal_review": {
+      "required": false
+    },
+    "expected_answer_de": "Die Erinnerungsfrist (28.11.2026) wurde eingehalten: Zahlung am 24.11.2026; erledigt.",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "DL-09",
+    "category": "deadline",
+    "title": "Kündigung Gewerbemietvertrag zum 31.03.2027",
+    "documents": [
+      "CON-004"
+    ],
+    "kind": "cancellation",
+    "determination": "calculated_from_contract_clause",
+    "expected_date": "2026-12-31",
+    "settled_on": null,
+    "status_as_of": "open",
+    "days_from_as_of": 27,
+    "citations": [
+      {
+        "document_id": "CON-004",
+        "file": "CON-004_Gewerbemietvertrag_Atelier_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Kündigungsfrist: 3 Monate zum Monatsende, schriftlich"
+      }
+    ],
+    "calculation": [
+      "Mietende 31.03.2027 minus 3 Monate = Zugang der Kündigung spätestens 31.12.2026"
+    ],
+    "legal_review": {
+      "required": true,
+      "reason": "Nur die Vertragsklausel wurde angewendet; ob gesetzliche Fristen für Gewerberaummiete abweichen, wurde nicht geprüft."
+    },
+    "expected_answer_de": "Soll der Mietvertrag am 31.03.2027 enden, muss die Kündigung laut Vertrag spätestens am 31.12.2026 zugehen.",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "DL-10",
+    "category": "deadline",
+    "title": "Rücksendung Lieferanten-Stammdatenblatt",
+    "documents": [
+      "FRM-001"
+    ],
+    "kind": "form_return",
+    "determination": "stated_in_document",
+    "expected_date": "2026-12-15",
+    "settled_on": null,
+    "status_as_of": "open",
+    "days_from_as_of": 11,
+    "citations": [
+      {
+        "document_id": "FRM-001",
+        "file": "FRM-001_Lieferanten_Stammdatenblatt_blanko_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "bis zum 15.12.2026"
+      }
+    ],
+    "calculation": [],
+    "legal_review": {
+      "required": false
+    },
+    "expected_answer_de": "Das Formular soll bis zum 15.12.2026 zurückgesendet werden (11 Tage).",
+    "as_of": "2026-12-04"
+  }
+]

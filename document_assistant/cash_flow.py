@@ -55,6 +55,10 @@ PRIVATE_WITHDRAWAL = "private_withdrawal"
 LOAN_RECEIPT = "loan_receipt"
 LOAN_REPAYMENT = "loan_repayment"
 INTERNAL_TRANSFER = "internal_transfer"
+# A deposit, such as the Mietkaution of a lease: money the business still owns, so no expense, and its
+# return no income. It changes the balance like a loan does.
+SECURITY_DEPOSIT = "security_deposit"
+DEPOSIT_REFUND = "deposit_refund"
 # In English; translated where they are shown.
 TYPE_LABELS = {
     OPERATING_INCOME: "Operating income",
@@ -64,6 +68,8 @@ TYPE_LABELS = {
     LOAN_RECEIPT: "Loan receipt",
     LOAN_REPAYMENT: "Loan repayment",
     INTERNAL_TRANSFER: "Internal transfer",
+    SECURITY_DEPOSIT: "Deposit paid",
+    DEPOSIT_REFUND: "Deposit returned",
 }
 # What a type does to the balance: +1 money came in, -1 money went out, 0 nothing.
 SIGNS = {
@@ -74,6 +80,8 @@ SIGNS = {
     LOAN_RECEIPT: 1,
     LOAN_REPAYMENT: -1,
     INTERNAL_TRANSFER: 0,
+    SECURITY_DEPOSIT: -1,
+    DEPOSIT_REFUND: 1,
 }
 
 INCOME = "income"
@@ -112,6 +120,15 @@ PAYMENT_METHOD_LABELS = {
     "other": "Other",
 }
 
+# The accounts money moves on: the business account at the bank, and the cash box.
+BANK_ACCOUNT = "bank"
+CASH_BOX = "cash"
+ACCOUNT_LABELS = {BANK_ACCOUNT: "Bank account", CASH_BOX: "Cash box"}
+# Whether an internal transfer brought money into its account or took it out.
+TRANSFER_IN = "in"
+TRANSFER_OUT = "out"
+TRANSFER_LABELS = {TRANSFER_IN: "Into this account", TRANSFER_OUT: "Out of this account"}
+
 MANUAL = "manual"
 # Entered when a planned entry was marked as completed (cash_flow_recurring.py).
 RECURRING = "recurring"
@@ -146,6 +163,8 @@ FIELDS = (
     "category",
     "description",
     "payment_method",
+    "account",
+    "transfer_direction",
     "counterparty",
     "document_id",
     "invoice_id",
@@ -160,6 +179,8 @@ FIELD_LABELS = {
     "category": "Category",
     "description": "Description",
     "payment_method": "Payment method",
+    "account": "Account",
+    "transfer_direction": "Transfer direction",
     "counterparty": "Counterparty",
     "document_id": "Document",
     "invoice_id": "Invoice",
@@ -259,6 +280,10 @@ class Transaction:
     deleted_at: str | None = None
     # The name the workspace gave the category; empty for a default category that was never changed.
     category_name: str = ""
+    # BANK_ACCOUNT, CASH_BOX, or empty when it was not said (see account_of).
+    account: str = ""
+    # For an internal transfer: TRANSFER_IN or TRANSFER_OUT of its account, or empty when not known.
+    transfer_direction: str = ""
 
     @property
     def deleted(self) -> bool:
@@ -268,6 +293,19 @@ class Transaction:
     def category_label(self) -> str:
         """The name of the category, in English for a default one; empty without a category."""
         return self.category_name or CATEGORY_LABELS.get(self.category, self.category)
+
+    @property
+    def account_of(self) -> str:
+        """The account it moved money on: as stated, or else the cash box for cash and the bank for the rest."""
+        return self.account or (CASH_BOX if self.payment_method == "cash" else BANK_ACCOUNT)
+
+    def signed_in(self, account: str) -> Decimal:
+        """What it does to the balance of one account: a transfer by its direction, nothing on another account."""
+        if self.account_of != account:
+            return Decimal(0)
+        if self.transaction_type == INTERNAL_TRANSFER:
+            return {TRANSFER_IN: self.amount, TRANSFER_OUT: -self.amount}.get(self.transfer_direction, Decimal(0))
+        return self.signed_amount
 
     @property
     def signed_amount(self) -> Decimal:
@@ -289,20 +327,6 @@ class Change:
     change: str
     old_value: str
     new_value: str
-    note: str = ""
-
-
-@dataclass(frozen=True)
-class OpeningBalance:
-    """What the business had on a day before the first transaction that counts."""
-
-    version: int
-    saved_at: str
-    # Transactions from this day on are added to the amount.
-    balance_date: date
-    # Can be below 0: an overdrawn account.
-    amount: Decimal
-    currency: str
     note: str = ""
 
 
@@ -414,11 +438,17 @@ def cleaned_entries(
             problems[name] = TEXT_TOO_LONG
     for name, options, default in (
         ("payment_method", PAYMENT_METHOD_LABELS, ""),
+        ("account", ACCOUNT_LABELS, ""),
+        ("transfer_direction", TRANSFER_LABELS, ""),
         ("reconciliation_status", RECONCILIATION_LABELS, UNRECONCILED),
     ):
         cleaned[name] = _one_line(entries.get(name, "")) or default
         if cleaned[name] and cleaned[name] not in options:
             problems[name] = BAD_CHOICE
+    # Only a transfer has a direction of its own; every other type says it itself.
+    if kind != INTERNAL_TRANSFER:
+        cleaned["transfer_direction"] = ""
+        problems.pop("transfer_direction", None)
     for name, table, problem in (
         ("document_id", "documents", NO_SUCH_DOCUMENT),
         ("invoice_id", "invoices", NO_SUCH_INVOICE),
@@ -464,6 +494,8 @@ def record(row: database.Row) -> Transaction:
         updated_at=row["updated_at"],
         deleted_at=row["deleted_at"],
         category_name=row["category_name"] or "",
+        account=row["account"],
+        transfer_direction=row["transfer_direction"],
     )
 
 
@@ -671,76 +703,3 @@ def transaction_history(transaction_id: int, database_path: Path = DATABASE_PATH
             (transaction_id,),
         ).fetchall()
     return [Change(row[0], row[1], row[2], row[3], row[4]) for row in rows]
-
-
-def _balance(row: tuple) -> OpeningBalance:
-    return OpeningBalance(row[0], row[1], date.fromisoformat(row[2]), Decimal(row[3]), row[4], row[5])
-
-
-def opening_balance_history(database_path: Path = DATABASE_PATH) -> list[OpeningBalance]:
-    """Every opening balance that was saved, the latest first; the first one is the one that counts."""
-    initialize_database(database_path)
-    with closing(_connect(database_path)) as connection:
-        rows = connection.execute(
-            """
-            SELECT version, saved_at, balance_date, amount, currency, note
-            FROM cash_flow_opening_balances ORDER BY version DESC
-            """
-        ).fetchall()
-    return [_balance(row) for row in rows]
-
-
-def opening_balance(database_path: Path = DATABASE_PATH) -> OpeningBalance | None:
-    """The opening balance that counts; None while none was set."""
-    return next(iter(opening_balance_history(database_path)), None)
-
-
-def set_opening_balance(
-    balance_date: object,
-    amount: object,
-    currency: object = DEFAULT_CURRENCY,
-    note: str = "",
-    database_path: Path = DATABASE_PATH,
-) -> OpeningBalance:
-    """Save what the business had at the start of a day. The balances before stay as the history.
-
-    The amount may be 0 or below 0. Raises CashFlowError for an entry
-    that is not well-formed, and saves nothing then.
-    """
-    business_workspace_id(database_path)
-    problems: dict[str, str] = {}
-    day = ""
-    try:
-        day = clean_date(balance_date)
-    except CashFlowError:
-        problems["balance_date"] = BAD_DATE
-    value: Decimal | None = None
-    if isinstance(amount, Decimal):
-        value = amount if amount.is_finite() and amount == amount.quantize(CENT) else None
-    elif not isinstance(amount, bool | float):
-        value = parse_amount(str(amount))
-    if value is None:
-        problems["amount"] = BAD_OPENING_AMOUNT
-    elif abs(value) > LARGEST_AMOUNT:
-        problems["amount"] = AMOUNT_TOO_LARGE
-    code = ""
-    try:
-        code = clean_currency(currency)
-    except CashFlowError as error:
-        problems.update(error.problems)
-    if problems:
-        raise CashFlowError(problems)
-    assert value is not None
-    cleaned_note = _note(note)
-    initialize_database(database_path)
-    with closing(_connect(database_path)) as connection, connection:
-        connection.execute(
-            """
-            INSERT INTO cash_flow_opening_balances (saved_at, balance_date, amount, currency, note)
-            VALUES (?, ?, ?, ?, ?)
-            """,
-            (_now(), day, str(value.quantize(CENT)), code, cleaned_note),
-        )
-    saved = opening_balance(database_path)
-    assert saved is not None
-    return saved

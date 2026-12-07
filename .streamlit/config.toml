@@ -1,4 +1,7 @@
 [server]
+# HausKompass has its own port, so Google sign-in returns here and not to
+# another local app. Must match redirect_uri in secrets.toml.
+port = 8510
 # Enforced on the server, so uploads that bypass the browser are capped too.
 maxUploadSize = 20
 

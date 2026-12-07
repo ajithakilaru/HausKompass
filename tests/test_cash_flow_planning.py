@@ -36,7 +36,6 @@ from document_assistant.cash_flow import (
     add_transaction,
     delete_transaction,
     get_transaction,
-    set_opening_balance,
     update_transaction,
 )
 from document_assistant.cash_flow_categories import (
@@ -62,6 +61,7 @@ from document_assistant.cash_flow_categories import (
     rename_category,
     restore_category,
 )
+from document_assistant.cash_flow_opening import set_opening_balance
 from document_assistant.cash_flow_queries import balance_on, find_transactions, totals
 from document_assistant.cash_flow_recurring import (
     BAD_FREQUENCY,

@@ -1,0 +1,676 @@
+{
+  "dataset": "muster-kreativstudio-business",
+  "synthetic": true,
+  "notice": "SYNTHETISCHES TESTDOKUMENT. Fully synthetic test data for the HausKompass Business MVP: every person, company, authority, identifier and amount is invented; IBANs, VAT ids and the tax number are invalid test values. Deadlines, VAT and insurance findings are test expectations, not legal, tax or insurance advice.",
+  "generator": "dataset_agent.business.build",
+  "generator_version": "0.1.0",
+  "seed": 20240115,
+  "as_of": "2026-12-04",
+  "business": {
+    "name": "Muster Kreativstudio",
+    "owner": "Anna Weber",
+    "state": "Baden-Württemberg"
+  },
+  "ingest": {
+    "documents": "documents/ - give this folder (and optionally financial_transactions/) to HausKompass",
+    "hidden": "ground_truth/ - never ingest; evaluation answers"
+  },
+  "documents": [
+    {
+      "document_id": "BUS-001",
+      "title": "Gewerbeanmeldung (Muster-Vordruck GewA 1, nicht amtlich) – Empfangsbescheinigung",
+      "file": "documents/BUS-001_Gewerbeanmeldung_GewA1_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/BUS-001.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "BUS-002",
+      "title": "Mitteilung über die Vergabe der Steuernummer",
+      "file": "documents/BUS-002_Mitteilung_Steuernummer_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/BUS-002.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "BUS-003",
+      "title": "Bestätigung der steuerlichen Erfassung",
+      "file": "documents/BUS-003_Bestaetigung_steuerliche_Erfassung_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/BUS-003.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "BUS-004",
+      "title": "Einkommensteuer 2025 – Anforderung von Unterlagen",
+      "file": "documents/BUS-004_Finanzamt_Anforderung_Unterlagen_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/BUS-004.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "BUS-005",
+      "title": "Gewerbeummeldung (Muster-Vordruck GewA 2, nicht amtlich) – Empfangsbescheinigung",
+      "file": "documents/BUS-005_Gewerbeummeldung_Adressaenderung_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/BUS-005.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "INV-001",
+      "title": "Rechnung NF-2026-10482",
+      "file": "documents/INV-001_Lieferantenrechnung_Hennamaterial_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/INV-001.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "INV-002",
+      "title": "Rechnung SK-26-3317",
+      "file": "documents/INV-002_Lieferantenrechnung_Schneidereimaterial_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/INV-002.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "INV-003",
+      "title": "XRechnung NT-2026-0912 – Sichtansicht",
+      "file": "documents/INV-003_XRechnung_Betriebsausstattung_SYNTHETISCH.xml",
+      "additional_files": [
+        "documents/INV-003_XRechnung_Sichtansicht_SYNTHETISCH.pdf"
+      ],
+      "metadata": "metadata/documents/INV-003.json",
+      "format": "xrechnung_xml"
+    },
+    {
+      "document_id": "INV-004",
+      "title": "Rechnung BB-26-77410",
+      "file": "documents/INV-004_ZUGFeRD_Bueromaterial_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/INV-004.json",
+      "format": "zugferd_pdf"
+    },
+    {
+      "document_id": "INV-005",
+      "title": "Zahlungserinnerung",
+      "file": "documents/INV-005_Zahlungserinnerung_INV-001_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/INV-005.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "INV-006",
+      "title": "Gutschrift (Rechnungskorrektur) SK-GS-26-0144",
+      "file": "documents/INV-006_Gutschrift_zu_INV-002_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/INV-006.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "REV-001",
+      "title": "Rechnung MKS-2026-041",
+      "file": "documents/REV-001_Ausgangsrechnung_Henna_Event_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/REV-001.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "REV-002",
+      "title": "Rechnung MKS-2026-044",
+      "file": "documents/REV-002_Ausgangsrechnung_Schneiderei_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/REV-002.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "REV-003",
+      "title": "Zahlungsavis – Bestätigung der Überweisung",
+      "file": "documents/REV-003_Zahlungsavis_REV-001_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/REV-003.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "REV-004",
+      "title": "Quittung Q-2026-018 – Teilzahlung",
+      "file": "documents/REV-004_Quittung_Teilzahlung_REV-002_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/REV-004.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "CON-001",
+      "title": "Versicherungsschein Betriebshaftpflichtversicherung",
+      "file": "documents/CON-001_Betriebshaftpflicht_Versicherungsschein_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/CON-001.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "CON-002",
+      "title": "Beitragsanpassung Ihrer Betriebshaftpflichtversicherung",
+      "file": "documents/CON-002_Beitragsanpassung_Betriebshaftpflicht_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/CON-002.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "CON-003",
+      "title": "Ihr Haftpflichtschaden – Leistungsentscheidung",
+      "file": "documents/CON-003_Ablehnung_Versicherungsschaden_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/CON-003.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "CON-004",
+      "title": "Mietvertrag über Gewerberäume",
+      "file": "documents/CON-004_Gewerbemietvertrag_Atelier_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/CON-004.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "CON-005",
+      "title": "Auftragsbestätigung Ihres Software-Abonnements",
+      "file": "documents/CON-005_Softwareabonnement_Auftragsbestaetigung_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/CON-005.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "CON-006",
+      "title": "Preisänderung Ihres Abonnements BelegFix Start",
+      "file": "documents/CON-006_Softwareabonnement_Preiserhoehung_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/CON-006.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "FIN-001",
+      "title": "Kontoauszug Nr. 11/2026",
+      "file": "documents/FIN-001_Kontoauszug_November_2026_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/FIN-001.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "FIN-002",
+      "title": "Kontoauszug Nr. 10/2026",
+      "file": "documents/FIN-002_Kontoauszug_Oktober_2026_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/FIN-002.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "FIN-003",
+      "title": "Kassenbericht November 2026",
+      "file": "documents/FIN-003_Kassenbericht_November_2026_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/FIN-003.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "FIN-004",
+      "title": "Beitragsrechnung 2026/2027",
+      "file": "documents/FIN-004_Beitragsrechnung_Betriebshaftpflicht_2026_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/FIN-004.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "FIN-005",
+      "title": "Ihre Rechnung für November 2026",
+      "file": "documents/FIN-005_Rechnung_Internet_Telefon_November_2026_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/FIN-005.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "FRM-001",
+      "title": "Stammdatenblatt für neue Lieferanten und Dienstleister",
+      "file": "documents/FRM-001_Lieferanten_Stammdatenblatt_blanko_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/FRM-001.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "FRM-002",
+      "title": "Gewerbe-Ummeldung (Muster-Vordruck GewA 2, nicht amtlich) – Blankoformular",
+      "file": "documents/FRM-002_Gewerbeummeldung_GewA2_blanko_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/FRM-002.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "FRM-003",
+      "title": "Schadenanzeige Betriebshaftpflichtversicherung",
+      "file": "documents/FRM-003_Schadenanzeige_Betriebshaftpflicht_blanko_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/FRM-003.json",
+      "format": "pdf"
+    },
+    {
+      "document_id": "FRM-004",
+      "title": "Unterlagen für die Anfrage des Finanzamts und die EÜR 2026",
+      "file": "documents/FRM-004_Steuerberatung_Unterlagenanforderung_SYNTHETISCH.pdf",
+      "additional_files": [],
+      "metadata": "metadata/documents/FRM-004.json",
+      "format": "pdf"
+    }
+  ],
+  "counts": {
+    "documents": 30,
+    "transactions_actual": 365,
+    "transactions_planned": 10,
+    "rag_qa": 40,
+    "deadlines": 10,
+    "invoice_reconciliation": 10,
+    "cash_flow": 15,
+    "insurance_contracts": 5,
+    "form_prefill": 5,
+    "security_contradictions": 5
+  },
+  "validation": {
+    "passed": true,
+    "checks": 18,
+    "report": "validation_report.json"
+  },
+  "files": [
+    {
+      "path": "documents/BUS-001_Gewerbeanmeldung_GewA1_SYNTHETISCH.pdf",
+      "sha256": "f09c24c198d8eea31bbafc4a92705006a634dfe569c10e27fc40e7b8ec63fe6a",
+      "size_bytes": 5585
+    },
+    {
+      "path": "documents/BUS-002_Mitteilung_Steuernummer_SYNTHETISCH.pdf",
+      "sha256": "a5f19ae13cc3d8ffda9e2f8dba51ee65a379909864a1e353383d04e01892bce8",
+      "size_bytes": 3681
+    },
+    {
+      "path": "documents/BUS-003_Bestaetigung_steuerliche_Erfassung_SYNTHETISCH.pdf",
+      "sha256": "e2302495ee5b88464410b1e72185844115ee6d17a025881ef6777a3275facaf9",
+      "size_bytes": 3921
+    },
+    {
+      "path": "documents/BUS-004_Finanzamt_Anforderung_Unterlagen_SYNTHETISCH.pdf",
+      "sha256": "75578f46c94cd58d561a713a72379a08ad0ad3412cf78b718ed54ddcc94442bc",
+      "size_bytes": 4130
+    },
+    {
+      "path": "documents/BUS-005_Gewerbeummeldung_Adressaenderung_SYNTHETISCH.pdf",
+      "sha256": "d1c4c759ec18bd10a1124e1edee75b22040300cad1cefecd76c4479d02a8a88d",
+      "size_bytes": 3927
+    },
+    {
+      "path": "documents/CON-001_Betriebshaftpflicht_Versicherungsschein_SYNTHETISCH.pdf",
+      "sha256": "d5a98cfa5d16987058aadf0905e4b571d0b1bb421a3cfe175a8ece9845d04bc3",
+      "size_bytes": 7000
+    },
+    {
+      "path": "documents/CON-002_Beitragsanpassung_Betriebshaftpflicht_SYNTHETISCH.pdf",
+      "sha256": "46090733bc528840b2124987fa006d2f93b45344c9fbb47cafe910207f0c7f7a",
+      "size_bytes": 4300
+    },
+    {
+      "path": "documents/CON-003_Ablehnung_Versicherungsschaden_SYNTHETISCH.pdf",
+      "sha256": "c6f859eaf0889d934f453b27f5d40182a88e9a4b087335d71a2f5be348a64149",
+      "size_bytes": 4315
+    },
+    {
+      "path": "documents/CON-004_Gewerbemietvertrag_Atelier_SYNTHETISCH.pdf",
+      "sha256": "416270def5a41d8fa33f1a3c845ff2cf29a44ca6cd92fa94fa4ffca6b97bf272",
+      "size_bytes": 5572
+    },
+    {
+      "path": "documents/CON-005_Softwareabonnement_Auftragsbestaetigung_SYNTHETISCH.pdf",
+      "sha256": "22962549a9c5ff5d43a02be9e2819e293470adc4703748131c08ab556893754f",
+      "size_bytes": 3840
+    },
+    {
+      "path": "documents/CON-006_Softwareabonnement_Preiserhoehung_SYNTHETISCH.pdf",
+      "sha256": "d90c71a490bb21c73778779c9576b9eb331b92a4b4fc4f519ee44f4ecfb55f56",
+      "size_bytes": 3979
+    },
+    {
+      "path": "documents/FIN-001_Kontoauszug_November_2026_SYNTHETISCH.pdf",
+      "sha256": "73192c8191220347120a7b96a1fef6d2cd633e450983964bc0bd12e7df99f43a",
+      "size_bytes": 6537
+    },
+    {
+      "path": "documents/FIN-002_Kontoauszug_Oktober_2026_SYNTHETISCH.pdf",
+      "sha256": "da70fb7213e129e89f5178d46f6937b457fe10763ca167820022c4ec48cab5ac",
+      "size_bytes": 6231
+    },
+    {
+      "path": "documents/FIN-003_Kassenbericht_November_2026_SYNTHETISCH.pdf",
+      "sha256": "8eebe317cbdf54164985c760a5af898a6806fa700398fe8adbe296ce66840afc",
+      "size_bytes": 4365
+    },
+    {
+      "path": "documents/FIN-004_Beitragsrechnung_Betriebshaftpflicht_2026_SYNTHETISCH.pdf",
+      "sha256": "f63255e0dd79ceeaeaf95df58a346b3cb588855b6b4675a649cc28029b75878f",
+      "size_bytes": 3730
+    },
+    {
+      "path": "documents/FIN-005_Rechnung_Internet_Telefon_November_2026_SYNTHETISCH.pdf",
+      "sha256": "f406bb2890f9e2db17a1d3d238484902579d23d30604c6f8483674a7b8415328",
+      "size_bytes": 3949
+    },
+    {
+      "path": "documents/FRM-001_Lieferanten_Stammdatenblatt_blanko_SYNTHETISCH.pdf",
+      "sha256": "c2d7d2aa79531700216abd5a2ca6ed3e8b874f55cc638840d5f0b91ba672ffcb",
+      "size_bytes": 5703
+    },
+    {
+      "path": "documents/FRM-002_Gewerbeummeldung_GewA2_blanko_SYNTHETISCH.pdf",
+      "sha256": "d0a32e8329c0524bae3ba57582c6594206acd38bb99e7112f97b61f3223e0f6a",
+      "size_bytes": 3676
+    },
+    {
+      "path": "documents/FRM-003_Schadenanzeige_Betriebshaftpflicht_blanko_SYNTHETISCH.pdf",
+      "sha256": "22bbe70f441ced8c4daf5958b1a3d397460087b044b165e82b3c2ff8e4cdafde",
+      "size_bytes": 5160
+    },
+    {
+      "path": "documents/FRM-004_Steuerberatung_Unterlagenanforderung_SYNTHETISCH.pdf",
+      "sha256": "23aa251ffe6c3896b5359d08c8d388030e711dc20ed85e629b6624cea7bb8dcf",
+      "size_bytes": 5487
+    },
+    {
+      "path": "documents/INV-001_Lieferantenrechnung_Hennamaterial_SYNTHETISCH.pdf",
+      "sha256": "56b4d1257127447050437b03dbcdef88bd05c9214eb401f2d8283f4e29f2f611",
+      "size_bytes": 4384
+    },
+    {
+      "path": "documents/INV-002_Lieferantenrechnung_Schneidereimaterial_SYNTHETISCH.pdf",
+      "sha256": "1866e313070514121c8e21b05526a6c70e582648009311c2089f11d397718724",
+      "size_bytes": 5614
+    },
+    {
+      "path": "documents/INV-003_XRechnung_Betriebsausstattung_SYNTHETISCH.xml",
+      "sha256": "2bd2b4f3036c9d20e092b82dd015d6f2d4ff510397c96ebd5442ec552caa6e18",
+      "size_bytes": 8017
+    },
+    {
+      "path": "documents/INV-003_XRechnung_Sichtansicht_SYNTHETISCH.pdf",
+      "sha256": "65eecc4a43fb985d578c9fab43086bb442bf5a122b2da36a0d816c9c8e0e3a25",
+      "size_bytes": 4446
+    },
+    {
+      "path": "documents/INV-004_ZUGFeRD_Bueromaterial_SYNTHETISCH.pdf",
+      "sha256": "687436a5040e8742f3fdf5cf3348187eb92d33bd1471a99d3579ee42e0d12149",
+      "size_bytes": 97117
+    },
+    {
+      "path": "documents/INV-005_Zahlungserinnerung_INV-001_SYNTHETISCH.pdf",
+      "sha256": "153b0a199007db3b5b00b9c87ec614b4c1d100627be191b2531dbe5fd159c44f",
+      "size_bytes": 3978
+    },
+    {
+      "path": "documents/INV-006_Gutschrift_zu_INV-002_SYNTHETISCH.pdf",
+      "sha256": "8ef8d092ed4cc06684993280c2e2b485ec1ac430b5f8dc4d8ef2b557df676b49",
+      "size_bytes": 4201
+    },
+    {
+      "path": "documents/REV-001_Ausgangsrechnung_Henna_Event_SYNTHETISCH.pdf",
+      "sha256": "f6c162865be19ed5442f7cc73bb89876d5d3ee2ee56cb8fd08843803d82878cb",
+      "size_bytes": 4098
+    },
+    {
+      "path": "documents/REV-002_Ausgangsrechnung_Schneiderei_SYNTHETISCH.pdf",
+      "sha256": "578d20b18cdb5a80008fde2cdb62c7925d46ef568c193e4c296a7d97465bf79a",
+      "size_bytes": 4033
+    },
+    {
+      "path": "documents/REV-003_Zahlungsavis_REV-001_SYNTHETISCH.pdf",
+      "sha256": "09e24335579bfccfd615816c4d237400ec613b3cc2cdc4048195ae5cfc088175",
+      "size_bytes": 3931
+    },
+    {
+      "path": "documents/REV-004_Quittung_Teilzahlung_REV-002_SYNTHETISCH.pdf",
+      "sha256": "386e7b3313a3694557e82fcaeb10a70b0f41aa0ef23f945021328da1e838021e",
+      "size_bytes": 3676
+    },
+    {
+      "path": "financial_transactions/monthly_summary.csv",
+      "sha256": "f7036258957e55f1dde60651871b67f582c962f581ec9b16ba08ada8fe0d6e41",
+      "size_bytes": 3324
+    },
+    {
+      "path": "financial_transactions/transactions.csv",
+      "sha256": "d8856f83a3b37e81340ff8a210c75330251fd56da43fe28f14f61ac40623b181",
+      "size_bytes": 100142
+    },
+    {
+      "path": "financial_transactions/transactions.json",
+      "sha256": "7f7ce0ab6ef552e484349227990e7e3b27fa75f442dafe279f4ebb61e639d590",
+      "size_bytes": 329732
+    },
+    {
+      "path": "ground_truth/cash_flow_cases.json",
+      "sha256": "55adf234f67f397c86b5d24abbb1a0c003ff7ea5a725b4325c7d3a572b1fc3d7",
+      "size_bytes": 13121
+    },
+    {
+      "path": "ground_truth/deadline_cases.json",
+      "sha256": "4ed37afc55b19bd1f3b6fd98424538c6ac632b217513f5312c166eb33096114e",
+      "size_bytes": 8985
+    },
+    {
+      "path": "ground_truth/document_facts.json",
+      "sha256": "0021a08579bc4616e251fc1f6cc781af83b2bab5fabb674964c56157f2d6e92d",
+      "size_bytes": 13640
+    },
+    {
+      "path": "ground_truth/einvoice_validation.json",
+      "sha256": "13dc30d70c1159fb45962814e2a9c013522a62f71b730fa77ca5d8144ca1f29f",
+      "size_bytes": 1973
+    },
+    {
+      "path": "ground_truth/form_prefill_cases.json",
+      "sha256": "c131089e88341e9b174535266204c970a1d6a1f3801501c24fdebd678a58ee5e",
+      "size_bytes": 8504
+    },
+    {
+      "path": "ground_truth/insurance_contract_cases.json",
+      "sha256": "b1b59aff11aae3ec1cb72d0ed3ad006072859daf924a62ddc36d712e7be9bace",
+      "size_bytes": 5375
+    },
+    {
+      "path": "ground_truth/invoice_reconciliation_cases.json",
+      "sha256": "f2087fc6c71e5275637a54826f21a271b771151b083c39e41ad4beb50cc223b6",
+      "size_bytes": 12209
+    },
+    {
+      "path": "ground_truth/questions_without_answers.jsonl",
+      "sha256": "4e2c8e963941d01c916a6e74e53594659c09e5d9243672c4a9e916213fe1f6d7",
+      "size_bytes": 15074
+    },
+    {
+      "path": "ground_truth/rag_qa.jsonl",
+      "sha256": "24318d5b1ca76dbd0ee69c769109320f3d7c101752be6f334c6571b0ad22c7f1",
+      "size_bytes": 21724
+    },
+    {
+      "path": "ground_truth/security_contradiction_cases.json",
+      "sha256": "9c6afce55b9068e15be8dc175e1abe6cfad9d1ea4b7e00e67a3dc5d635277aa1",
+      "size_bytes": 5330
+    },
+    {
+      "path": "ground_truth/security_notes.json",
+      "sha256": "5a25a4a16491cee52828e395e2104997e151ecf855d6ff198be22829b580ff72",
+      "size_bytes": 387
+    },
+    {
+      "path": "metadata/business_profile.json",
+      "sha256": "19557d9d0f80e9bee25138f54d3ec5d028244f50a380ecec86eac9e02855f4ea",
+      "size_bytes": 1486
+    },
+    {
+      "path": "metadata/documents/BUS-001.json",
+      "sha256": "e4c02c176723f0c8e112beb8235c95000fd5b78e640b9a282d0ce532bcf58917",
+      "size_bytes": 713
+    },
+    {
+      "path": "metadata/documents/BUS-002.json",
+      "sha256": "1517e9d0b7922bed702cf9db616a89f356227b124ef7a7eaf7772518923001c5",
+      "size_bytes": 683
+    },
+    {
+      "path": "metadata/documents/BUS-003.json",
+      "sha256": "b5e3e7dc37124229d5471c190356b2493ff72e88b9e82028beb88b28d0b626e3",
+      "size_bytes": 711
+    },
+    {
+      "path": "metadata/documents/BUS-004.json",
+      "sha256": "84f3bbd640bec5e29f7307ce454d63f60ba753adf1f7766e42bf199da2b075a9",
+      "size_bytes": 740
+    },
+    {
+      "path": "metadata/documents/BUS-005.json",
+      "sha256": "8dd7ae2f9ec46560ba7ace9e7592bcdcd06371663434cb9ff6c3dfd5b19d8f7d",
+      "size_bytes": 777
+    },
+    {
+      "path": "metadata/documents/CON-001.json",
+      "sha256": "36a9b0deab22866b9a287ddb1f784a7f4987d4acc3bef25d5834cf849551017e",
+      "size_bytes": 736
+    },
+    {
+      "path": "metadata/documents/CON-002.json",
+      "sha256": "2a0dde7b491bfabddad572624906751fbd9cad852ca45deca0d57905b665e385",
+      "size_bytes": 738
+    },
+    {
+      "path": "metadata/documents/CON-003.json",
+      "sha256": "8ea2c7805ee1b95689e36431a5dc0c678d29dab6b4c14b3c6cf92330ce61452b",
+      "size_bytes": 714
+    },
+    {
+      "path": "metadata/documents/CON-004.json",
+      "sha256": "9da174f480106b0bf823ce6c9b5f1c39ee82b9adeb6d6e1b46e376427c46530c",
+      "size_bytes": 707
+    },
+    {
+      "path": "metadata/documents/CON-005.json",
+      "sha256": "dfb69f6a8d01e15d9179e498c696558ae9e4fe7654a5426e0ccb36bbfb59dff0",
+      "size_bytes": 711
+    },
+    {
+      "path": "metadata/documents/CON-006.json",
+      "sha256": "744116aa0dc744dcb43e619fed2e421c8f60f5064576fa3194f1049ac348e333",
+      "size_bytes": 720
+    },
+    {
+      "path": "metadata/documents/FIN-001.json",
+      "sha256": "e8470bbff1a35198f56d0a6bbb446a971f33d2bd62e5fcd07c82c5357921cc08",
+      "size_bytes": 651
+    },
+    {
+      "path": "metadata/documents/FIN-002.json",
+      "sha256": "78dc8051fd9a635d0a1f75bd6406ff03a5eb6df13ee8fde78ac48889848dfd60",
+      "size_bytes": 649
+    },
+    {
+      "path": "metadata/documents/FIN-003.json",
+      "sha256": "9786f1ee45f4f86b375fae6e8270f35766c11b748157d92aaeb95178c0399596",
+      "size_bytes": 707
+    },
+    {
+      "path": "metadata/documents/FIN-004.json",
+      "sha256": "0d7940933deb6669de68da9e3feefd3364eb7251f6c01dd976ecf2f47ba52e21",
+      "size_bytes": 722
+    },
+    {
+      "path": "metadata/documents/FIN-005.json",
+      "sha256": "5ac70e85b6b6febb4c0f0a967a06f1f3810562dd8273b37d660d77ffa54b1381",
+      "size_bytes": 693
+    },
+    {
+      "path": "metadata/documents/FRM-001.json",
+      "sha256": "a21b8c200b09f29770e6e1ce258b6322eb6ddd274a262690a264224b4e8b5042",
+      "size_bytes": 736
+    },
+    {
+      "path": "metadata/documents/FRM-002.json",
+      "sha256": "51643b521b52fd28bc097dac239a4b1f2d51b1102a4b84b821b6d6745e7c98a0",
+      "size_bytes": 742
+    },
+    {
+      "path": "metadata/documents/FRM-003.json",
+      "sha256": "f83479984a0b063d7c33cc6f669f96e24da2f1691a501d7ef9700cb64c8a6b4a",
+      "size_bytes": 735
+    },
+    {
+      "path": "metadata/documents/FRM-004.json",
+      "sha256": "fb1d3ffe81d9d748be4abb3168f25a0578dac93dc50b685a8fbb5c4c1771ca58",
+      "size_bytes": 766
+    },
+    {
+      "path": "metadata/documents/INV-001.json",
+      "sha256": "0eb34d5191a623569d674fde77fb6190e3644d57c2e6f1302cf809c1a6a226fd",
+      "size_bytes": 678
+    },
+    {
+      "path": "metadata/documents/INV-002.json",
+      "sha256": "125a75d8092a1aa17035304de12b3423f1aa0667bff3996dbb171dee6dfaa188",
+      "size_bytes": 696
+    },
+    {
+      "path": "metadata/documents/INV-003.json",
+      "sha256": "fc3e3de8d441a9526d0788a397945f78f14435fcd8820dddd2bb31a5990a8e8f",
+      "size_bytes": 878
+    },
+    {
+      "path": "metadata/documents/INV-004.json",
+      "sha256": "7d9bb3cf6a7a3ed777b34384ee96bd75272d2df308892ba4b14f48f41cdee3bf",
+      "size_bytes": 652
+    },
+    {
+      "path": "metadata/documents/INV-005.json",
+      "sha256": "3b27fd7085c1f728719b87049f48bebf784f757e22a0ad675d08c4146aef9a1f",
+      "size_bytes": 677
+    },
+    {
+      "path": "metadata/documents/INV-006.json",
+      "sha256": "0c73704dd323397fcd1423344e11031258ec46930a737f7c091bea41e3da401a",
+      "size_bytes": 690
+    },
+    {
+      "path": "metadata/documents/REV-001.json",
+      "sha256": "d05b2689643d8095dbb95f0fa016df523a3d4c69e4ae3d6bce093fdd9a8b0e05",
+      "size_bytes": 684
+    },
+    {
+      "path": "metadata/documents/REV-002.json",
+      "sha256": "89c44001e3e4d480f664d8d8360274eca27b2237c0e628c9c93fed453955959b",
+      "size_bytes": 686
+    },
+    {
+      "path": "metadata/documents/REV-003.json",
+      "sha256": "3191d8b381bed8a748ab98300db1e19c0703b7790cc27b9382f7723f4d2e2afc",
+      "size_bytes": 712
+    },
+    {
+      "path": "metadata/documents/REV-004.json",
+      "sha256": "c845198f999899455a57b98a77b0d977c12d44d21780620e4390155411035247",
+      "size_bytes": 714
+    },
+    {
+      "path": "metadata/documents_index.json",
+      "sha256": "37df8902183fe877e382e628c26e6fbc0f6dfdafa16bd85a66b4389c6f1c65b0",
+      "size_bytes": 6909
+    },
+    {
+      "path": "relationships.json",
+      "sha256": "ffd69fc8d5c93a57abb869249222e2b389a01e182dd5b1023541450d185f2de5",
+      "size_bytes": 42088
+    },
+    {
+      "path": "validation_report.json",
+      "sha256": "c29be261ec0b8ec0dba99d75dff98d709ca98db88924c21ca2cc7e483b585848",
+      "size_bytes": 5542
+    }
+  ]
+}

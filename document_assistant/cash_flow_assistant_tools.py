@@ -263,8 +263,10 @@ def build_cash_flow_tools(
         Use this for "What was my cash income in November?", "What is my
         average monthly cash outflow?", or "Which months had negative net
         cash flow?". Also gives operating income and expenses, monthly
-        averages over whole months, the closing balance, and what is
-        missing or not final. All figures are computed by the tool.
+        averages over whole months, the closing balance of all accounts
+        together and of each account (bank account, cash box) that has an
+        opening balance of its own, and what is missing or not final. All
+        figures are computed by the tool.
 
         Args:
             period: YYYY, YYYY-MM, YYYY-MM-DD, or two of them joined by '..'; empty for this year up to today.

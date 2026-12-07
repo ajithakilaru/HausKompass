@@ -25,6 +25,7 @@ from document_assistant.business_documents import (
     INCOMING,
     LIABILITY_INSURANCE,
     OUTGOING,
+    PAYMENT_RECORD,
     PROPERTY_INSURANCE,
     SUBSCRIPTION,
     BusinessDocument,
@@ -294,9 +295,7 @@ def field_findings(
                 findings.append(Finding(SUSPICIOUS, OWN_ID_MISSING))
         elif invoice.direction == INCOMING and not (invoice.value("vat_id") or invoice.value("tax_number")):
             findings.append(Finding(MISSING, NO_TAX_ID, field="vat_id"))
-    if invoice.payment_status == PAID and any(
-        other.kind == REMINDER for other in follow_ups(invoice, invoices)
-    ):
+    if invoice.payment_status == PAID and any(other.kind == REMINDER for other in follow_ups(invoice, invoices)):
         findings.append(Finding(SUSPICIOUS, REMINDER_AFTER_PAID))
     return findings
 
@@ -396,8 +395,11 @@ def possible_duplicates(invoices: Sequence[Invoice]) -> list[list[Invoice]]:
     The same file uploaded twice never gets here: it is found by its hash
     when it is added. Two files are a possible duplicate when they are of
     one kind and from one supplier and have the same number, or, where a
-    number is missing, the same date and total. Reminders are left out:
-    they repeat an invoice on purpose.
+    number is missing, the same date and total. A file whose supplier was
+    not read (a PDF view of an XRechnung, say) goes with the files of the
+    one supplier that has its number, if their totals do not differ; when
+    two suppliers have that number, it is not known which, and it goes with
+    neither. Reminders are left out: they repeat an invoice on purpose.
     """
     groups: dict[tuple[str, ...], list[Invoice]] = {}
     for invoice in invoices:
@@ -411,11 +413,23 @@ def possible_duplicates(invoices: Sequence[Invoice]) -> list[list[Invoice]]:
         else:
             continue
         groups.setdefault(key, []).append(invoice)
+    for key in [key for key in groups if len(key) == 3 and not key[1]]:
+        kind, _, number = key
+        named = [other for other in groups if len(other) == 3 and other[0] == kind and other[1] and other[2] == number]
+        if len(named) == 1 and all(
+            _same_total(unnamed, known) for unnamed in groups[key] for known in groups[named[0]]
+        ):
+            groups[named[0]].extend(groups.pop(key))
     return [
         sorted(group, key=lambda invoice: (invoice.added_at, invoice.filename))
         for group in groups.values()
         if len(group) > 1
     ]
+
+
+def _same_total(first: Invoice, second: Invoice) -> bool:
+    """The totals do not differ: they are equal, or one of them was not read."""
+    return first.total is None or second.total is None or first.total == second.total
 
 
 def duplicates_of(invoice: Invoice, invoices: Sequence[Invoice]) -> list[Invoice]:
@@ -535,4 +549,5 @@ def linked_contracts(invoice: Invoice, documents: Sequence[BusinessDocument]) ->
 
 
 def is_bank_record(document: BusinessDocument) -> bool:
-    return document.category == BANK
+    """A bank statement, or a payment advice, receipt, or cash report: records of payments."""
+    return document.category in (BANK, PAYMENT_RECORD)

@@ -1,13 +1,17 @@
 import calendar
 import html
-from datetime import date
+from datetime import date, timedelta
 
 import streamlit as st
 
 from document_assistant import database
 from document_assistant.calendar_store import (
     DEFAULT_REMINDER_DAYS,
+    MONTHLY,
+    ONCE,
     REMINDER_DAY_OPTIONS,
+    REPEAT_OPTIONS,
+    WEEKLY,
     CalendarEvent,
     NewCalendarEvent,
     add_calendar_events,
@@ -15,6 +19,7 @@ from document_assistant.calendar_store import (
     delete_calendar_event,
     list_calendar_events,
     set_calendar_event_done,
+    set_repetition_done,
 )
 from document_assistant.document_extraction import (
     CALCULATED_DATE_NOTE,
@@ -32,6 +37,12 @@ MONTH_NAMES = [
     "August", "September", "October", "November", "December",
 ]
 WEEKDAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+# The top of the calendar page lists what is due in fewer days than this.
+DUE_SOON_DAYS = 30
+
+
+def repeat_label(repeats: str) -> str:
+    return {ONCE: t("Once"), WEEKLY: t("Weekly"), MONTHLY: t("Monthly")}[repeats]
 
 
 def _source(event: CalendarEvent) -> str:
@@ -47,8 +58,11 @@ def when_due(days: int) -> str:
     return t("due tomorrow") if days == 1 else t("due in {count} days", count=days)
 
 
-def render_deadline_reminders() -> None:
-    """Show open deadlines that are overdue or inside their reminder window."""
+def render_deadline_reminders(include_upcoming: bool = True) -> None:
+    """Show open deadlines that are overdue or inside their reminder window.
+
+    Without include_upcoming only the overdue ones are shown.
+    """
     today = date.today()
     try:
         events = [
@@ -58,7 +72,7 @@ def render_deadline_reminders() -> None:
         st.error(t("Could not load your calendar reminders: {error}", error=error))
         return
     overdue = [event for event in events if event.days_until(today) < 0]
-    upcoming = [event for event in events if event.days_until(today) >= 0]
+    upcoming = [event for event in events if event.days_until(today) >= 0] if include_upcoming else []
     for events_group, show in ((overdue, st.error), (upcoming, st.warning)):
         if events_group:
             show(
@@ -72,13 +86,46 @@ def render_deadline_reminders() -> None:
             )
 
 
+def _render_due_soon(events: list[CalendarEvent], today: date) -> None:
+    """Every open date in the next DUE_SOON_DAYS days, each date of a repeating deadline too."""
+    last_day = today + timedelta(days=DUE_SOON_DAYS - 1)
+    due = sorted(
+        (
+            (day, event)
+            for event in events
+            if not event.done
+            for day in event.dates_between(today, last_day)
+            if not event.done_through or day > event.done_through
+        ),
+        key=lambda entry: (entry[0], entry[1].title),
+    )
+    with st.container(border=True):
+        st.subheader(t("Due in the next 30 days"), anchor=False)
+        if not due:
+            st.caption(t("Nothing is due in the next 30 days."))
+            return
+        st.markdown(
+            "\n".join(
+                f"- **{day:%d.%m.%Y}** ({when_due((day - today).days)}): {event.title}"
+                + (f" · 🔁 {repeat_label(event.repeats)}" if event.repeats else "")
+                + f" · 📄 {_source(event)}"
+                for day, event in due
+            )
+        )
+
+
 def _render_upcoming_reminders(events: list[CalendarEvent], today: date) -> None:
-    """List open deadlines whose reminder has not started yet, by reminder date."""
+    """List later open deadlines whose reminder has not started yet, by reminder date.
+
+    Those due in the next DUE_SOON_DAYS days are listed above the calendar instead.
+    """
     upcoming = sorted(
         (
             event
             for event in events
-            if not event.done and not event.needs_reminder(today)
+            if not event.done
+            and not event.needs_reminder(today)
+            and event.days_until(today) >= DUE_SOON_DAYS
         ),
         key=lambda event: (event.reminder_date, event.event_id),
     )
@@ -110,7 +157,7 @@ def render_calendar_confirmation(
         st.error(t("Could not load your calendar: {error}", error=error))
         return
     existing_titles = {event.title for event in existing}
-    existing_dates = {event.due_date.isoformat() for event in existing}
+    existing_dates = {(event.first_date or event.due_date).isoformat() for event in existing}
 
     st.caption(
         t(
@@ -135,7 +182,7 @@ def render_calendar_confirmation(
                 )
                 continue
             calculated = due.description.endswith(CALCULATED_DATE_NOTE)
-            add_column, date_column, text_column = st.columns([1, 2, 5])
+            add_column, date_column, repeat_column, text_column = st.columns([1, 2, 2, 4])
             add = add_column.checkbox(
                 t("Add"), value=not calculated, key=f"calendar_add_{document_id}_{number}"
             )
@@ -146,6 +193,17 @@ def render_calendar_confirmation(
                 key=f"calendar_date_{document_id}_{number}",
                 label_visibility="collapsed",
             )
+            repeats = repeat_column.selectbox(
+                t("Repeat"),
+                REPEAT_OPTIONS,
+                format_func=repeat_label,
+                key=f"calendar_repeat_{document_id}_{number}",
+                label_visibility="collapsed",
+                help=t(
+                    "Choose Weekly or Monthly for a payment that repeats, such "
+                    "as a monthly instalment: the calendar then shows every date."
+                ),
+            )
             text_column.markdown(
                 f"{title} · {t('page {page}', page=due.page)}"
                 + (
@@ -154,7 +212,7 @@ def render_calendar_confirmation(
                     else ""
                 )
             )
-            choices.append((add, chosen_date, title, due.page))
+            choices.append((add, chosen_date, repeats, title, due.page))
 
         remind_days = st.selectbox(
             t("Remind me"),
@@ -176,8 +234,9 @@ def render_calendar_confirmation(
                 title=title,
                 page=page,
                 remind_days_before=remind_days,
+                repeats=repeats,
             )
-            for add, chosen_date, title, page in choices
+            for add, chosen_date, repeats, title, page in choices
             if add
         ]
         if not events:
@@ -194,11 +253,15 @@ def render_calendar_confirmation(
 
 def _month_grid(year: int, month: int, events: list[CalendarEvent]) -> str:
     today = date.today()
-    by_day: dict[date, list[CalendarEvent]] = {}
+    weeks = calendar.Calendar().monthdatescalendar(year, month)
+    # (event, whether that date is done) for each day of the grid.
+    by_day: dict[date, list[tuple[CalendarEvent, bool]]] = {}
     # Open deadlines also appear on the day their reminder starts.
     reminders_by_day: dict[date, list[CalendarEvent]] = {}
     for event in events:
-        by_day.setdefault(event.due_date, []).append(event)
+        for day in event.dates_between(weeks[0][0], weeks[-1][-1]):
+            done = event.done or bool(event.done_through and day <= event.done_through)
+            by_day.setdefault(day, []).append((event, done))
         if not event.done:
             reminders_by_day.setdefault(event.reminder_date, []).append(event)
     reminder_label = t("Deadline reminder")
@@ -212,7 +275,7 @@ def _month_grid(year: int, month: int, events: list[CalendarEvent]) -> str:
 
     header = "".join(f"<th>{html.escape(t(name))}</th>" for name in WEEKDAY_NAMES)
     rows = []
-    for week in calendar.Calendar().monthdatescalendar(year, month):
+    for week in weeks:
         cells = []
         for day in week:
             classes = []
@@ -221,8 +284,8 @@ def _month_grid(year: int, month: int, events: list[CalendarEvent]) -> str:
             if day == today:
                 classes.append("today")
             items = "".join(
-                item(event, "event done" if event.done else "event", event.title)
-                for event in by_day.get(day, [])
+                item(event, "event done" if done else "event", event.title)
+                for event, done in by_day.get(day, [])
             ) + "".join(
                 item(
                     event,
@@ -277,6 +340,8 @@ def _render_event_row(event: CalendarEvent, today: date) -> None:
     date_column, text_column, done_column, delete_column = st.columns([2, 6, 2, 2])
     date_column.markdown(f"**{event.due_date:%d.%m.%Y}**")
     status = t("done") if event.done else when_due(event.days_until(today))
+    if event.repeats:
+        status += f" · 🔁 {repeat_label(event.repeats)}"
     with text_column:
         st.markdown(event.title)
         source_link(
@@ -289,12 +354,21 @@ def _render_event_row(event: CalendarEvent, today: date) -> None:
             + t("reminder {count} day(s) before", count=event.remind_days_before)
             + "]"
         )
-    done_column.button(
-        t("Reopen") if event.done else t("Done"),
-        key=f"event_done_{event.event_id}",
-        on_click=set_calendar_event_done,
-        args=(event.event_id, not event.done),
-    )
+    if event.repeats:
+        # Marks this date done; the deadline moves on to its next date.
+        done_column.button(
+            t("Done"),
+            key=f"event_done_{event.event_id}",
+            on_click=set_repetition_done,
+            args=(event.event_id, event.due_date),
+        )
+    else:
+        done_column.button(
+            t("Reopen") if event.done else t("Done"),
+            key=f"event_done_{event.event_id}",
+            on_click=set_calendar_event_done,
+            args=(event.event_id, not event.done),
+        )
     delete_column.button(
         t("Remove"),
         key=f"event_delete_{event.event_id}",
@@ -306,13 +380,15 @@ def _render_event_row(event: CalendarEvent, today: date) -> None:
 def render_calendar_page(extra_events: list[CalendarEvent] | None = None) -> None:
     """The calendar; extra_events are shown in the month view and managed elsewhere."""
     st.title(t("Deadline calendar"))
-    render_deadline_reminders()
+    render_deadline_reminders(include_upcoming=False)
+    today = date.today()
     try:
-        events = list_calendar_events()
+        events = list_calendar_events(today=today)
     except database.Error as error:
         st.error(t("Could not load your calendar: {error}", error=error))
         return
-    today = date.today()
+    if events or extra_events:
+        _render_due_soon([*events, *(extra_events or [])], today)
     _render_upcoming_reminders(events, today)
 
     st.session_state.setdefault("calendar_month", (today.year, today.month))

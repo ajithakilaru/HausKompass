@@ -1,0 +1,24 @@
+{
+  "document_id": "INV-002",
+  "title": "Rechnung SK-26-3317",
+  "document_type": "supplier_invoice",
+  "group": "invoices",
+  "format": "pdf",
+  "files": [
+    "documents/INV-002_Lieferantenrechnung_Schneidereimaterial_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "INV-002_Lieferantenrechnung_Schneidereimaterial_SYNTHETISCH.pdf": "1866e313070514121c8e21b05526a6c70e582648009311c2089f11d397718724"
+  },
+  "pages": 2,
+  "issuer": "Stoffkontor Muster GmbH",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2026-11-06",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "INV-006"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

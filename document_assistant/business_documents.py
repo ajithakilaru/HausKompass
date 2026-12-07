@@ -28,6 +28,8 @@ SUPPLIER_INVOICE = "supplier_invoice"
 CUSTOMER_INVOICE = "customer_invoice"
 E_INVOICE = "e_invoice"
 BANK = "bank"
+# A record of a payment that is no invoice: a payment advice, a receipt, a cash report.
+PAYMENT_RECORD = "payment_record"
 COMMERCIAL_RENT = "commercial_rent"
 LIABILITY_INSURANCE = "liability_insurance"
 PROPERTY_INSURANCE = "property_insurance"
@@ -44,6 +46,7 @@ CATEGORY_LABELS = {
     CUSTOMER_INVOICE: "Customer invoice",
     E_INVOICE: "E-invoice (XRechnung, ZUGFeRD)",
     BANK: "Business bank record",
+    PAYMENT_RECORD: "Payment advice, receipt, or cash report",
     COMMERCIAL_RENT: "Commercial rental agreement",
     LIABILITY_INSURANCE: "Business liability insurance",
     PROPERTY_INSURANCE: "Commercial property insurance",
@@ -202,9 +205,7 @@ def save_business_document(
 def _forget_deleted(connection: database.Connection) -> None:
     # A document deleted from the library takes its business row, and with
     # it the uploaded file, along.
-    connection.execute(
-        "DELETE FROM business_documents WHERE document_id NOT IN (SELECT document_id FROM documents)"
-    )
+    connection.execute("DELETE FROM business_documents WHERE document_id NOT IN (SELECT document_id FROM documents)")
 
 
 def list_business_documents(database_path: Path = DATABASE_PATH) -> list[BusinessDocument]:
@@ -223,9 +224,7 @@ def list_business_documents(database_path: Path = DATABASE_PATH) -> list[Busines
     return [_record(row) for row in rows]
 
 
-def get_business_document(
-    document_id: str, database_path: Path = DATABASE_PATH
-) -> BusinessDocument | None:
+def get_business_document(document_id: str, database_path: Path = DATABASE_PATH) -> BusinessDocument | None:
     initialize_database(database_path)
     with closing(_connect(database_path)) as connection:
         row = connection.execute(
@@ -279,6 +278,27 @@ def review_business_document(
             (category, direction, CONFIRMED, document_id),
         )
     return cursor.rowcount == 1
+
+
+def set_found_category(document_id: str, category: str, why: str, database_path: Path = DATABASE_PATH) -> bool:
+    """Change the category the rules found, with the reason; never one a person decided. Whether it changed."""
+    if category not in CATEGORY_LABELS:
+        raise ValueError("Not a category of a business document.")
+    initialize_database(database_path)
+    with closing(_connect(database_path)) as connection, connection:
+        row = connection.execute(
+            "SELECT category, review_status, metadata_json FROM business_documents WHERE document_id = ?",
+            (document_id,),
+        ).fetchone()
+        if row is None or row["category"] == category or row["review_status"] == CONFIRMED:
+            return False
+        metadata = json.loads(row["metadata_json"])
+        metadata["reasons"] = [*metadata.get("reasons", []), why]
+        connection.execute(
+            "UPDATE business_documents SET category = ?, metadata_json = ? WHERE document_id = ?",
+            (category, json.dumps(metadata, ensure_ascii=False), document_id),
+        )
+    return True
 
 
 def delete_business_document(document_id: str, database_path: Path = DATABASE_PATH) -> None:

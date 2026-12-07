@@ -1,0 +1,170 @@
+{
+  "passed": true,
+  "as_of": "2026-12-04",
+  "seed": 20240115,
+  "generator": "dataset_agent.business.build",
+  "generator_version": "0.1.0",
+  "checks_total": 18,
+  "checks_passed": 18,
+  "checks": [
+    {
+      "id": "documents",
+      "description": "Exactly the 30 specified primary documents exist, each as one ingestible file",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "id": "synthetic_marking",
+      "description": "Every page of every PDF and every XML carries SYNTHETISCHES TESTDOKUMENT",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "id": "dates_and_chronology",
+      "description": "No document after the as-of date; contract and document histories are in order",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "id": "identity",
+      "description": "One consistent business identity in every document",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "id": "business_address_by_date",
+      "description": "Business address is Lindenstraße 8 before 01.03.2025 and Gartenstraße 23 from then on",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "id": "non_usable_identifiers",
+      "description": "IBANs fail the checksum, VAT ids fail the check digit, one test tax number, no Steuer-ID, .example e-mail domains, no images (no seals or signatures)",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "id": "invoice_arithmetic",
+      "description": "Decimal arithmetic of every invoice, credit note, receipt and premium is exact and printed as calculated",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "id": "xrechnung_inv_003",
+      "description": "INV-003 validates against the CII D16B XSD, the EN 16931 CII Schematron and the XRechnung 3.0.2 Schematron",
+      "passed": true,
+      "problems": [],
+      "accepted_warnings": [
+        "BR-DE-19 (warning): the IBAN is deliberately invalid so that no payment can reach it"
+      ]
+    },
+    {
+      "id": "zugferd_inv_004",
+      "description": "INV-004 is a ZUGFeRD/Factur-X EN 16931 hybrid: valid XML (XSD + Schematron) embedded in a PDF/A-3 style PDF",
+      "passed": true,
+      "problems": [],
+      "accepted_warnings": [
+        "PDF/A-3b conformance was built in (embedded fonts, output intent, XMP) but not certified with veraPDF"
+      ]
+    },
+    {
+      "id": "cross_document_rules",
+      "description": "Every cross-document rule of the brief holds in documents and ledger",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "id": "statements_agree_with_ledger",
+      "description": "FIN-001, FIN-002 and FIN-003 list exactly the ledger movements and their balances add up",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "id": "ledger_integrity",
+      "description": "About 350 unique transactions 2024-01 to 2026-11, typed money movements, balanced transfers, no negative balances, planned only after the as-of date, no duplicate cash movements",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "id": "transaction_files",
+      "description": "CSV and JSON transaction files hold the same records as the ledger, with stable ids and 2-decimal amounts",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "id": "vat_treatment",
+      "description": "Own sales carry no VAT (§ 19 UStG); supplier VAT is recorded separately and never as deductible; the scenario's small-business limits hold",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "id": "history_shape",
+      "description": "Monthly service revenue, product income, every expense type, seasonal variation and negative cash-flow periods",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "id": "evaluation_ground_truth",
+      "description": "Case counts as specified; every citation quote is on the cited page; every expected fact is in the cited documents",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "id": "cash_flow_recomputed",
+      "description": "Cash-flow ground truth recomputed independently from transactions.csv",
+      "passed": true,
+      "problems": []
+    },
+    {
+      "id": "ground_truth_separation",
+      "description": "Ground truth is only in ground_truth/; no question or expected answer appears in an ingestible file",
+      "passed": true,
+      "problems": []
+    }
+  ],
+  "einvoice": {
+    "INV-003": {
+      "xsd_errors": 0,
+      "schematron": [
+        {
+          "rules": "EN 16931 CII (CEN, via KoSIT 2026-08-31)",
+          "fired_rules": 92,
+          "findings": []
+        },
+        {
+          "rules": "XRechnung 3.0.2 CII (KoSIT)",
+          "fired_rules": 22,
+          "findings": [
+            "BR-DE-19 (warning)"
+          ]
+        }
+      ]
+    },
+    "INV-004": {
+      "xsd_errors": 0,
+      "schematron": [
+        {
+          "rules": "Factur-X EN16931 Schematron (factur-x package)",
+          "fired_rules": 130,
+          "findings": []
+        }
+      ]
+    }
+  },
+  "counts": {
+    "documents": 30,
+    "transactions_actual": 365,
+    "transactions_planned": 10,
+    "rag_qa": 40,
+    "deadlines": 10,
+    "invoice_reconciliation": 10,
+    "cash_flow": 15,
+    "insurance_contracts": 5,
+    "form_prefill": 5,
+    "security_contradictions": 5
+  },
+  "not_verified": [
+    "PDF/A-3b conformance of INV-004 was not certified with veraPDF (needs Java); embedded fonts, output intent and XMP were checked",
+    "Legal correctness of deadlines, VAT rules and insurance terms is not verified; they are scenario assumptions"
+  ]
+}

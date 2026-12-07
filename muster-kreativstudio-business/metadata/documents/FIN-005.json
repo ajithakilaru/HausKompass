@@ -1,0 +1,22 @@
+{
+  "document_id": "FIN-005",
+  "title": "Ihre Rechnung für November 2026",
+  "document_type": "telecom_invoice",
+  "group": "finance",
+  "format": "pdf",
+  "files": [
+    "documents/FIN-005_Rechnung_Internet_Telefon_November_2026_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "FIN-005_Rechnung_Internet_Telefon_November_2026_SYNTHETISCH.pdf": "f406bb2890f9e2db17a1d3d238484902579d23d30604c6f8483674a7b8415328"
+  },
+  "pages": 1,
+  "issuer": "Muster Netz & Telefon GmbH",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2026-11-03",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

@@ -46,16 +46,20 @@ from pathlib import Path
 from document_assistant import database
 from document_assistant.app_log import log_event
 from document_assistant.cash_flow import (
+    BANK_ACCOUNT,
     DEFAULT_CURRENCY,
     DELETED,
     IMPORTED,
     INCOME,
+    INTERNAL_TRANSFER,
     KIND_OF,
     LONGEST_NOTE,
     OPERATING_EXPENSE,
     OPERATING_INCOME,
     SIGNS,
     TEXT_TOO_LONG,
+    TRANSFER_IN,
+    TRANSFER_OUT,
     CashFlowError,
     Change,
     Transaction,
@@ -67,22 +71,27 @@ from document_assistant.cash_flow import (
 from document_assistant.cash_flow import _log as log_transaction
 from document_assistant.cash_flow import _now as now_text
 from document_assistant.cash_flow_assistant import CATEGORY_ALIASES, former_names, match_categories
-from document_assistant.cash_flow_categories import list_categories
+from document_assistant.cash_flow_categories import Category, add_category, list_categories
 from document_assistant.cash_flow_csv import (
+    ACCOUNT,
     AMBIGUOUS_CATEGORY,
     AMOUNT,
     BAD_DECIMAL,
     BAD_HEADER_LINE,
+    BAD_IMPORT_ACCOUNT,
     BAD_IMPORT_AMOUNT,
     BAD_IMPORT_DATE,
     BAD_IMPORT_TYPE,
+    BOOKING_STATUS,
     CATEGORY,
     COUNTERPARTY,
     CURRENCY,
     DATE,
     DESCRIPTION,
     FORMULA,
+    FUTURE_DATE,
     MAPPED_FIELDS,
+    PLANNED_ROW,
     ROW_CELLS,
     SIGN_MISMATCH,
     TYPE,
@@ -91,8 +100,10 @@ from document_assistant.cash_flow_csv import (
     CsvFile,
     check_headers,
     check_mapping,
+    is_planned,
     looks_like_formula,
     name_key,
+    parse_account,
     parse_import_amount,
     parse_import_date,
     parse_type,
@@ -142,6 +153,10 @@ class ImportOptions:
     currency: str = DEFAULT_CURRENCY
     # Which non-empty line names the columns; lines above it (a bank's notes) are left out.
     header_line: int = 1
+    # Rows dated after this day are not imported; None for the day of the preview.
+    today: date | None = None
+    # The account of the rows that name none (BANK_ACCOUNT, CASH_BOX); empty: the bank account.
+    account: str = ""
 
 
 @dataclass(frozen=True)
@@ -247,9 +262,17 @@ def resolve_category(text: str, kind: str, database_path: Path = DATABASE_PATH) 
 
 
 def _interpret(
-    cells: dict[str, str], options: ImportOptions, connection: database.Connection, database_path: Path
+    cells: dict[str, str],
+    options: ImportOptions,
+    connection: database.Connection,
+    database_path: Path,
+    signed: bool = True,
 ) -> tuple[dict[str, object], dict[str, str], list[Note]]:
-    """What a row means: the entries to check, the problems found so far, and notes."""
+    """What a row means: the entries to check, the problems found so far, and notes.
+
+    signed says that the amounts of the file have a sign: then an internal
+    transfer below 0 went out of its account and one above 0 came in.
+    """
     problems: dict[str, str] = {}
     notes: list[Note] = []
     entries: dict[str, object] = {
@@ -263,6 +286,10 @@ def _interpret(
     day = parse_import_date(cells.get(DATE, ""))
     if day is None:
         problems[DATE] = BAD_IMPORT_DATE
+    elif day > (options.today or date.today()):
+        problems[DATE] = FUTURE_DATE
+    if is_planned(cells.get(BOOKING_STATUS, "")):
+        problems[BOOKING_STATUS] = PLANNED_ROW
     entries[DATE] = day or ""
     amount = parse_import_amount(cells.get(AMOUNT, ""), options.decimal)
     if amount is None:
@@ -280,6 +307,13 @@ def _interpret(
         problems[AMOUNT] = SIGN_MISMATCH
     entries[TYPE] = kind or ""
     entries[AMOUNT] = abs(amount) if amount else ""
+    written_account = cells.get(ACCOUNT, "")
+    account = parse_account(written_account) if written_account else options.account
+    if account is None:
+        problems[ACCOUNT] = BAD_IMPORT_ACCOUNT
+    entries["account"] = account or ""
+    if kind == INTERNAL_TRANSFER and signed and amount:
+        entries["transfer_direction"] = TRANSFER_IN if amount > 0 else TRANSFER_OUT
     category_kind = KIND_OF.get(kind or "")
     written_category = cells.get(CATEGORY, "")
     entries[CATEGORY] = ""
@@ -321,6 +355,9 @@ def _duplicates(
 ) -> tuple[tuple[Note, ...], tuple]:
     day = date.fromisoformat(entries[DATE])
     amount = Decimal(entries[AMOUNT])
+    # The same amount on the bank account and in the cash box is two movements: a transfer has both.
+    # An imported row has no payment method: without an account it is on the bank account.
+    account = entries.get("account") or BANK_ACCOUNT
     key = (
         entries[DATE],
         entries[TYPE],
@@ -328,6 +365,7 @@ def _duplicates(
         entries[CURRENCY],
         name_key(entries[COUNTERPARTY]),
         name_key(entries[DESCRIPTION]),
+        account,
     )
     found: list[Note] = []
     if key in earlier:
@@ -335,6 +373,7 @@ def _duplicates(
     for transaction in saved:
         if (
             transaction.transaction_type == entries[TYPE]
+            and transaction.account_of == account
             and transaction.amount == amount
             and transaction.currency == entries[CURRENCY]
             and abs((transaction.transaction_date - day).days) <= DUPLICATE_DAYS
@@ -404,6 +443,12 @@ def preview_import(
     file_notes: list[Note] = []
     rows: list[PreviewRow] = []
     earlier: dict[tuple, int] = {}
+    amounts = [
+        parse_import_amount(cells[positions[AMOUNT]], options.decimal) if positions[AMOUNT] < len(cells) else None
+        for _, cells in file.rows(options.header_line)
+    ]
+    # A file with no amount below 0 does not show which way its transfers went.
+    signed = any(amount is not None and amount < 0 for amount in amounts)
     with closing(_connect(database_path)) as connection:
         state = _data_state(connection)
         before = connection.execute(
@@ -420,7 +465,7 @@ def preview_import(
             problems: dict[str, str] = {}
             if len(cells) != len(headers) and not corrected:
                 problems[""] = ROW_CELLS
-            entries, found, notes = _interpret(mapped, options, connection, database_path)
+            entries, found, notes = _interpret(mapped, options, connection, database_path, signed)
             problems |= found
             duplicates: tuple[Note, ...] = ()
             if not problems:
@@ -441,6 +486,37 @@ def preview_import(
     return ImportPreview(
         file, chosen, options, tuple(rows), tuple(file_notes), _token(file, chosen, options, choices, state)
     )
+
+
+def _category_kind(cells: Mapping[str, str], options: ImportOptions) -> str:
+    """INCOME or EXPENSE for the category of a row, by its type or else its sign; "" if it takes none."""
+    written = cells.get(TYPE, "")
+    kind = parse_type(written) if written else None
+    if not written:
+        amount = parse_import_amount(cells.get(AMOUNT, ""), options.decimal)
+        if amount:
+            kind = OPERATING_INCOME if amount > 0 else OPERATING_EXPENSE
+    return KIND_OF.get(kind or "", "")
+
+
+def missing_categories(preview: ImportPreview) -> list[tuple[str, str]]:
+    """(kind, name) of each category the rows name that the workspace does not have, once each, in file order."""
+    found: dict[tuple[str, str], tuple[str, str]] = {}
+    for row in preview.rows:
+        if row.problems.get(CATEGORY) != UNKNOWN_CATEGORY:
+            continue
+        kind, name = _category_kind(row.cells, preview.options), " ".join(row.cells.get(CATEGORY, "").split())
+        if kind and name:
+            found.setdefault((kind, name_key(name)), (kind, name))
+    return list(found.values())
+
+
+def add_missing_categories(preview: ImportPreview, database_path: Path = DATABASE_PATH) -> list[Category]:
+    """Add the categories the file names and the workspace lacks (missing_categories), as the person asked.
+
+    Raises CashFlowError for a name that cannot be a category; those added before it stay.
+    """
+    return [add_category(kind, name, database_path) for kind, name in missing_categories(preview)]
 
 
 def rows_to_import(preview: ImportPreview, choices: Choices) -> list[PreviewRow]:

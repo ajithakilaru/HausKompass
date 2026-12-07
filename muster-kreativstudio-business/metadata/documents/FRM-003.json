@@ -1,0 +1,24 @@
+{
+  "document_id": "FRM-003",
+  "title": "Schadenanzeige Betriebshaftpflichtversicherung",
+  "document_type": "insurance_claim_form",
+  "group": "forms",
+  "format": "pdf",
+  "files": [
+    "documents/FRM-003_Schadenanzeige_Betriebshaftpflicht_blanko_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "FRM-003_Schadenanzeige_Betriebshaftpflicht_blanko_SYNTHETISCH.pdf": "22bbe70f441ced8c4daf5958b1a3d397460087b044b165e82b3c2ff8e4cdafde"
+  },
+  "pages": 2,
+  "issuer": "Muster Gewerbe Versicherung AG",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2024-01-29",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "CON-001"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

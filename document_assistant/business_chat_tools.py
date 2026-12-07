@@ -32,7 +32,7 @@ from pathlib import Path
 
 from langchain_core.tools import BaseTool, tool
 
-from document_assistant.business_documents import BANK, INCOMING, OUTGOING, list_business_documents
+from document_assistant.business_documents import BANK, INCOMING, OUTGOING, PAYMENT_RECORD, list_business_documents
 from document_assistant.business_event_detection import sync_business_events
 from document_assistant.business_events import (
     ACTION_KIND_LABELS,
@@ -176,7 +176,7 @@ def _source(invoice: Invoice, name: str) -> dict | None:
 def _bank_records(database_path: Path) -> list[tuple[str, str, str]]:
     records = []
     for document in list_business_documents(database_path):
-        if document.category != BANK:
+        if document.category not in (BANK, PAYMENT_RECORD):
             continue
         saved = get_document(document.document_id, database_path)
         try:

@@ -1,0 +1,24 @@
+{
+  "document_id": "FRM-002",
+  "title": "Gewerbe-Ummeldung (Muster-Vordruck GewA 2, nicht amtlich) – Blankoformular",
+  "document_type": "trade_change_form",
+  "group": "forms",
+  "format": "pdf",
+  "files": [
+    "documents/FRM-002_Gewerbeummeldung_GewA2_blanko_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "FRM-002_Gewerbeummeldung_GewA2_blanko_SYNTHETISCH.pdf": "d0a32e8329c0524bae3ba57582c6594206acd38bb99e7112f97b61f3223e0f6a"
+  },
+  "pages": 1,
+  "issuer": "Stadt Musterbach – Gewerbeamt",
+  "recipient": "Vordruck zum Ausfüllen",
+  "issue_date": "2026-01-02",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "BUS-005"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

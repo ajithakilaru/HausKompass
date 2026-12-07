@@ -1,0 +1,24 @@
+{
+  "document_id": "FIN-004",
+  "title": "Beitragsrechnung 2026/2027",
+  "document_type": "insurance_premium_invoice",
+  "group": "finance",
+  "format": "pdf",
+  "files": [
+    "documents/FIN-004_Beitragsrechnung_Betriebshaftpflicht_2026_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "FIN-004_Beitragsrechnung_Betriebshaftpflicht_2026_SYNTHETISCH.pdf": "f63255e0dd79ceeaeaf95df58a346b3cb588855b6b4675a649cc28029b75878f"
+  },
+  "pages": 1,
+  "issuer": "Muster Gewerbe Versicherung AG",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2026-01-05",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "CON-001"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

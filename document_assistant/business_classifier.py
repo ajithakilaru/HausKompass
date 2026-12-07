@@ -15,6 +15,7 @@ look at, and a person's decision always replaces the rules'.
 import re
 from dataclasses import dataclass
 from datetime import date
+from pathlib import Path
 
 from document_assistant.business_documents import (
     AUTHORITY,
@@ -26,6 +27,7 @@ from document_assistant.business_documents import (
     LIABILITY_INSURANCE,
     OTHER,
     OUTGOING,
+    PAYMENT_RECORD,
     PROPERTY_INSURANCE,
     REGISTRATION,
     REMINDER_OR_CREDIT,
@@ -49,9 +51,11 @@ _RULES: dict[str, list[tuple[int, str]]] = {
         (1, r"betriebsstätte|angemeldete tätigkeit|beginn der (?:angemeldeten )?tätigkeit"),
     ],
     TAX_OFFICE: [
-        (5, r"\bfinanzamt\b"),
+        # The office as sender, at the start of a line of the letterhead ("Finanzamt Musterbach").
+        (5, r"(?m)^finanzamt\b"),
         (3, r"umsatzsteuer-?voranmeldung|\bsteuerbescheid\b|\bbescheid über\b|vorauszahlungsbescheid"),
-        (1, r"rechtsbehelfsbelehrung|\beinspruch\b|festsetzung|vorauszahlung|veranlagung"),
+        # Only named in the text: a tax adviser's letter about the office's request is not the office's.
+        (1, r"\bfinanzamt|rechtsbehelfsbelehrung|\beinspruch\b|festsetzung|vorauszahlung|veranlagung"),
     ],
     INVOICE: [
         (5, r"\brechnung\b|\binvoice\b"),
@@ -185,13 +189,93 @@ def _lines(text: str) -> list[tuple[int, str]]:
     ]
 
 
+# Words of a title that name a record of payments, not an invoice.
+_BANK_TITLE = r"kontoauszug|bank ?statement|account statement"
+_PAYMENT_TITLE = (
+    r"zahlungsavis|\bavis\b|quittung|kassenbericht|kassenbuch|zahlungsbest(?:ae|ä)tigung|"
+    r"zahlungseingangsbest(?:ae|ä)tigung|remittance advice|\breceipt\b|payment ?advice|payment ?confirmation|"
+    r"cash ?report|cash ?book"
+)
+_INVOICE_WORD = re.compile(r"rechnung|invoice")
+# Where the title of a letter is: below the letterhead and the address, within these lines,
+# and before the salutation, where the text of the letter starts.
+_TITLE_LINES = 20
+_SALUTATION = re.compile(r"^(?:sehr geehrte|liebe[rs]?\b|hallo\b|guten tag\b|dear\b)")
+PAYMENT_RECORD_REASON = "The title names a payment advice, a receipt, or a cash report, not an invoice."
+BANK_RECORD_REASON = "The title names a bank statement."
+
+
+def record_category(text: str, filename: str = "") -> str:
+    """BANK or PAYMENT_RECORD when the file name or the title names a record of payments; else "".
+
+    A payment advice or a receipt names the invoice it pays, so its words
+    look like an invoice's; its title says what it is. The title is the
+    file name, or a line near the top that starts with such a word
+    ("Zahlungsavis", "Quittung Q-2026-018") before the salutation; a
+    checklist in a letter that lists a "Kassenbericht" does not count. A
+    title that also says "Rechnung" ("Rechnung / Quittung" of a cash sale)
+    is an invoice.
+    """
+    name = _name_words(filename)
+    titles = [(name, re.compile(_BANK_TITLE), re.compile(_PAYMENT_TITLE))] if name else []
+    starts = (re.compile(rf"^(?:{_BANK_TITLE})"), re.compile(rf"^(?:{_PAYMENT_TITLE})"))
+    for _, line in _lines(text)[:_TITLE_LINES]:
+        if _SALUTATION.match(line.casefold()):
+            break
+        titles.append((line.casefold(), *starts))
+    for title, bank, payment in titles:
+        if _INVOICE_WORD.search(title):
+            continue
+        if bank.search(title):
+            return BANK
+        if payment.search(title):
+            return PAYMENT_RECORD
+    return ""
+
+
+# A letter that asks for documents lists them below one of these lines ...
+_LIST_START = re.compile(
+    r"folgende (?:unterlagen|dokumente|belege|nachweise)|^checkliste\b|^bitte reichen sie\b.{0,30}\bein\b|"
+    r"following documents|^checklist\b",
+)
+# ... and the list ends where the letter goes on: a deadline, the next request, the closing.
+_LIST_END = re.compile(r"^(?:frist\b|bitte\b|mit freundlichen|sie können|synthetisch|seite \d|please\b|deadline\b)")
+# A list is never longer than this; what follows is the letter again.
+_LONGEST_LIST = 40
+
+
+def without_listed_documents(text: str) -> str:
+    """The text without the documents a letter asks for: they do not say what the letter is.
+
+    A tax adviser's checklist names a "Gutschrift", a "Gewerbemietvertrag",
+    and "Rechnungen"; those words name the documents wanted, not the letter.
+    """
+    kept: list[str] = []
+    listed = 0
+    for line in text.splitlines():
+        words = " ".join(line.split()).casefold()
+        if listed:
+            if _LIST_END.match(words) or listed > _LONGEST_LIST:
+                listed = 0
+            else:
+                listed += 1
+                continue
+        kept.append(line)
+        if _LIST_START.search(words):
+            listed = 1
+    return "\n".join(kept)
+
+
 def classify_text(text: str, filename: str = "") -> Classification:
     """The category the words of a document point to, and how clearly.
 
     An invoice is returned as INVOICE: whether it is a supplier's or a
-    customer's is decided by its direction (category_of_invoice).
+    customer's is decided by its direction (category_of_invoice). A record
+    of payments is told by its title first (record_category).
     """
-    searched = f"{filename}\n{text}".lower()
+    if record_category(text, filename) == PAYMENT_RECORD:
+        return Classification(PAYMENT_RECORD, 0.9, [PAYMENT_RECORD_REASON])
+    searched = f"{filename}\n{without_listed_documents(text)}".lower()
     scores: dict[str, int] = {}
     named: dict[str, int] = {}
     found: dict[str, list[str]] = {}
@@ -285,22 +369,117 @@ def find_parties(text: str) -> tuple[SourcedValue | None, SourcedValue | None]:
     )
 
 
+# Words of a file name that say which way an invoice went. Only words that
+# name the kind of invoice: "Rechnung" alone, or a number such as "INV-001",
+# says nothing about it.
+_INCOMING_NAMES = re.compile(
+    r"lieferantenrechnung|eingangsrechnung|lieferantengutschrift|supplier ?invoice|purchase ?invoice|"
+    r"vendor ?invoice|kreditorenrechnung",
+)
+_OUTGOING_NAMES = re.compile(
+    r"ausgangsrechnung|kundenrechnung|kundengutschrift|customer ?invoice|sales ?invoice|debitorenrechnung",
+)
+# Words of a file name that say the document records a payment or lists
+# money, not an invoice: a payment advice for "REV-001" or a receipt for
+# "REV-002" is not a second invoice, so it gets no direction from its name.
+_NOT_AN_INVOICE_NAMES = re.compile(
+    r"zahlungsavis|\bavis\b|quittung|kassenbericht|kassenbuch|kontoauszug|zahlungsbest(?:ae|ä)tigung|"
+    r"zahlungseingang|remittance|receipt|payment ?advice|payment ?confirmation|bank ?statement",
+)
+# Prefixes of document numbers that say which way an invoice went:
+# "INV-001" an invoice received, "REV-001" one issued (revenue); "ER-" and
+# "AR-" for Eingangs- and Ausgangsrechnung.
+PREFIX_DIRECTIONS = {"INV": INCOMING, "ER": INCOMING, "REV": OUTGOING, "AR": OUTGOING}
+FROM_FILE_NAME_IN = "The file name says it is an invoice the business received."
+FROM_FILE_NAME_OUT = "The file name says it is an invoice the business issued."
+FROM_FILE_PREFIX_IN = "The prefix of the file number marks invoices the business received."
+FROM_FILE_PREFIX_OUT = "The prefix of the file number marks invoices the business issued."
+FROM_RELATED_FILE = "The file name names an invoice whose direction is known."
+# A document number in a file name, such as "INV-002" in "Gutschrift_zu_INV-002".
+_FILE_REFERENCE = re.compile(r"(?<![A-Za-z0-9])([A-Za-z]{2,5}-\d{2,6})(?![0-9])")
+
+
+def _name_words(filename: str) -> str:
+    return re.sub(r"[_\-.]+", " ", filename.casefold())
+
+
+def names_no_invoice(filename: str) -> bool:
+    """Whether the file name says the document is a payment advice, a receipt or a statement."""
+    return bool(_NOT_AN_INVOICE_NAMES.search(_name_words(filename)))
+
+
+def direction_of_words(filename: str) -> tuple[str, str]:
+    """(direction, why) by the words of a file name; UNKNOWN_DIRECTION when they name no direction or both."""
+    words = _name_words(filename)
+    if _NOT_AN_INVOICE_NAMES.search(words):
+        return UNKNOWN_DIRECTION, ""
+    incoming, outgoing = bool(_INCOMING_NAMES.search(words)), bool(_OUTGOING_NAMES.search(words))
+    if incoming == outgoing:
+        return UNKNOWN_DIRECTION, ""
+    return (INCOMING, FROM_FILE_NAME_IN) if incoming else (OUTGOING, FROM_FILE_NAME_OUT)
+
+
+def direction_of_prefix(filename: str) -> tuple[str, str]:
+    """(direction, why) by the prefix of the number a file name starts with ("INV-", "REV-")."""
+    if names_no_invoice(filename):
+        return UNKNOWN_DIRECTION, ""
+    direction = PREFIX_DIRECTIONS.get(file_number(filename).partition("-")[0], UNKNOWN_DIRECTION)
+    if direction == UNKNOWN_DIRECTION:
+        return UNKNOWN_DIRECTION, ""
+    return direction, FROM_FILE_PREFIX_IN if direction == INCOMING else FROM_FILE_PREFIX_OUT
+
+
+def direction_of_filename(filename: str) -> tuple[str, str]:
+    """(direction, why) from a file name: its words first, then the prefix of its number.
+
+    The prefix is left out when the name names another document
+    ("INV-006_Gutschrift_zu_INV-002"): that one goes the way of the
+    document it names, which only the saved documents tell.
+    """
+    direction, why = direction_of_words(filename)
+    if direction == UNKNOWN_DIRECTION and not file_references(filename):
+        direction, why = direction_of_prefix(filename)
+    return direction, why
+
+
+def file_number(filename: str) -> str:
+    """The document number a file name starts with, such as "INV-006"; empty if it starts with none."""
+    match = _FILE_REFERENCE.match(Path(filename).stem)
+    return match.group(1).upper() if match else ""
+
+
+def file_references(filename: str) -> list[str]:
+    """The document numbers a file name names besides its own, such as "INV-002" in "INV-006_Gutschrift_zu_INV-002"."""
+    own = file_number(filename)
+    return [
+        number for number in (found.upper() for found in _FILE_REFERENCE.findall(Path(filename).stem)) if number != own
+    ]
+
+
 def find_direction(
     category: str,
     sender: SourcedValue | None,
     recipient: SourcedValue | None,
     profile: BusinessProfile | None,
+    filename: str = "",
 ) -> tuple[str, str]:
-    """(direction, why): whether the business received the document or issued it."""
+    """(direction, why): whether the business received the document or issued it.
+
+    The business profile decides first; when it cannot, the words of the
+    file name ("Lieferantenrechnung", "Ausgangsrechnung") do.
+    """
     if category in _ALWAYS_INCOMING:
         return INCOMING, _ALWAYS_INCOMING[category]
     if profile is None:
-        return UNKNOWN_DIRECTION, "Without a business profile it is not known which party is the business."
-    if recipient and is_own(recipient.value, profile):
+        direction, why = UNKNOWN_DIRECTION, "Without a business profile it is not known which party is the business."
+    elif recipient and is_own(recipient.value, profile):
         return INCOMING, "The recipient is the business of the profile."
-    if sender and is_own(sender.value, profile):
+    elif sender and is_own(sender.value, profile):
         return OUTGOING, "The sender is the business of the profile."
-    return UNKNOWN_DIRECTION, "Neither sender nor recipient matches the business profile."
+    else:
+        direction, why = UNKNOWN_DIRECTION, "Neither sender nor recipient matches the business profile."
+    named, because = direction_of_filename(filename)
+    return (named, because) if named != UNKNOWN_DIRECTION else (direction, why)
 
 
 def _once(values: list[SourcedValue]) -> list[SourcedValue]:
@@ -315,8 +494,13 @@ def _once(values: list[SourcedValue]) -> list[SourcedValue]:
 
 def find_references(text: str) -> list[SourcedValue]:
     """Numbers a line names: invoice, customer, tax, contract, policy numbers, IBAN."""
+    return references_in_lines(_lines(text))
+
+
+def references_in_lines(lines: list[tuple[int, str]]) -> list[SourcedValue]:
+    """find_references for lines already split by page, such as a label joined with the value below it."""
     found = []
-    for page, line in _lines(text):
+    for page, line in lines:
         for label, pattern in _REFERENCES:
             flags = 0 if label == "IBAN" else re.IGNORECASE
             for match in re.finditer(pattern, line, flags):

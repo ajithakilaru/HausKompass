@@ -41,6 +41,7 @@ import pymupdf
 from document_assistant.business_insights import CUSTOM
 from document_assistant.cash_flow import (
     DEFAULT_CURRENCY,
+    DEPOSIT_REFUND,
     INTERNAL_TRANSFER,
     LOAN_RECEIPT,
     LOAN_REPAYMENT,
@@ -48,6 +49,7 @@ from document_assistant.cash_flow import (
     OPERATING_INCOME,
     OWNER_CONTRIBUTION,
     PRIVATE_WITHDRAWAL,
+    SECURITY_DEPOSIT,
     SOURCE_LABELS,
     TYPE_LABELS,
     Transaction,
@@ -107,7 +109,15 @@ CATEGORY_COLUMNS = [
     "note",
 ]
 # The other cash movements of the annual report, in this order.
-OTHER_MOVEMENTS = (OWNER_CONTRIBUTION, PRIVATE_WITHDRAWAL, LOAN_RECEIPT, LOAN_REPAYMENT, INTERNAL_TRANSFER)
+OTHER_MOVEMENTS = (
+    OWNER_CONTRIBUTION,
+    PRIVATE_WITHDRAWAL,
+    LOAN_RECEIPT,
+    LOAN_REPAYMENT,
+    SECURITY_DEPOSIT,
+    DEPOSIT_REFUND,
+    INTERNAL_TRANSFER,
+)
 
 # What a transaction of the manifest rests on.
 HAS_DOCUMENT = "document"

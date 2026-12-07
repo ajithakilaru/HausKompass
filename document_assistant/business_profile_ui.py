@@ -6,13 +6,18 @@ is saved; what is wrong is said under the entry. Nothing on this page is
 sent to the AI model.
 """
 
-from dataclasses import fields, replace
+import re
+from dataclasses import dataclass, fields, replace
 from datetime import date
+from pathlib import Path
 
 import streamlit as st
 
 from document_assistant import database
 from document_assistant.app_log import log_error
+from document_assistant.business_documents import OUTGOING, REGISTRATION, BusinessDocument, list_business_documents
+from document_assistant.business_form_facts import Facts, document_facts
+from document_assistant.business_forms import Candidate
 from document_assistant.business_profile import (
     ANSWER_LABELS,
     ANSWERS,
@@ -22,8 +27,10 @@ from document_assistant.business_profile import (
     LEGAL_FORM_LABEL,
     LONGEST_TEXT,
     MOST_EMPLOYEES,
+    NO,
     TRADE,
     TYPE_LABELS,
+    YES,
     BusinessProfile,
     ProfileError,
     ProfileLinkError,
@@ -38,16 +45,15 @@ from document_assistant.business_profile import (
     unlink_document,
 )
 from document_assistant.conversation_store import local_time
-from document_assistant.document_extraction import load_extraction
 from document_assistant.document_store import (
+    DATABASE_PATH,
     DEMO_USER_ID,
     list_documents,
-    list_saved_extractions,
-    user_database_path,
 )
-from document_assistant.form_filling import split_address
 from document_assistant.i18n import t
-from document_assistant.key_data_ui import group_by_person
+from document_assistant.invoices import SMALL_BUSINESS as SMALL_BUSINESS_TREATMENT
+from document_assistant.invoices import STANDARD_VAT, list_invoices, written_dates
+from document_assistant.key_data_ui import person_key
 
 # Session state: the entries of the form, one key per field.
 _PREFIX = "profile_"
@@ -55,9 +61,6 @@ LOADED_KEY = "profile_loaded"
 PROBLEMS_KEY = "profile_problems"
 NOTICE_KEY = "profile_notice"
 FICTIONAL_KEY = "profile_fictional"
-# Session state: the user asked to see the data of the Personal workspace.
-PERSONAL_SHOWN_KEY = "profile_personal_shown"
-PERSON_KEY = "profile_person"
 LINK_FIELD_KEY = "profile_link_field"
 LINK_DOCUMENT_KEY = "profile_link_document"
 _DATES = ("start_date", "trade_registered_on")
@@ -162,73 +165,189 @@ def _answer(name: str, help_text: str | None = None) -> None:
     _problem(name)
 
 
-def household_identities(user_id: str) -> list[tuple[str, str]]:
-    """(name, address) of the people in the letters of the Personal workspace.
+# The facts of the business documents (business_form_facts.py) that are
+# entries of the profile, by the name of the entry.
+_FACT_OF_FIELD = {
+    "owner_name": "owner_name",
+    "business_name": "business_name",
+    "street": "site_street",
+    "postal_code": "site_postal_code",
+    "city": "site_city",
+    "activity": "activity",
+    "start_date": "start_date",
+    "trade_registered_on": "trade_registered_on",
+    "commercial_register": "commercial_register",
+    "vat_id": "vat_id",
+    "tax_number": "tax_number",
+    "small_business": "small_business",
+    "email": "email",
+    "phone": "phone",
+}
+# How the business's own invoices treat VAT, as an answer about the small-business rule.
+_SMALL_BUSINESS_ANSWER = {SMALL_BUSINESS_TREATMENT: YES, STANDARD_VAT: NO}
 
-    Read from the account's own Personal database, and only when the user
-    asked for it.
+
+@dataclass(frozen=True)
+class FoundValue:
+    """An entry of the profile as the business documents give it."""
+
+    value: str
+    # The file name of the document it was read from.
+    source: str
+
+
+def own_invoice_facts(database_path: Path = DATABASE_PATH) -> Facts:
+    """What the invoices the business wrote say about it.
+
+    On an outgoing invoice, credit note, or reminder the business is the
+    supplier: the supplier's name, VAT ID, and tax number are its own, and
+    the VAT the invoice shows tells whether it uses the small-business rule.
     """
-    documents = [
-        (filename, load_extraction(extraction_json))
-        for _, filename, extraction_json in list_saved_extractions(user_database_path(user_id))
-    ]
-    return [
-        (person.name, address)
-        for person in group_by_person(documents)
-        if person.name
-        for address in (person.addresses or [""])
-    ]
+    facts: Facts = {}
+    for invoice in list_invoices(database_path):
+        if invoice.direction != OUTGOING:
+            continue
+        # (fact, the invoice field it is read from, its value)
+        found = [
+            (fact, name, invoice.value(name))
+            for fact, name in (("business_name", "supplier"), ("vat_id", "vat_id"), ("tax_number", "tax_number"))
+        ]
+        found.append(("small_business", "", _SMALL_BUSINESS_ANSWER.get(invoice.vat_treatment, "")))
+        for fact, name, value in found:
+            if value:
+                source = invoice.sources.get(name)
+                facts.setdefault(fact, []).append(
+                    Candidate(
+                        value,
+                        invoice.filename,
+                        invoice.document_id,
+                        source.page if source else None,
+                        source.quote if source else "",
+                    )
+                )
+    return facts
 
 
-def _show_personal() -> None:
-    st.session_state[PERSONAL_SHOWN_KEY] = True
+def _as_of(documents: list[BusinessDocument]) -> dict[str, str]:
+    """The latest date each document states, as ISO text; when it was added if it states none."""
+    as_of = {}
+    for document in documents:
+        days = [day for value in document.metadata.dates for day in written_dates(value.value)]
+        as_of[document.document_id] = max(days).isoformat() if days else document.added_at[:10]
+    return as_of
 
 
-def _take_over(identities: list[tuple[str, str]]) -> None:
-    chosen = st.session_state.get(PERSON_KEY)
-    if chosen is None or not 0 <= chosen < len(identities):
-        return
-    name, address = identities[chosen]
-    st.session_state[_key("owner_name")] = name
-    if parts := split_address(address):
-        for field, part in zip(("street", "postal_code", "city"), parts, strict=True):
-            st.session_state[_key(field)] = part
-    st.session_state[NOTICE_KEY] = (
-        "info",
-        t(
-            "Taken over. Check it before you save: your private address may "
-            "not be your business address."
-        ),
+def _best(candidates: list[Candidate], as_of: dict[str, str]) -> Candidate | None:
+    """The value of a confirmed document first, then that of the newest document.
+
+    A Gewerbeummeldung or a later letter of the tax office says what holds now.
+    """
+    return max(
+        candidates,
+        key=lambda candidate: (candidate.confirmed, as_of.get(candidate.document_id, "")),
+        default=None,
     )
 
 
-def _render_personal_data(user_id: str) -> None:
-    with st.expander(t("Use data from my Personal workspace"), icon=":material/home:"):
+def found_values(database_path: Path = DATABASE_PATH) -> dict[str, FoundValue]:
+    """The entries of the profile the documents of the open business workspace give."""
+    facts = document_facts(database_path)
+    for fact, candidates in own_invoice_facts(database_path).items():
+        facts.setdefault(fact, []).extend(candidates)
+    documents = list_business_documents(database_path)
+    as_of = _as_of(documents)
+    values: dict[str, FoundValue] = {}
+    # Who registers a trade with the Gewerbeamt is a Gewerbetreibender.
+    registrations = {document.document_id for document in documents if document.category == REGISTRATION}
+    registered = [
+        candidate
+        for fact in ("activity", "site_street", "trade_registered_on")
+        for candidate in facts.get(fact, [])
+        if candidate.document_id in registrations
+    ]
+    if registered:
+        values["business_type"] = FoundValue(TRADE, registered[0].source)
+    for name, fact in _FACT_OF_FIELD.items():
+        if best := _best(facts.get(fact, []), as_of):
+            values[name] = FoundValue(best.value.strip(), best.source)
+    owner, business = values.get("owner_name"), values.get("business_name")
+    if owner and business and person_key(owner.value) == person_key(business.value):
+        # The owner writes invoices under their own name: there is no trading name.
+        del values["business_name"]
+    if "vat_id" in values:
+        values["vat_id"] = replace(values["vat_id"], value=re.sub(r"[\s.]", "", values["vat_id"].value).upper())
+    return values
+
+
+def _form_value(name: str, value: str) -> object:
+    """A value as the entry of the form holds it."""
+    if name in _DATES:
+        written = written_dates(value)
+        return written[0] if written else None
+    return value
+
+
+def _fill_from_documents() -> None:
+    """Fill the empty entries with what the business documents give."""
+    try:
+        found = found_values()
+    except database.Error as error:
+        st.session_state[NOTICE_KEY] = ("error", t("Could not read your data: {error}", error=error))
+        return
+    filled, kept = [], []
+    for name, found_value in found.items():
+        value = _form_value(name, found_value.value)
+        if value is None:
+            continue
+        label = t(FIELD_BY_NAME[name].label)
+        current = st.session_state.get(_key(name))
+        if current == value:
+            # Already so: nothing to fill in or to keep.
+            continue
+        if current not in (None, ""):
+            kept.append(label)
+            continue
+        st.session_state[_key(name)] = value
+        filled.append(f"{label} ({found_value.source})")
+    if not filled and not kept:
+        st.session_state[NOTICE_KEY] = (
+            "info",
+            t(
+                "Nothing for the profile was found in this workspace's documents. "
+                "Add your Gewerbeanmeldung, a letter from the tax office, or an "
+                "invoice you wrote, and try again."
+            ),
+        )
+        return
+    message = t(
+        "Filled in from your business documents: {fields}. Check each entry before you save.",
+        fields="; ".join(filled) or "–",
+    )
+    if kept:
+        message += "\n\n" + t("Kept what you had entered: {fields}.", fields=", ".join(kept))
+    st.session_state[NOTICE_KEY] = ("info", message)
+
+
+def _render_document_data() -> None:
+    with st.expander(t("Use data from my business documents"), icon=":material/description:"):
         st.caption(
             t(
-                "Nothing is taken over unless you ask for it. Only names and "
-                "addresses from your saved personal letters are offered; your "
-                "personal tax ID is not, because a business has other numbers."
+                "Reads the documents saved in this business workspace and fills "
+                "in the empty entries: from the Gewerbeanmeldung the type of "
+                "business, the owner's name, the trading name, the address of the "
+                "premises, the activity and its start, the date of registration, "
+                "the commercial register, phone, and e-mail; the tax number from a "
+                "letter of the tax office; and the trading name, VAT ID, tax "
+                "number, and whether the small-business rule is used from the "
+                "invoices you wrote. Entries you have filled in are kept, and "
+                "nothing is saved until you save the profile."
             )
         )
-        if not st.session_state.get(PERSONAL_SHOWN_KEY):
-            st.button(t("Look up my personal data"), on_click=_show_personal)
-            return
-        try:
-            identities = household_identities(user_id)
-        except database.Error as error:
-            st.error(t("Could not read your data: {error}", error=error))
-            return
-        if not identities:
-            st.caption(t("No name or address was found in your personal letters."))
-            return
-        st.selectbox(
-            t("Person"),
-            range(len(identities)),
-            key=PERSON_KEY,
-            format_func=lambda number: ", ".join(part for part in identities[number] if part),
+        st.button(
+            t("Fill in from my business documents"),
+            on_click=_fill_from_documents,
+            icon=":material/auto_fix_high:",
         )
-        st.button(t("Use this name and address"), on_click=_take_over, args=(identities,))
 
 
 def render_profile_form(user_id: str) -> None:
@@ -264,8 +383,7 @@ def render_profile_form(user_id: str) -> None:
             on_click=_fill_fictional,
             icon=":material/theater_comedy:",
         )
-    else:
-        _render_personal_data(user_id)
+    _render_document_data()
 
     st.text_input(t("Legal form"), value=t(LEGAL_FORM_LABEL), disabled=True)
     st.radio(

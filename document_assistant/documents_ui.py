@@ -18,6 +18,8 @@ from streamlit.delta_generator import DeltaGenerator
 from document_assistant import database
 from document_assistant.ai_errors import show_ai_error
 from document_assistant.app_log import log_error
+from document_assistant.business_intake import IntakeError, classify_saved_document
+from document_assistant.business_profile import load_profile
 from document_assistant.calendar_ui import (
     render_calendar_confirmation,
     render_deadline_reminders,
@@ -44,6 +46,7 @@ from document_assistant.document_store import (
     StoredDocument,
     get_document,
     list_documents,
+    open_workspace_id,
     save_document,
     save_document_embeddings,
 )
@@ -69,6 +72,15 @@ from document_assistant.usage_limit import use_ai_requests
 
 # Renders the chat; takes the placeholder that the answer graph is drawn in.
 ChatRenderer = Callable[[DeltaGenerator], None]
+
+
+def _classify_for_business(document_id: str) -> None:
+    """In a business workspace, a saved document also goes to the Inbox, as an upload there does."""
+    try:
+        classify_saved_document(document_id, load_profile())
+    except (IntakeError, database.Error) as error:
+        # It stays in the library; opening the workspace again tries once more.
+        log_error("classify saved document", error)
 
 
 def render_documents_page(
@@ -539,6 +551,8 @@ def _render_save_choice(
             save_document_embeddings(
                 document_id, embedding_model, document_index.vectors
             )
+            if open_workspace_id() is not None:
+                _classify_for_business(document_id)
     except database.Error as error:
         log_error("save document", error)
         st.error(t("Could not save the document: {error}", error=error))

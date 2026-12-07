@@ -41,6 +41,7 @@ from document_assistant.business_chat_tools import is_later_copy
 from document_assistant.business_documents import INCOMING, OUTGOING
 from document_assistant.business_insights import month_end
 from document_assistant.cash_flow import (
+    ACCOUNT_LABELS,
     EXPENSE,
     INCOME,
     PAYMENT_METHOD_LABELS,
@@ -67,7 +68,14 @@ from document_assistant.cash_flow_dashboard import (
     dashboard_currencies,
     month_list,
 )
-from document_assistant.cash_flow_queries import Filter, Totals, find_transactions, totals
+from document_assistant.cash_flow_queries import (
+    Filter,
+    Totals,
+    account_balances,
+    find_transactions,
+    totals,
+    transfers_without_direction,
+)
 from document_assistant.document_store import DATABASE_PATH
 from document_assistant.invoice_checks import open_amount
 from document_assistant.invoice_payments import PAYMENT, balances, list_settlements
@@ -342,6 +350,8 @@ def cash_flow_summary(today: date, period: str = "", currency: str = "", databas
             "private_withdrawals": figure(sums.private_withdrawals),
             "loan_receipts": figure(sums.loan_receipts),
             "loan_repayments": figure(sums.loan_repayments),
+            "deposits_paid": figure(sums.deposits_paid),
+            "deposits_returned": figure(sums.deposits_returned),
             "internal_transfers_in_no_figure": figure(sums.internal_transfers),
         },
         "monthly_average": {
@@ -370,6 +380,17 @@ def cash_flow_summary(today: date, period: str = "", currency: str = "", databas
         }
         if closing
         else None,
+        "balances_by_account": {
+            ACCOUNT_LABELS[account]: {
+                "on": balance.on.isoformat(),
+                "amount": money(balance.amount),
+                "currency": balance.opening.currency,
+                "opening_balance_of": balance.opening.balance_date.isoformat(),
+            }
+            for account, balance in account_balances(min(wanted.date_to, today), database_path).items()
+        }
+        or None,
+        "transfers_without_direction": transfers_without_direction(dashboard.transactions),
         "incomplete_or_missing": [gap_text(gap) for gap in dashboard.gaps] + month_notes(dashboard.months),
         "note": SUMMARY_NOTE,
     }
@@ -623,6 +644,8 @@ def transaction_list(
                 "private_withdrawals": money(sums.private_withdrawals),
                 "loan_receipts": money(sums.loan_receipts),
                 "loan_repayments": money(sums.loan_repayments),
+                "deposits_paid": money(sums.deposits_paid),
+                "deposits_returned": money(sums.deposits_returned),
                 "internal_transfers": money(sums.internal_transfers),
             }
             for currency, sums in totals(found).items()

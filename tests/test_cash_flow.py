@@ -29,6 +29,7 @@ from document_assistant.cash_flow import (
     CATEGORY_NEEDED,
     CREATED,
     DELETED,
+    DEPOSIT_REFUND,
     INTERNAL_TRANSFER,
     IS_DELETED,
     LOAN_RECEIPT,
@@ -46,6 +47,7 @@ from document_assistant.cash_flow import (
     PRIVATE_WITHDRAWAL,
     RECONCILED,
     RESTORED,
+    SECURITY_DEPOSIT,
     SIGNS,
     TEXT_TOO_LONG,
     TYPE_LABELS,
@@ -56,13 +58,11 @@ from document_assistant.cash_flow import (
     clean_date,
     delete_transaction,
     get_transaction,
-    opening_balance,
-    opening_balance_history,
     restore_transaction,
-    set_opening_balance,
     transaction_history,
     update_transaction,
 )
+from document_assistant.cash_flow_opening import opening_balance, opening_balance_history, set_opening_balance
 from document_assistant.cash_flow_queries import (
     Filter,
     balance_on,
@@ -202,7 +202,9 @@ class ModelTests(_CashFlowTestCase):
     def test_the_type_says_what_a_transaction_does_to_the_balance(self) -> None:
         self.assertEqual(set(SIGNS), set(TYPE_LABELS))
         came_in = {kind for kind, sign in SIGNS.items() if sign > 0}
-        self.assertEqual(came_in, {OPERATING_INCOME, OWNER_CONTRIBUTION, LOAN_RECEIPT})
+        # A deposit that comes back is money in; paying one is money out, but no expense.
+        self.assertEqual(came_in, {OPERATING_INCOME, OWNER_CONTRIBUTION, LOAN_RECEIPT, DEPOSIT_REFUND})
+        self.assertEqual(SIGNS[SECURITY_DEPOSIT], -1)
         self.assertEqual([kind for kind, sign in SIGNS.items() if sign == 0], [INTERNAL_TRANSFER])
         spent = add_transaction(_entry("2026-11-01", PRIVATE_WITHDRAWAL, "400"))
         moved = add_transaction(_entry("2026-11-01", INTERNAL_TRANSFER, "300"))
@@ -684,13 +686,13 @@ class PageTests(_CashFlowTestCase):
         app = self._page()
         self.assertNotIn("Balance", [metric.label for metric in app.metric])
 
-        app.date_input(key="cash_opening_date").set_value(date(2026, 11, 1))
-        app.text_input(key="cash_opening_amount").set_value("1.000,00")
+        app.date_input(key="cash_opening_date_all").set_value(date(2026, 11, 1))
+        app.text_input(key="cash_opening_amount_all").set_value("1.000,00")
         self._run(app.button(key="cash_opening_save").click())
 
         self.assertEqual(str(opening_balance().amount), "1000.00")
         self.assertEqual({metric.label: metric.value for metric in app.metric}["Balance"], "6.856,50 EUR")
-        app.text_input(key="cash_opening_amount").set_value("viel")
+        app.text_input(key="cash_opening_amount_all").set_value("viel")
         self._run(app.button(key="cash_opening_save").click())
         self.assertEqual([error.value for error in app.error], [f"Amount: {BAD_OPENING_AMOUNT}"])
         self.assertEqual(len(opening_balance_history()), 1)

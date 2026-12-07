@@ -1,0 +1,1575 @@
+{
+  "business_id": "biz-muster-kreativstudio",
+  "as_of": "2026-12-04",
+  "nodes": [
+    {
+      "id": "BUS-001",
+      "kind": "document",
+      "label": "Gewerbeanmeldung (Muster-Vordruck GewA 1, nicht amtlich) – Empfangsbescheinigung",
+      "type": "trade_registration",
+      "file": "documents/BUS-001_Gewerbeanmeldung_GewA1_SYNTHETISCH.pdf",
+      "issue_date": "2024-01-10",
+      "status_as_of": "historical: address superseded by BUS-005 from 01.03.2025"
+    },
+    {
+      "id": "BUS-002",
+      "kind": "document",
+      "label": "Mitteilung über die Vergabe der Steuernummer",
+      "type": "tax_number_notice",
+      "file": "documents/BUS-002_Mitteilung_Steuernummer_SYNTHETISCH.pdf",
+      "issue_date": "2024-02-12",
+      "status_as_of": "valid"
+    },
+    {
+      "id": "BUS-003",
+      "kind": "document",
+      "label": "Bestätigung der steuerlichen Erfassung",
+      "type": "tax_registration_confirmation",
+      "file": "documents/BUS-003_Bestaetigung_steuerliche_Erfassung_SYNTHETISCH.pdf",
+      "issue_date": "2024-02-26",
+      "status_as_of": "valid"
+    },
+    {
+      "id": "BUS-004",
+      "kind": "document",
+      "label": "Einkommensteuer 2025 – Anforderung von Unterlagen",
+      "type": "tax_document_request",
+      "file": "documents/BUS-004_Finanzamt_Anforderung_Unterlagen_SYNTHETISCH.pdf",
+      "issue_date": "2026-11-10",
+      "status_as_of": "open request, deadline 2026-12-11"
+    },
+    {
+      "id": "BUS-005",
+      "kind": "document",
+      "label": "Gewerbeummeldung (Muster-Vordruck GewA 2, nicht amtlich) – Empfangsbescheinigung",
+      "type": "trade_registration_change",
+      "file": "documents/BUS-005_Gewerbeummeldung_Adressaenderung_SYNTHETISCH.pdf",
+      "issue_date": "2025-03-04",
+      "status_as_of": "effective since 2025-03-01"
+    },
+    {
+      "id": "INV-001",
+      "kind": "document",
+      "label": "Rechnung NF-2026-10482",
+      "type": "supplier_invoice",
+      "file": "documents/INV-001_Lieferantenrechnung_Hennamaterial_SYNTHETISCH.pdf",
+      "issue_date": "2026-10-16",
+      "status_as_of": "paid 2026-11-24 after reminder INV-005 (due 2026-11-15)"
+    },
+    {
+      "id": "INV-002",
+      "kind": "document",
+      "label": "Rechnung SK-26-3317",
+      "type": "supplier_invoice",
+      "file": "documents/INV-002_Lieferantenrechnung_Schneidereimaterial_SYNTHETISCH.pdf",
+      "issue_date": "2026-11-06",
+      "status_as_of": "open: 400.00 after credit note INV-006, due 2026-12-06"
+    },
+    {
+      "id": "INV-003",
+      "kind": "document",
+      "label": "XRechnung NT-2026-0912 – Sichtansicht",
+      "type": "supplier_invoice",
+      "file": "documents/INV-003_XRechnung_Betriebsausstattung_SYNTHETISCH.xml",
+      "issue_date": "2026-09-14",
+      "status_as_of": "paid 2026-09-25"
+    },
+    {
+      "id": "INV-004",
+      "kind": "document",
+      "label": "Rechnung BB-26-77410",
+      "type": "supplier_invoice",
+      "file": "documents/INV-004_ZUGFeRD_Bueromaterial_SYNTHETISCH.pdf",
+      "issue_date": "2026-11-09",
+      "status_as_of": "paid 2026-11-20"
+    },
+    {
+      "id": "INV-005",
+      "kind": "document",
+      "label": "Zahlungserinnerung",
+      "type": "payment_reminder",
+      "file": "documents/INV-005_Zahlungserinnerung_INV-001_SYNTHETISCH.pdf",
+      "issue_date": "2026-11-18",
+      "status_as_of": "settled: paid 2026-11-24 before 2026-11-28"
+    },
+    {
+      "id": "INV-006",
+      "kind": "document",
+      "label": "Gutschrift (Rechnungskorrektur) SK-GS-26-0144",
+      "type": "supplier_credit_note",
+      "file": "documents/INV-006_Gutschrift_zu_INV-002_SYNTHETISCH.pdf",
+      "issue_date": "2026-11-13",
+      "status_as_of": "applied to INV-002 (no cash movement)"
+    },
+    {
+      "id": "REV-001",
+      "kind": "document",
+      "label": "Rechnung MKS-2026-041",
+      "type": "customer_invoice",
+      "file": "documents/REV-001_Ausgangsrechnung_Henna_Event_SYNTHETISCH.pdf",
+      "issue_date": "2026-11-02",
+      "status_as_of": "paid in full 2026-11-20"
+    },
+    {
+      "id": "REV-002",
+      "kind": "document",
+      "label": "Rechnung MKS-2026-044",
+      "type": "customer_invoice",
+      "file": "documents/REV-002_Ausgangsrechnung_Schneiderei_SYNTHETISCH.pdf",
+      "issue_date": "2026-11-18",
+      "status_as_of": "partially paid: 100.00 on 2026-11-25, 180.00 open (due 2026-12-09)"
+    },
+    {
+      "id": "REV-003",
+      "kind": "document",
+      "label": "Zahlungsavis – Bestätigung der Überweisung",
+      "type": "payment_confirmation",
+      "file": "documents/REV-003_Zahlungsavis_REV-001_SYNTHETISCH.pdf",
+      "issue_date": "2026-11-20",
+      "status_as_of": "confirmation of the payment already in FIN-001 (no second cash movement)"
+    },
+    {
+      "id": "REV-004",
+      "kind": "document",
+      "label": "Quittung Q-2026-018 – Teilzahlung",
+      "type": "payment_receipt",
+      "file": "documents/REV-004_Quittung_Teilzahlung_REV-002_SYNTHETISCH.pdf",
+      "issue_date": "2026-11-25",
+      "status_as_of": "confirmation of the cash receipt in FIN-003"
+    },
+    {
+      "id": "CON-001",
+      "kind": "document",
+      "label": "Versicherungsschein Betriebshaftpflichtversicherung",
+      "type": "liability_policy",
+      "file": "documents/CON-001_Betriebshaftpflicht_Versicherungsschein_SYNTHETISCH.pdf",
+      "issue_date": "2024-01-29",
+      "status_as_of": "in force since 2024-02-01; premium 240.00 until 2027-02-01, then 300.00 (CON-002)"
+    },
+    {
+      "id": "CON-002",
+      "kind": "document",
+      "label": "Beitragsanpassung Ihrer Betriebshaftpflichtversicherung",
+      "type": "premium_adjustment",
+      "file": "documents/CON-002_Beitragsanpassung_Betriebshaftpflicht_SYNTHETISCH.pdf",
+      "issue_date": "2026-11-16",
+      "status_as_of": "announced: effective 2027-02-01 (after the as-of date)"
+    },
+    {
+      "id": "CON-003",
+      "kind": "document",
+      "label": "Ihr Haftpflichtschaden – Leistungsentscheidung",
+      "type": "claim_rejection",
+      "file": "documents/CON-003_Ablehnung_Versicherungsschaden_SYNTHETISCH.pdf",
+      "issue_date": "2026-10-07",
+      "status_as_of": "rejected"
+    },
+    {
+      "id": "CON-004",
+      "kind": "document",
+      "label": "Mietvertrag über Gewerberäume",
+      "type": "commercial_lease",
+      "file": "documents/CON-004_Gewerbemietvertrag_Atelier_SYNTHETISCH.pdf",
+      "issue_date": "2025-02-14",
+      "status_as_of": "in force since 2025-03-01"
+    },
+    {
+      "id": "CON-005",
+      "kind": "document",
+      "label": "Auftragsbestätigung Ihres Software-Abonnements",
+      "type": "software_subscription",
+      "file": "documents/CON-005_Softwareabonnement_Auftragsbestaetigung_SYNTHETISCH.pdf",
+      "issue_date": "2024-01-24",
+      "status_as_of": "in force; price changes to 35,00 EUR on 2027-01-01 (CON-006)"
+    },
+    {
+      "id": "CON-006",
+      "kind": "document",
+      "label": "Preisänderung Ihres Abonnements BelegFix Start",
+      "type": "subscription_price_change",
+      "file": "documents/CON-006_Softwareabonnement_Preiserhoehung_SYNTHETISCH.pdf",
+      "issue_date": "2026-10-28",
+      "status_as_of": "announced: effective 2027-01-01"
+    },
+    {
+      "id": "FIN-001",
+      "kind": "document",
+      "label": "Kontoauszug Nr. 11/2026",
+      "type": "bank_statement",
+      "file": "documents/FIN-001_Kontoauszug_November_2026_SYNTHETISCH.pdf",
+      "issue_date": "2026-12-01",
+      "status_as_of": "final"
+    },
+    {
+      "id": "FIN-002",
+      "kind": "document",
+      "label": "Kontoauszug Nr. 10/2026",
+      "type": "bank_statement",
+      "file": "documents/FIN-002_Kontoauszug_Oktober_2026_SYNTHETISCH.pdf",
+      "issue_date": "2026-11-02",
+      "status_as_of": "final"
+    },
+    {
+      "id": "FIN-003",
+      "kind": "document",
+      "label": "Kassenbericht November 2026",
+      "type": "cashbook_report",
+      "file": "documents/FIN-003_Kassenbericht_November_2026_SYNTHETISCH.pdf",
+      "issue_date": "2026-11-30",
+      "status_as_of": "final"
+    },
+    {
+      "id": "FIN-004",
+      "kind": "document",
+      "label": "Beitragsrechnung 2026/2027",
+      "type": "insurance_premium_invoice",
+      "file": "documents/FIN-004_Beitragsrechnung_Betriebshaftpflicht_2026_SYNTHETISCH.pdf",
+      "issue_date": "2026-01-05",
+      "status_as_of": "paid 2026-02-02"
+    },
+    {
+      "id": "FIN-005",
+      "kind": "document",
+      "label": "Ihre Rechnung für November 2026",
+      "type": "telecom_invoice",
+      "file": "documents/FIN-005_Rechnung_Internet_Telefon_November_2026_SYNTHETISCH.pdf",
+      "issue_date": "2026-11-03",
+      "status_as_of": "paid 2026-11-10"
+    },
+    {
+      "id": "FRM-001",
+      "kind": "document",
+      "label": "Stammdatenblatt für neue Lieferanten und Dienstleister",
+      "type": "supplier_onboarding_form",
+      "file": "documents/FRM-001_Lieferanten_Stammdatenblatt_blanko_SYNTHETISCH.pdf",
+      "issue_date": "2026-11-27",
+      "status_as_of": "blank form, to be completed by 2026-12-15"
+    },
+    {
+      "id": "FRM-002",
+      "kind": "document",
+      "label": "Gewerbe-Ummeldung (Muster-Vordruck GewA 2, nicht amtlich) – Blankoformular",
+      "type": "trade_change_form",
+      "file": "documents/FRM-002_Gewerbeummeldung_GewA2_blanko_SYNTHETISCH.pdf",
+      "issue_date": "2026-01-02",
+      "status_as_of": "blank form"
+    },
+    {
+      "id": "FRM-003",
+      "kind": "document",
+      "label": "Schadenanzeige Betriebshaftpflichtversicherung",
+      "type": "insurance_claim_form",
+      "file": "documents/FRM-003_Schadenanzeige_Betriebshaftpflicht_blanko_SYNTHETISCH.pdf",
+      "issue_date": "2024-01-29",
+      "status_as_of": "blank form"
+    },
+    {
+      "id": "FRM-004",
+      "kind": "document",
+      "label": "Unterlagen für die Anfrage des Finanzamts und die EÜR 2026",
+      "type": "accountant_request",
+      "file": "documents/FRM-004_Steuerberatung_Unterlagenanforderung_SYNTHETISCH.pdf",
+      "issue_date": "2026-11-25",
+      "status_as_of": "open request, deadline 2026-12-07"
+    },
+    {
+      "id": "BHV-24-0047110",
+      "kind": "insurance_policy",
+      "label": "BHV-24-0047110"
+    },
+    {
+      "id": "ABO-55120",
+      "kind": "subscription",
+      "label": "ABO-55120"
+    },
+    {
+      "id": "GEW-2024-0042",
+      "kind": "trade_registration",
+      "label": "GEW-2024-0042"
+    },
+    {
+      "id": "GMV-2025-023",
+      "kind": "lease",
+      "label": "GMV-2025-023"
+    },
+    {
+      "id": "TX-20240201-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 02/2024",
+      "status": "actual",
+      "date": "2024-02-01",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20240201-02",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift Beitrag BHV-24-0047110 01.02.2024-31.01.2025",
+      "status": "actual",
+      "date": "2024-02-01",
+      "amount_eur": "-240.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20240301-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 03/2024",
+      "status": "actual",
+      "date": "2024-03-01",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20240402-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 04/2024",
+      "status": "actual",
+      "date": "2024-04-02",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20240502-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 05/2024",
+      "status": "actual",
+      "date": "2024-05-02",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20240603-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 06/2024",
+      "status": "actual",
+      "date": "2024-06-03",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20240701-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 07/2024",
+      "status": "actual",
+      "date": "2024-07-01",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20240801-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 08/2024",
+      "status": "actual",
+      "date": "2024-08-01",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20240902-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 09/2024",
+      "status": "actual",
+      "date": "2024-09-02",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20241001-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 10/2024",
+      "status": "actual",
+      "date": "2024-10-01",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20241104-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 11/2024",
+      "status": "actual",
+      "date": "2024-11-04",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20241202-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 12/2024",
+      "status": "actual",
+      "date": "2024-12-02",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20250102-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 01/2025",
+      "status": "actual",
+      "date": "2025-01-02",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20250203-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 02/2025",
+      "status": "actual",
+      "date": "2025-02-03",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20250203-02",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift Beitrag BHV-24-0047110 01.02.2025-31.01.2026",
+      "status": "actual",
+      "date": "2025-02-03",
+      "amount_eur": "-240.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20250220-01",
+      "kind": "transaction",
+      "label": "Mietkaution GMV-2025-023 (3 Grundmieten)",
+      "status": "actual",
+      "date": "2025-02-20",
+      "amount_eur": "-1140.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20250303-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 03/2025",
+      "status": "actual",
+      "date": "2025-03-03",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20250303-02",
+      "kind": "transaction",
+      "label": "Miete 03/2025 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2025-03-03",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20250401-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 04/2025",
+      "status": "actual",
+      "date": "2025-04-01",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20250401-02",
+      "kind": "transaction",
+      "label": "Miete 04/2025 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2025-04-01",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20250502-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 05/2025",
+      "status": "actual",
+      "date": "2025-05-02",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20250502-02",
+      "kind": "transaction",
+      "label": "Miete 05/2025 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2025-05-02",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20250602-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 06/2025",
+      "status": "actual",
+      "date": "2025-06-02",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20250602-02",
+      "kind": "transaction",
+      "label": "Miete 06/2025 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2025-06-02",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20250701-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 07/2025",
+      "status": "actual",
+      "date": "2025-07-01",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20250701-02",
+      "kind": "transaction",
+      "label": "Miete 07/2025 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2025-07-01",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20250801-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 08/2025",
+      "status": "actual",
+      "date": "2025-08-01",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20250801-02",
+      "kind": "transaction",
+      "label": "Miete 08/2025 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2025-08-01",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20250901-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 09/2025",
+      "status": "actual",
+      "date": "2025-09-01",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20250901-02",
+      "kind": "transaction",
+      "label": "Miete 09/2025 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2025-09-01",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20251001-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 10/2025",
+      "status": "actual",
+      "date": "2025-10-01",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20251001-02",
+      "kind": "transaction",
+      "label": "Miete 10/2025 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2025-10-01",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20251103-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 11/2025",
+      "status": "actual",
+      "date": "2025-11-03",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20251103-02",
+      "kind": "transaction",
+      "label": "Miete 11/2025 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2025-11-03",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20251201-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 12/2025",
+      "status": "actual",
+      "date": "2025-12-01",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20251201-02",
+      "kind": "transaction",
+      "label": "Miete 12/2025 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2025-12-01",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260102-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 01/2026",
+      "status": "actual",
+      "date": "2026-01-02",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260102-02",
+      "kind": "transaction",
+      "label": "Miete 01/2026 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2026-01-02",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260202-02",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 02/2026",
+      "status": "actual",
+      "date": "2026-02-02",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260202-03",
+      "kind": "transaction",
+      "label": "Miete 02/2026 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2026-02-02",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260202-04",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift Beitrag BHV-24-0047110 01.02.2026-31.01.2027",
+      "status": "actual",
+      "date": "2026-02-02",
+      "amount_eur": "-240.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260302-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 03/2026",
+      "status": "actual",
+      "date": "2026-03-02",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260302-02",
+      "kind": "transaction",
+      "label": "Miete 03/2026 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2026-03-02",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260401-02",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 04/2026",
+      "status": "actual",
+      "date": "2026-04-01",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260401-03",
+      "kind": "transaction",
+      "label": "Miete 04/2026 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2026-04-01",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260504-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 05/2026",
+      "status": "actual",
+      "date": "2026-05-04",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260504-02",
+      "kind": "transaction",
+      "label": "Miete 05/2026 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2026-05-04",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260601-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 06/2026",
+      "status": "actual",
+      "date": "2026-06-01",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260601-02",
+      "kind": "transaction",
+      "label": "Miete 06/2026 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2026-06-01",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260701-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 07/2026",
+      "status": "actual",
+      "date": "2026-07-01",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260701-02",
+      "kind": "transaction",
+      "label": "Miete 07/2026 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2026-07-01",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260803-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 08/2026",
+      "status": "actual",
+      "date": "2026-08-03",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260803-02",
+      "kind": "transaction",
+      "label": "Miete 08/2026 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2026-08-03",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260901-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 09/2026",
+      "status": "actual",
+      "date": "2026-09-01",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260901-02",
+      "kind": "transaction",
+      "label": "Miete 09/2026 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2026-09-01",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20260925-01",
+      "kind": "transaction",
+      "label": "RE NT-2026-0912 Kd-Nr. NT-K-1187 Overlock und Arbeitsleuchte",
+      "status": "actual",
+      "date": "2026-09-25",
+      "amount_eur": "-620.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20261001-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 10/2026",
+      "status": "actual",
+      "date": "2026-10-01",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20261001-02",
+      "kind": "transaction",
+      "label": "Miete 10/2026 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2026-10-01",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20261102-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 BelegFix Start 11/2026",
+      "status": "actual",
+      "date": "2026-11-02",
+      "amount_eur": "-25.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20261102-02",
+      "kind": "transaction",
+      "label": "Miete 11/2026 GMV-2025-023 Gartenstraße 23 (Grundmiete 380,00 + NK 70,00)",
+      "status": "actual",
+      "date": "2026-11-02",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20261110-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift Kd-Nr. MN-4407761 Rechnung 11/2026 MN-R-2611-4407761",
+      "status": "actual",
+      "date": "2026-11-10",
+      "amount_eur": "-45.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20261120-01",
+      "kind": "transaction",
+      "label": "Rechnung MKS-2026-041 Henna Herbstfest 31.10.2026",
+      "status": "actual",
+      "date": "2026-11-20",
+      "amount_eur": "650.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20261120-02",
+      "kind": "transaction",
+      "label": "RE BB-26-77410 Kd-Nr. BB-KD-2290",
+      "status": "actual",
+      "date": "2026-11-20",
+      "amount_eur": "-175.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20261124-01",
+      "kind": "transaction",
+      "label": "RE NF-2026-10482 Kd-Nr. K-20931",
+      "status": "actual",
+      "date": "2026-11-24",
+      "amount_eur": "-350.00",
+      "account": "bank"
+    },
+    {
+      "id": "TX-20261125-01",
+      "kind": "transaction",
+      "label": "Teilzahlung bar zu Rechnung MKS-2026-044, Quittung Q-2026-018",
+      "status": "actual",
+      "date": "2026-11-25",
+      "amount_eur": "100.00",
+      "account": "cash"
+    },
+    {
+      "id": "PL-20261207-01",
+      "kind": "transaction",
+      "label": "RE SK-26-3317 abzüglich Gutschrift SK-GS-26-0144",
+      "status": "planned",
+      "date": "2026-12-07",
+      "amount_eur": "-400.00",
+      "account": "bank"
+    },
+    {
+      "id": "PL-20261209-01",
+      "kind": "transaction",
+      "label": "Restzahlung Rechnung MKS-2026-044",
+      "status": "planned",
+      "date": "2026-12-09",
+      "amount_eur": "180.00",
+      "account": "bank"
+    },
+    {
+      "id": "PL-20270104-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift ABO-55120 01/2027 (neuer Preis)",
+      "status": "planned",
+      "date": "2027-01-04",
+      "amount_eur": "-35.00",
+      "account": "bank"
+    },
+    {
+      "id": "PL-20270104-02",
+      "kind": "transaction",
+      "label": "Miete 01/2027 GMV-2025-023",
+      "status": "planned",
+      "date": "2027-01-04",
+      "amount_eur": "-450.00",
+      "account": "bank"
+    },
+    {
+      "id": "PL-20270201-01",
+      "kind": "transaction",
+      "label": "SEPA-Lastschrift Beitrag BHV-24-0047110 01.02.2027-31.01.2028",
+      "status": "planned",
+      "date": "2027-02-01",
+      "amount_eur": "-300.00",
+      "account": "bank"
+    }
+  ],
+  "edges": [
+    {
+      "from": "BUS-001",
+      "to": "GEW-2024-0042",
+      "kind": "registers",
+      "note": "Gewerbeanmeldung"
+    },
+    {
+      "from": "BUS-002",
+      "to": "BUS-001",
+      "kind": "follows",
+      "note": "Weitergabe der Gewerbeanmeldung an das Finanzamt"
+    },
+    {
+      "from": "BUS-003",
+      "to": "BUS-002",
+      "kind": "follows",
+      "note": "gleiche Steuernummer"
+    },
+    {
+      "from": "BUS-004",
+      "to": "BUS-003",
+      "kind": "same_taxpayer",
+      "note": "Steuernummer"
+    },
+    {
+      "from": "BUS-004",
+      "to": "CON-004",
+      "kind": "requests",
+      "note": "Mietvertrag"
+    },
+    {
+      "from": "BUS-004",
+      "to": "BUS-005",
+      "kind": "requests",
+      "note": "Nachweis Ummeldung"
+    },
+    {
+      "from": "BUS-005",
+      "to": "BUS-001",
+      "kind": "amends",
+      "note": "Betriebsanschrift ab 01.03.2025"
+    },
+    {
+      "from": "BUS-005",
+      "to": "CON-004",
+      "kind": "relates_to",
+      "note": "neue Räume"
+    },
+    {
+      "from": "INV-002",
+      "to": "INV-006",
+      "kind": "credited_by",
+      "note": "Gutschrift 80,00 EUR"
+    },
+    {
+      "from": "INV-005",
+      "to": "INV-001",
+      "kind": "reminds",
+      "note": "offene Rechnung NF-2026-10482"
+    },
+    {
+      "from": "INV-006",
+      "to": "INV-002",
+      "kind": "credits",
+      "note": "Preisminderung 80,00 EUR, verrechnet"
+    },
+    {
+      "from": "REV-002",
+      "to": "REV-004",
+      "kind": "partially_paid_by",
+      "note": "Teilzahlung 100,00 EUR bar"
+    },
+    {
+      "from": "REV-003",
+      "to": "REV-001",
+      "kind": "confirms_payment_of",
+      "note": "650,00 EUR"
+    },
+    {
+      "from": "REV-003",
+      "to": "FIN-001",
+      "kind": "same_cash_movement_as",
+      "note": "Gutschrift 20.11.2026"
+    },
+    {
+      "from": "REV-004",
+      "to": "REV-002",
+      "kind": "partially_pays",
+      "note": "100,00 EUR"
+    },
+    {
+      "from": "REV-004",
+      "to": "FIN-003",
+      "kind": "same_cash_movement_as",
+      "note": "Kassenbuch 25.11.2026"
+    },
+    {
+      "from": "CON-001",
+      "to": "BHV-24-0047110",
+      "kind": "establishes",
+      "note": "BHV-24-0047110"
+    },
+    {
+      "from": "CON-001",
+      "to": "FRM-003",
+      "kind": "encloses",
+      "note": "Schadenanzeige"
+    },
+    {
+      "from": "CON-002",
+      "to": "CON-001",
+      "kind": "amends",
+      "note": "Jahresbeitrag 240,00 -> 300,00 EUR ab 01.02.2027"
+    },
+    {
+      "from": "CON-003",
+      "to": "CON-001",
+      "kind": "cites_exclusion",
+      "note": "Klausel A 4.5"
+    },
+    {
+      "from": "CON-004",
+      "to": "BUS-005",
+      "kind": "relates_to",
+      "note": "neue Betriebsstätte"
+    },
+    {
+      "from": "CON-004",
+      "to": "CON-001",
+      "kind": "requires",
+      "note": "Mietsachschaden-Deckung A 2.4"
+    },
+    {
+      "from": "CON-005",
+      "to": "ABO-55120",
+      "kind": "establishes",
+      "note": "ABO-55120"
+    },
+    {
+      "from": "CON-006",
+      "to": "CON-005",
+      "kind": "amends",
+      "note": "Preis 25,00 -> 35,00 EUR ab 01.01.2027"
+    },
+    {
+      "from": "FIN-003",
+      "to": "REV-004",
+      "kind": "contains",
+      "note": "Teilzahlung 100,00 EUR"
+    },
+    {
+      "from": "FIN-003",
+      "to": "FIN-001",
+      "kind": "transfer_to",
+      "note": "Bareinzahlung 300,00 EUR am 27.11.2026"
+    },
+    {
+      "from": "FIN-004",
+      "to": "CON-001",
+      "kind": "bills",
+      "note": "Jahresbeitrag 2026/2027"
+    },
+    {
+      "from": "FRM-001",
+      "to": "REV-001",
+      "kind": "same_customer",
+      "note": "Festsaal Rosengarten"
+    },
+    {
+      "from": "FRM-002",
+      "to": "BUS-005",
+      "kind": "same_form_type",
+      "note": "GewA 2"
+    },
+    {
+      "from": "FRM-003",
+      "to": "CON-001",
+      "kind": "attachment_of",
+      "note": "Schadenanzeige"
+    },
+    {
+      "from": "FRM-004",
+      "to": "BUS-004",
+      "kind": "responds_to",
+      "note": "Anfrage Finanzamt"
+    },
+    {
+      "from": "FRM-004",
+      "to": "FIN-001",
+      "kind": "requests",
+      "note": "Kontoauszug"
+    },
+    {
+      "from": "FRM-004",
+      "to": "FIN-003",
+      "kind": "requests",
+      "note": "Kassenbericht"
+    },
+    {
+      "from": "CON-004",
+      "to": "GMV-2025-023",
+      "kind": "establishes",
+      "note": "Gewerbemietvertrag"
+    },
+    {
+      "from": "TX-20240201-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20240201-02",
+      "to": "CON-001",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20240301-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20240402-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20240502-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20240603-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20240701-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20240801-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20240902-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20241001-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20241104-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20241202-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20250102-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20250203-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20250203-02",
+      "to": "CON-001",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20250220-01",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20250303-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20250303-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20250401-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20250401-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20250502-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20250502-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20250602-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20250602-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20250701-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20250701-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20250801-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20250801-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20250901-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20250901-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20251001-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20251001-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20251103-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20251103-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20251201-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20251201-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260102-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260102-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260202-02",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260202-03",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260202-04",
+      "to": "FIN-004",
+      "kind": "settles",
+      "note": "SEPA-Lastschrift Beitrag BHV-24-0047110 01.02.2026-31.01.2027"
+    },
+    {
+      "from": "TX-20260202-04",
+      "to": "CON-001",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260302-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260302-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260401-02",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260401-03",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260504-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260504-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260601-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260601-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260701-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260701-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260803-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260803-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260901-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260901-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20260925-01",
+      "to": "INV-003",
+      "kind": "settles",
+      "note": "RE NT-2026-0912 Kd-Nr. NT-K-1187 Overlock und Arbeitsleuchte"
+    },
+    {
+      "from": "TX-20261001-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20261001-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20261102-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20261102-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "TX-20261110-01",
+      "to": "FIN-005",
+      "kind": "settles",
+      "note": "SEPA-Lastschrift Kd-Nr. MN-4407761 Rechnung 11/2026 MN-R-2611-4407761"
+    },
+    {
+      "from": "TX-20261120-01",
+      "to": "REV-001",
+      "kind": "settles",
+      "note": "Rechnung MKS-2026-041 Henna Herbstfest 31.10.2026"
+    },
+    {
+      "from": "TX-20261120-02",
+      "to": "INV-004",
+      "kind": "settles",
+      "note": "RE BB-26-77410 Kd-Nr. BB-KD-2290"
+    },
+    {
+      "from": "TX-20261124-01",
+      "to": "INV-001",
+      "kind": "settles",
+      "note": "RE NF-2026-10482 Kd-Nr. K-20931"
+    },
+    {
+      "from": "TX-20261125-01",
+      "to": "REV-002",
+      "kind": "settles",
+      "note": "Teilzahlung bar zu Rechnung MKS-2026-044, Quittung Q-2026-018"
+    },
+    {
+      "from": "PL-20261207-01",
+      "to": "INV-002",
+      "kind": "planned_for",
+      "note": "RE SK-26-3317 abzüglich Gutschrift SK-GS-26-0144"
+    },
+    {
+      "from": "PL-20261209-01",
+      "to": "REV-002",
+      "kind": "planned_for",
+      "note": "Restzahlung Rechnung MKS-2026-044"
+    },
+    {
+      "from": "PL-20270104-01",
+      "to": "CON-006",
+      "kind": "planned_for",
+      "note": "SEPA-Lastschrift ABO-55120 01/2027 (neuer Preis)"
+    },
+    {
+      "from": "PL-20270104-01",
+      "to": "CON-005",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "PL-20270104-02",
+      "to": "CON-004",
+      "kind": "under_contract",
+      "note": ""
+    },
+    {
+      "from": "PL-20270201-01",
+      "to": "CON-002",
+      "kind": "planned_for",
+      "note": "SEPA-Lastschrift Beitrag BHV-24-0047110 01.02.2027-31.01.2028"
+    },
+    {
+      "from": "PL-20270201-01",
+      "to": "CON-001",
+      "kind": "under_contract",
+      "note": ""
+    }
+  ],
+  "rules": [
+    "A payment confirmation (REV-003, REV-004) or reminder (INV-005) never has its own transaction",
+    "A credit note (INV-006) reduces the payable of INV-002; it has no transaction",
+    "CON-002 amends CON-001 (same policy); CON-006 amends CON-005 (same subscription); BUS-005 amends BUS-001"
+  ]
+}

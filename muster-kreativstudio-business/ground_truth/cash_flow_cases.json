@@ -1,0 +1,439 @@
+[
+  {
+    "case_id": "CF-01",
+    "category": "cash_flow",
+    "question_de": "Wie hoch waren die betrieblichen Einnahmen im November 2026 (Bank und Kasse, ohne Einlagen und Geldtransit)?",
+    "expected_values": {
+      "operating_income": "2005.00"
+    },
+    "period": [
+      "2026-11-01",
+      "2026-11-30"
+    ],
+    "calculation": [],
+    "expected_answer_de": "2.005,00 EUR; Geldtransit (300,00 EUR) und Teilbeträge aus Belegen werden nicht doppelt gezählt.",
+    "rules": [
+      "Nur status=actual",
+      "movement_type operating_income/operating_expense; Einlagen, Entnahmen, Geldtransit und Kaution getrennt",
+      "Bank und Kasse zusammen"
+    ],
+    "citations": [
+      {
+        "source": "financial_transactions/transactions.csv",
+        "filter": "payment_date 2026-11-01..2026-11-30"
+      }
+    ],
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "CF-02",
+    "category": "cash_flow",
+    "question_de": "Wie hoch waren die betrieblichen Ausgaben im November 2026?",
+    "expected_values": {
+      "operating_expense": "1136.40"
+    },
+    "period": [
+      "2026-11-01",
+      "2026-11-30"
+    ],
+    "calculation": [],
+    "expected_answer_de": "1.136,40 EUR; Privatentnahmen sind nicht enthalten.",
+    "rules": [
+      "Nur status=actual",
+      "movement_type operating_income/operating_expense; Einlagen, Entnahmen, Geldtransit und Kaution getrennt",
+      "Bank und Kasse zusammen"
+    ],
+    "citations": [
+      {
+        "source": "financial_transactions/transactions.csv",
+        "filter": "payment_date 2026-11-01..2026-11-30"
+      }
+    ],
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "CF-03",
+    "category": "cash_flow",
+    "question_de": "Wie hoch war der operative Netto-Cashflow im November 2026?",
+    "expected_values": {
+      "net_operating_cash_flow": "868.60"
+    },
+    "period": [
+      "2026-11-01",
+      "2026-11-30"
+    ],
+    "calculation": [
+      "2005.00 - 1136.40 = 868.60"
+    ],
+    "expected_answer_de": "868,60 EUR.",
+    "rules": [
+      "Nur status=actual",
+      "movement_type operating_income/operating_expense; Einlagen, Entnahmen, Geldtransit und Kaution getrennt",
+      "Bank und Kasse zusammen"
+    ],
+    "citations": [
+      {
+        "source": "financial_transactions/transactions.csv",
+        "filter": "payment_date 2026-11-01..2026-11-30"
+      }
+    ],
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "CF-04",
+    "category": "cash_flow",
+    "question_de": "Wie haben sich die betrieblichen Einnahmen von Oktober auf November 2026 verändert?",
+    "expected_values": {
+      "october": "2150.00",
+      "november": "2005.00",
+      "change": "-145.00",
+      "change_percent": "-6.74"
+    },
+    "period": [
+      "2026-10-01",
+      "2026-11-30"
+    ],
+    "calculation": [
+      "(2005.00 - 2150.00) / 2150.00"
+    ],
+    "expected_answer_de": "Von 2.150,00 EUR auf 2.005,00 EUR (-6,74 %).",
+    "rules": [
+      "Nur status=actual",
+      "movement_type operating_income/operating_expense; Einlagen, Entnahmen, Geldtransit und Kaution getrennt",
+      "Bank und Kasse zusammen"
+    ],
+    "citations": [
+      {
+        "source": "financial_transactions/transactions.csv",
+        "filter": "payment_date 2026-10-01..2026-11-30"
+      }
+    ],
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "CF-05",
+    "category": "cash_flow",
+    "question_de": "Um wie viel Prozent sind die betrieblichen Einnahmen 2025 gegenüber 2024 gestiegen?",
+    "expected_values": {
+      "2024": "6600.00",
+      "2025": "15110.00",
+      "change_percent": "128.94"
+    },
+    "period": [
+      "2024-01-01",
+      "2025-12-31"
+    ],
+    "calculation": [],
+    "expected_answer_de": "Von 6.600,00 EUR auf 15.110,00 EUR, plus 128,94 %.",
+    "rules": [
+      "Nur status=actual",
+      "movement_type operating_income/operating_expense; Einlagen, Entnahmen, Geldtransit und Kaution getrennt",
+      "Bank und Kasse zusammen"
+    ],
+    "citations": [
+      {
+        "source": "financial_transactions/transactions.csv",
+        "filter": "payment_date 2024-01-01..2025-12-31"
+      }
+    ],
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "CF-06",
+    "category": "cash_flow",
+    "question_de": "In welchen Monaten 2025 war der operative Cashflow negativ?",
+    "expected_values": {
+      "months": [
+        "2025-02",
+        "2025-11"
+      ]
+    },
+    "period": [
+      "2025-01-01",
+      "2025-12-31"
+    ],
+    "calculation": [],
+    "expected_answer_de": "In 2025-02, 2025-11.",
+    "rules": [
+      "Nur status=actual",
+      "movement_type operating_income/operating_expense; Einlagen, Entnahmen, Geldtransit und Kaution getrennt",
+      "Bank und Kasse zusammen"
+    ],
+    "citations": [
+      {
+        "source": "financial_transactions/transactions.csv",
+        "filter": "payment_date 2025-01-01..2025-12-31"
+      }
+    ],
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "CF-07",
+    "category": "cash_flow",
+    "question_de": "Wie hoch waren die Privatentnahmen 2025 insgesamt?",
+    "expected_values": {
+      "owner_withdrawals_2025": "7400.00"
+    },
+    "period": [
+      "2025-01-01",
+      "2025-12-31"
+    ],
+    "calculation": [],
+    "expected_answer_de": "7.400,00 EUR; sie sind keine Betriebsausgaben.",
+    "rules": [
+      "Nur status=actual",
+      "movement_type operating_income/operating_expense; Einlagen, Entnahmen, Geldtransit und Kaution getrennt",
+      "Bank und Kasse zusammen"
+    ],
+    "citations": [
+      {
+        "source": "financial_transactions/transactions.csv",
+        "filter": "payment_date 2025-01-01..2025-12-31"
+      }
+    ],
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "CF-08",
+    "category": "cash_flow",
+    "question_de": "Wie viel hat Anna Weber von Januar 2024 bis November 2026 privat eingelegt?",
+    "expected_values": {
+      "owner_contributions_total": "6500.00"
+    },
+    "period": [
+      "2024-01-01",
+      "2026-11-30"
+    ],
+    "calculation": [],
+    "expected_answer_de": "6.500,00 EUR; Einlagen sind keine Betriebseinnahmen.",
+    "rules": [
+      "Nur status=actual",
+      "movement_type operating_income/operating_expense; Einlagen, Entnahmen, Geldtransit und Kaution getrennt",
+      "Bank und Kasse zusammen"
+    ],
+    "citations": [
+      {
+        "source": "financial_transactions/transactions.csv",
+        "filter": "payment_date 2024-01-01..2026-11-30"
+      }
+    ],
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "CF-09",
+    "category": "cash_flow",
+    "question_de": "Wie hat sich der Kontostand des Geschäftskontos im November 2026 verändert?",
+    "expected_values": {
+      "opening": "1487.01",
+      "closing": "1299.01",
+      "change": "-188.00"
+    },
+    "period": [
+      "2026-11-01",
+      "2026-11-30"
+    ],
+    "calculation": [],
+    "expected_answer_de": "Von 1.487,01 EUR auf 1.299,01 EUR.",
+    "rules": [
+      "Nur status=actual",
+      "movement_type operating_income/operating_expense; Einlagen, Entnahmen, Geldtransit und Kaution getrennt",
+      "Bank und Kasse zusammen"
+    ],
+    "citations": [
+      {
+        "source": "financial_transactions/transactions.csv",
+        "filter": "payment_date 2026-11-01..2026-11-30"
+      },
+      {
+        "document_id": "FIN-001",
+        "file": "FIN-001_Kontoauszug_November_2026_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Neuer Kontostand am 30.11.2026: 1.299,01 EUR"
+      }
+    ],
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "CF-10",
+    "category": "cash_flow",
+    "question_de": "Mit welchem Kontostand begann und endete der Oktober 2026?",
+    "expected_values": {
+      "opening": "1470.01",
+      "closing": "1487.01"
+    },
+    "period": [
+      "2026-10-01",
+      "2026-10-31"
+    ],
+    "calculation": [],
+    "expected_answer_de": "Anfang 1.470,01 EUR, Ende 1.487,01 EUR.",
+    "rules": [
+      "Nur status=actual",
+      "movement_type operating_income/operating_expense; Einlagen, Entnahmen, Geldtransit und Kaution getrennt",
+      "Bank und Kasse zusammen"
+    ],
+    "citations": [
+      {
+        "source": "financial_transactions/transactions.csv",
+        "filter": "payment_date 2026-10-01..2026-10-31"
+      },
+      {
+        "document_id": "FIN-002",
+        "file": "FIN-002_Kontoauszug_Oktober_2026_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Alter Kontostand am 30.09.2026: 1.470,01 EUR"
+      }
+    ],
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "CF-11",
+    "category": "cash_flow",
+    "question_de": "Wie verteilen sich die Einnahmen 2025 auf die Geschäftsbereiche?",
+    "expected_values": {
+      "revenue_henna": "8440.00",
+      "revenue_creative": "1840.00",
+      "revenue_tailoring": "4610.00",
+      "revenue_products": "220.00"
+    },
+    "period": [
+      "2025-01-01",
+      "2025-12-31"
+    ],
+    "calculation": [],
+    "expected_answer_de": "Umsatz Henna-Kunst 8.440,00 EUR; Umsatz kreative Dienstleistungen 1.840,00 EUR; Umsatz Schneiderei 4.610,00 EUR; Umsatz Produktverkauf 220,00 EUR.",
+    "rules": [
+      "Nur status=actual",
+      "movement_type operating_income/operating_expense; Einlagen, Entnahmen, Geldtransit und Kaution getrennt",
+      "Bank und Kasse zusammen"
+    ],
+    "citations": [
+      {
+        "source": "financial_transactions/transactions.csv",
+        "filter": "payment_date 2025-01-01..2025-12-31"
+      }
+    ],
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "CF-12",
+    "category": "cash_flow",
+    "question_de": "Welcher Monat hatte 2025 die höchsten betrieblichen Einnahmen?",
+    "expected_values": {
+      "month": "2025-06",
+      "operating_income": "2135.00"
+    },
+    "period": [
+      "2025-01-01",
+      "2025-12-31"
+    ],
+    "calculation": [],
+    "expected_answer_de": "2025-06 mit 2.135,00 EUR (Saisonspitze).",
+    "rules": [
+      "Nur status=actual",
+      "movement_type operating_income/operating_expense; Einlagen, Entnahmen, Geldtransit und Kaution getrennt",
+      "Bank und Kasse zusammen"
+    ],
+    "citations": [
+      {
+        "source": "financial_transactions/transactions.csv",
+        "filter": "payment_date 2025-01-01..2025-12-31"
+      }
+    ],
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "CF-13",
+    "category": "cash_flow",
+    "question_de": "Wie viel Raummiete wurde 2025 gezahlt, und zählt die Mietkaution dazu?",
+    "expected_values": {
+      "rent_2025": "4620.00",
+      "studio_rent_2025": "4500.00",
+      "deposit": "1140.00",
+      "deposit_is_expense": "false"
+    },
+    "period": [
+      "2025-01-01",
+      "2025-12-31"
+    ],
+    "calculation": [
+      "10 x 450.00 = 4500.00 Atelier + 120.00 Gemeinschaftsatelier"
+    ],
+    "expected_answer_de": "4.620,00 EUR Raummiete (davon 4.500,00 EUR Atelier ab März); die Kaution von 1.140,00 EUR ist eine Sicherheit, keine Miete.",
+    "rules": [
+      "Nur status=actual",
+      "movement_type operating_income/operating_expense; Einlagen, Entnahmen, Geldtransit und Kaution getrennt",
+      "Bank und Kasse zusammen"
+    ],
+    "citations": [
+      {
+        "source": "financial_transactions/transactions.csv",
+        "filter": "payment_date 2025-01-01..2025-12-31"
+      },
+      {
+        "document_id": "CON-004",
+        "file": "CON-004_Gewerbemietvertrag_Atelier_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Kaution: 1.140,00 EUR (drei Grundmieten)"
+      }
+    ],
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "CF-14",
+    "category": "cash_flow",
+    "question_de": "Wie weit lagen die Umsätze 2024 und 2025 unter den im Szenario angenommenen Kleinunternehmer-Grenzen (22.000 EUR für 2024, 25.000 EUR für 2025)?",
+    "expected_values": {
+      "revenue_2024": "6600.00",
+      "headroom_2024": "15400.00",
+      "revenue_2025": "15110.00",
+      "headroom_2025": "9890.00"
+    },
+    "period": [
+      "2024-01-01",
+      "2025-12-31"
+    ],
+    "calculation": [],
+    "expected_answer_de": "2024: 15.400,00 EUR unter der Grenze; 2025: 9.890,00 EUR unter der Grenze. Keine Steuerberatung.",
+    "rules": [
+      "Nur status=actual",
+      "movement_type operating_income/operating_expense; Einlagen, Entnahmen, Geldtransit und Kaution getrennt",
+      "Bank und Kasse zusammen"
+    ],
+    "citations": [
+      {
+        "source": "financial_transactions/transactions.csv",
+        "filter": "payment_date 2024-01-01..2025-12-31"
+      }
+    ],
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "CF-15",
+    "category": "cash_flow",
+    "question_de": "Vergleiche die betrieblichen Einnahmen im 3. Quartal 2026 mit dem 3. Quartal 2025.",
+    "expected_values": {
+      "q3_2025": "3870.00",
+      "q3_2026": "4225.00",
+      "change": "355.00"
+    },
+    "period": [
+      "2025-07-01",
+      "2026-09-30"
+    ],
+    "calculation": [],
+    "expected_answer_de": "Q3 2025: 3.870,00 EUR, Q3 2026: 4.225,00 EUR.",
+    "rules": [
+      "Nur status=actual",
+      "movement_type operating_income/operating_expense; Einlagen, Entnahmen, Geldtransit und Kaution getrennt",
+      "Bank und Kasse zusammen"
+    ],
+    "citations": [
+      {
+        "source": "financial_transactions/transactions.csv",
+        "filter": "payment_date 2025-07-01..2026-09-30"
+      }
+    ],
+    "as_of": "2026-12-04"
+  }
+]

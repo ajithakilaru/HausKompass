@@ -19,7 +19,13 @@ from document_assistant.schema_steps import (
     add_business_profile as _add_business_profile,
 )
 from document_assistant.schema_steps import (
+    add_calendar_repeats as _add_calendar_repeats,
+)
+from document_assistant.schema_steps import (
     add_cash_flow as _add_cash_flow,
+)
+from document_assistant.schema_steps import (
+    add_cash_flow_accounts as _add_cash_flow_accounts,
 )
 from document_assistant.schema_steps import (
     add_cash_flow_imports as _add_cash_flow_imports,
@@ -84,6 +90,11 @@ def set_user_id_provider(provider: Callable[[], str | None] | None) -> None:
 def set_workspace_provider(provider: Callable[[], str | None] | None) -> None:
     global _workspace_provider
     _workspace_provider = provider
+
+
+def open_workspace_id() -> str | None:
+    """The business workspace this session has open; None for Personal."""
+    return _workspace_provider() if _workspace_provider is not None else None
 
 
 def user_database_path(user_id: str) -> Path:
@@ -231,6 +242,8 @@ _MIGRATIONS: tuple[Callable[[database.Connection], None], ...] = (
     _add_invoice_settlements,
     _add_cash_flow_imports,
     _add_document_texts,
+    _add_calendar_repeats,
+    _add_cash_flow_accounts,
 )
 SCHEMA_VERSION = len(_MIGRATIONS)
 

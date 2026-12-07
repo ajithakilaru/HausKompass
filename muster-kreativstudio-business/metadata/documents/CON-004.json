@@ -1,0 +1,25 @@
+{
+  "document_id": "CON-004",
+  "title": "Mietvertrag über Gewerberäume",
+  "document_type": "commercial_lease",
+  "group": "contracts",
+  "format": "pdf",
+  "files": [
+    "documents/CON-004_Gewerbemietvertrag_Atelier_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "CON-004_Gewerbemietvertrag_Atelier_SYNTHETISCH.pdf": "416270def5a41d8fa33f1a3c845ff2cf29a44ca6cd92fa94fa4ffca6b97bf272"
+  },
+  "pages": 2,
+  "issuer": "Gartenhof Verwaltung Muster GmbH",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2025-02-14",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "BUS-005",
+    "CON-001"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

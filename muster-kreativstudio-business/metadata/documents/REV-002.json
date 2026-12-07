@@ -1,0 +1,24 @@
+{
+  "document_id": "REV-002",
+  "title": "Rechnung MKS-2026-044",
+  "document_type": "customer_invoice",
+  "group": "revenue",
+  "format": "pdf",
+  "files": [
+    "documents/REV-002_Ausgangsrechnung_Schneiderei_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "REV-002_Ausgangsrechnung_Schneiderei_SYNTHETISCH.pdf": "578d20b18cdb5a80008fde2cdb62c7925d46ef568c193e4c296a7d97465bf79a"
+  },
+  "pages": 1,
+  "issuer": "Muster Kreativstudio, Inh. Anna Weber",
+  "recipient": "Sabine Musterfrau",
+  "issue_date": "2026-11-18",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [
+    "REV-004"
+  ],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

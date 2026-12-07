@@ -1,0 +1,22 @@
+{
+  "document_id": "REV-001",
+  "title": "Rechnung MKS-2026-041",
+  "document_type": "customer_invoice",
+  "group": "revenue",
+  "format": "pdf",
+  "files": [
+    "documents/REV-001_Ausgangsrechnung_Henna_Event_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "REV-001_Ausgangsrechnung_Henna_Event_SYNTHETISCH.pdf": "f6c162865be19ed5442f7cc73bb89876d5d3ee2ee56cb8fd08843803d82878cb"
+  },
+  "pages": 1,
+  "issuer": "Muster Kreativstudio, Inh. Anna Weber",
+  "recipient": "Festsaal Rosengarten Muster GmbH",
+  "issue_date": "2026-11-02",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

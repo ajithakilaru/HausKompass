@@ -31,11 +31,20 @@ def _render_source(renewal: Renewal) -> None:
     )
 
 
+# Only dates less than this many days away are listed: those still leave
+# time to act, and later ones would crowd the page.
+RENEWAL_WINDOW_DAYS = 90
+
+
 def render_insurance_renewals(today: date | None = None) -> None:
-    """List the next renewal dates of the saved insurance letters; nothing without any."""
+    """List the renewal dates due in under RENEWAL_WINDOW_DAYS; nothing without any."""
     today = today or date.today()
     try:
-        renewals = upcoming_renewals(today)
+        renewals = [
+            renewal
+            for renewal in upcoming_renewals(today)
+            if renewal.days_until(today) < RENEWAL_WINDOW_DAYS
+        ]
     except database.Error as error:
         st.error(t("Could not load saved documents: {error}", error=error))
         return
@@ -45,10 +54,11 @@ def render_insurance_renewals(today: date | None = None) -> None:
         st.subheader(t("Insurance to renew"), anchor=False)
         st.caption(
             t(
-                "From your saved insurance letters: the dates by which a "
-                "policy can be cancelled or renews. A date from an earlier "
-                "year is moved to its next yearly date; check it against "
-                "the letter."
+                "From your saved insurance letters: the dates in the next "
+                "{days} days by which a policy can be cancelled or renews. "
+                "A date from an earlier year is moved to its next yearly "
+                "date; check it against the letter.",
+                days=RENEWAL_WINDOW_DAYS,
             )
         )
         for number, renewal in enumerate(renewals):

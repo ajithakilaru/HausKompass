@@ -1,0 +1,22 @@
+{
+  "document_id": "INV-004",
+  "title": "Rechnung BB-26-77410",
+  "document_type": "supplier_invoice",
+  "group": "invoices",
+  "format": "zugferd_pdf",
+  "files": [
+    "documents/INV-004_ZUGFeRD_Bueromaterial_SYNTHETISCH.pdf"
+  ],
+  "sha256": {
+    "INV-004_ZUGFeRD_Bueromaterial_SYNTHETISCH.pdf": "687436a5040e8742f3fdf5cf3348187eb92d33bd1471a99d3579ee42e0d12149"
+  },
+  "pages": 2,
+  "issuer": "Bürobedarf Muster GmbH",
+  "recipient": "Muster Kreativstudio",
+  "issue_date": "2026-11-09",
+  "language": "de",
+  "business_id": "biz-muster-kreativstudio",
+  "related_documents": [],
+  "synthetic": true,
+  "marking": "SYNTHETISCHES TESTDOKUMENT"
+}

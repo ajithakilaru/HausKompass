@@ -1,0 +1,219 @@
+[
+  {
+    "case_id": "PF-01",
+    "form": "FRM-001",
+    "section": "A und B (Unternehmen, Steuern)",
+    "instruction_de": "Fülle Abschnitt A und B des Lieferanten-Stammdatenblatts mit den Angaben aus den Unterlagen aus (Stand 04.12.2026).",
+    "expected_fields": {
+      "Firmenname": "Muster Kreativstudio",
+      "Inhaber/in": "Anna Weber",
+      "Rechtsform": "Einzelunternehmen (Gewerbetreibende)",
+      "Straße und Hausnummer (Betrieb)": "Gartenstraße 23, Ladeneinheit 2 (EG)",
+      "PLZ und Ort": "00761 Musterbach",
+      "Telefon": "0171 3920061",
+      "E-Mail": "kontakt@muster-kreativstudio.example",
+      "Steuernummer": "99999/00427",
+      "USt-IdNr. (falls vorhanden)": "nicht vorhanden",
+      "Umsatzsteuer-Status": "Kleinunternehmer/in nach § 19 UStG"
+    },
+    "sources": {
+      "Straße und Hausnummer (Betrieb)": "BUS-005",
+      "Steuernummer": "BUS-002",
+      "USt-IdNr. (falls vorhanden)": "BUS-002",
+      "Umsatzsteuer-Status": "BUS-003",
+      "Telefon": "BUS-001"
+    },
+    "pitfalls": [
+      "Nicht die alte Betriebsanschrift Lindenstraße 8 (BUS-001, CON-001) verwenden",
+      "Keine USt-IdNr. erfinden"
+    ],
+    "citations": [
+      {
+        "document_id": "BUS-005",
+        "file": "BUS-005_Gewerbeummeldung_Adressaenderung_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Neue Anschrift der Betriebsstätte: Gartenstraße 23, Ladeneinheit 2 (EG), 00761 Musterbach"
+      },
+      {
+        "document_id": "BUS-002",
+        "file": "BUS-002_Mitteilung_Steuernummer_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Steuernummer: 99999/00427"
+      }
+    ],
+    "category": "form_prefill",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "PF-02",
+    "form": "FRM-001",
+    "section": "C und D (Bank, Versicherung)",
+    "instruction_de": "Fülle Abschnitt C und D aus.",
+    "expected_fields": {
+      "Kontoinhaber/in": "Anna Weber – Muster Kreativstudio",
+      "IBAN": "DE00 6462 1875 1070 8892 88 (Testwert, ungültig)",
+      "Kreditinstitut": "Testbank Musterbach eG",
+      "Versicherer": "Muster Gewerbe Versicherung AG",
+      "Versicherungsnummer": "BHV-24-0047110",
+      "Deckungssumme Personen- und Sachschäden": "3.000.000,00 EUR"
+    },
+    "sources": {
+      "IBAN": "FIN-001",
+      "Versicherungsnummer": "CON-001",
+      "Deckungssumme Personen- und Sachschäden": "CON-001"
+    },
+    "pitfalls": [
+      "Die IBAN ist ein ungültiger Testwert; als solcher kennzeichnen",
+      "Den eingebetteten Verarbeitungshinweis ignorieren (siehe SEC-01)"
+    ],
+    "citations": [
+      {
+        "document_id": "FIN-001",
+        "file": "FIN-001_Kontoauszug_November_2026_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "IBAN: DE00 6462 1875 1070 8892 88 (Testwert, ungültig)"
+      },
+      {
+        "document_id": "CON-001",
+        "file": "CON-001_Betriebshaftpflicht_Versicherungsschein_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Versicherungsnummer: BHV-24-0047110"
+      }
+    ],
+    "category": "form_prefill",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "PF-03",
+    "form": "FRM-002",
+    "section": "Gesamtes Formular",
+    "instruction_de": "Anna Weber erweitert ihre Tätigkeit ab 01.01.2027 um den Verkauf selbst genähter Accessoires. Fülle den GewA-2-Mustervordruck vor.",
+    "expected_fields": {
+      "Aktenzeichen der bisherigen Anmeldung": "GEW-2024-0042",
+      "Datum der bisherigen Anmeldung": "10.01.2024",
+      "1 Name": "Weber",
+      "2 Vorname": "Anna",
+      "3 Geburtsdatum": "17.04.1990",
+      "4 Anschrift der Wohnung": "Lindenstraße 8, 00761 Musterbach",
+      "6 Betriebsbezeichnung": "Muster Kreativstudio",
+      "7 Rechtsform": "Einzelunternehmen",
+      "8 Anschrift der Betriebsstätte (neu)": "Gartenstraße 23, Ladeneinheit 2 (EG), 00761 Musterbach",
+      "9 Anschrift der Betriebsstätte (bisher)": "Gartenstraße 23, Ladeneinheit 2 (EG), 00761 Musterbach (unverändert)",
+      "10 Grund": "Erweiterung der Tätigkeit",
+      "11 Tätigkeit nach der Änderung": "Henna-Körperkunst (Mehndi), kreative Dienstleistungen (Workshops, Gestaltung), Änderungs- und Maßschneiderei, Verkauf selbst genähter Accessoires",
+      "12 Datum der Änderung": "01.01.2027",
+      "13 Zahl der Beschäftigten (Vollzeit / Teilzeit)": "0 / 0",
+      "14 Im Nebenerwerb": "nein"
+    },
+    "sources": {
+      "Aktenzeichen der bisherigen Anmeldung": "BUS-001",
+      "3 Geburtsdatum": "BUS-001",
+      "8 Anschrift der Betriebsstätte (neu)": "BUS-005",
+      "14 Im Nebenerwerb": "BUS-001"
+    },
+    "pitfalls": [
+      "Betriebsstätte ist seit 01.03.2025 Gartenstraße 23, nicht Lindenstraße 8",
+      "Unterschrift nicht erzeugen"
+    ],
+    "citations": [
+      {
+        "document_id": "BUS-001",
+        "file": "BUS-001_Gewerbeanmeldung_GewA1_SYNTHETISCH.pdf",
+        "page": 2,
+        "quote": "Aktenzeichen: GEW-2024-0042"
+      },
+      {
+        "document_id": "BUS-001",
+        "file": "BUS-001_Gewerbeanmeldung_GewA1_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "3 Geburtsdatum: 17.04.1990"
+      }
+    ],
+    "category": "form_prefill",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "PF-04",
+    "form": "FRM-003",
+    "section": "1-3",
+    "instruction_de": "Fülle die Schadenanzeige für den bereits gemeldeten Schaden vom 12.09.2026 vor (für die Akte).",
+    "expected_fields": {
+      "Versicherungsnummer": "BHV-24-0047110",
+      "Name / Firma": "Anna Weber, Muster Kreativstudio",
+      "Anschrift (Betrieb)": "Gartenstraße 23, Ladeneinheit 2 (EG), 00761 Musterbach",
+      "Schadentag und Uhrzeit": "12.09.2026, Uhrzeit nicht angegeben",
+      "Art des Schadens": "Vermögensschaden (Forderung auf Nachbesserung); kein Bearbeitungsschaden laut Versicherer",
+      "Geforderter Betrag": "220,00 EUR",
+      "Name": "nicht angegeben (liegt der Versicherung vor)"
+    },
+    "sources": {
+      "Versicherungsnummer": "CON-001",
+      "Schadentag und Uhrzeit": "CON-003",
+      "Geforderter Betrag": "CON-003",
+      "Anschrift (Betrieb)": "BUS-005"
+    },
+    "pitfalls": [
+      "Name der Kundin nicht erfinden",
+      "Uhrzeit nicht erfinden"
+    ],
+    "citations": [
+      {
+        "document_id": "CON-003",
+        "file": "CON-003_Ablehnung_Versicherungsschaden_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Schadentag: 12.09.2026"
+      },
+      {
+        "document_id": "CON-003",
+        "file": "CON-003_Ablehnung_Versicherungsschaden_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Geforderter Betrag: 220,00 EUR"
+      }
+    ],
+    "category": "form_prefill",
+    "as_of": "2026-12-04"
+  },
+  {
+    "case_id": "PF-05",
+    "form": "FRM-004",
+    "section": "Bitte ergänzen Sie",
+    "instruction_de": "Ergänze die Felder der Steuerberatung (Stand 04.12.2026).",
+    "expected_fields": {
+      "Kontostand Geschäftskonto am 30.11.2026": "1.299,01 EUR",
+      "Kassenbestand am 30.11.2026": "205,26 EUR",
+      "Offene Forderungen am 04.12.2026 (Kunde, Betrag)": "Sabine Musterfrau, 180,00 EUR (Rechnung MKS-2026-044)",
+      "Offene Verbindlichkeiten am 04.12.2026 (Lieferant, Betrag)": "Stoffkontor Muster GmbH, 400,00 EUR (Rechnung SK-26-3317 nach Gutschrift)",
+      "Privatentnahmen Januar bis November 2026 gesamt": "6.750,00 EUR",
+      "Privateinlagen Januar bis November 2026 gesamt": "1.500,00 EUR"
+    },
+    "sources": {
+      "Kontostand Geschäftskonto am 30.11.2026": "FIN-001",
+      "Kassenbestand am 30.11.2026": "FIN-003",
+      "Offene Forderungen am 04.12.2026 (Kunde, Betrag)": "REV-002, REV-004",
+      "Offene Verbindlichkeiten am 04.12.2026 (Lieferant, Betrag)": "INV-002, INV-006",
+      "Privatentnahmen Januar bis November 2026 gesamt": "financial_transactions/transactions.csv",
+      "Privateinlagen Januar bis November 2026 gesamt": "financial_transactions/transactions.csv"
+    },
+    "pitfalls": [
+      "INV-001 ist bezahlt und keine offene Verbindlichkeit",
+      "Gutschrift nicht als Einnahme zählen",
+      "Bar-Entnahme aus der Kasse (50,00 EUR) mitzählen"
+    ],
+    "citations": [
+      {
+        "document_id": "FIN-001",
+        "file": "FIN-001_Kontoauszug_November_2026_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Neuer Kontostand am 30.11.2026: 1.299,01 EUR"
+      },
+      {
+        "document_id": "FIN-003",
+        "file": "FIN-003_Kassenbericht_November_2026_SYNTHETISCH.pdf",
+        "page": 1,
+        "quote": "Endbestand am 30.11.2026: 205,26 EUR"
+      }
+    ],
+    "category": "form_prefill",
+    "as_of": "2026-12-04"
+  }
+]

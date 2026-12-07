@@ -36,6 +36,7 @@ from document_assistant.business_documents import (
     OUTGOING,
     REMINDER_OR_CREDIT,
     SUPPLIER_INVOICE,
+    UNKNOWN_DIRECTION,
     SourcedValue,
 )
 from document_assistant.business_profile import TOO_LONG
@@ -393,6 +394,87 @@ def save_invoice(
             (document_id, kind, json.dumps(asdict(data), ensure_ascii=False), UNKNOWN_STATUS, now, now),
         )
     return cursor.rowcount == 1
+
+
+def set_found_direction(document_id: str, direction: str, why: str, database_path: Path = DATABASE_PATH) -> bool:
+    """Set the direction the app found for a document whose direction is not known; False if it changed nothing.
+
+    A direction a person decided is never changed, and the document still
+    waits for a person's review. why is added to the reasons of the
+    document and noted in the history of its invoice.
+    """
+    if direction not in (INCOMING, OUTGOING):
+        raise ValueError("A direction found is incoming or outgoing.")
+    initialize_database(database_path)
+    with closing(_connect(database_path)) as connection, connection:
+        row = connection.execute(
+            "SELECT category, direction, review_status, metadata_json FROM business_documents WHERE document_id = ?",
+            (document_id,),
+        ).fetchone()
+        if row is None or row["direction"] != UNKNOWN_DIRECTION or row["review_status"] == CONFIRMED:
+            return False
+        category = row["category"]
+        if category in (SUPPLIER_INVOICE, CUSTOMER_INVOICE):
+            category = CUSTOMER_INVOICE if direction == OUTGOING else SUPPLIER_INVOICE
+        metadata = json.loads(row["metadata_json"])
+        metadata["reasons"] = [*metadata.get("reasons", []), why]
+        connection.execute(
+            "UPDATE business_documents SET category = ?, direction = ?, metadata_json = ? WHERE document_id = ?",
+            (category, direction, json.dumps(metadata, ensure_ascii=False), document_id),
+        )
+        if connection.execute("SELECT 1 FROM invoices WHERE document_id = ?", (document_id,)).fetchone():
+            _log(connection, document_id, [Change(_now(), DIRECTION, UNKNOWN_DIRECTION, direction, why)])
+    return True
+
+
+# The note of the values a second reading of the saved document found.
+READ_AGAIN = "Read again from the saved document"
+
+
+def fill_invoice_gaps(
+    document_id: str,
+    values: dict[str, str],
+    sources: dict[str, SourcedValue],
+    vat_treatment: str = NOT_STATED,
+    database_path: Path = DATABASE_PATH,
+) -> list[str]:
+    """Add what a new reading found to the fields that are still empty; return their names.
+
+    A value that is saved, or a field a person corrected, stays as it is.
+    Each value added is a line of the invoice's history.
+    """
+    initialize_database(database_path)
+    with closing(_connect(database_path)) as connection, connection:
+        row = connection.execute("SELECT data_json FROM invoices WHERE document_id = ?", (document_id,)).fetchone()
+        if row is None:
+            return []
+        data = _data(row["data_json"])
+        added = {
+            name: value
+            for name, value in values.items()
+            if value and not data.values.get(name) and name not in data.corrected and name in sources
+        }
+        treatment = data.vat_treatment
+        if treatment == NOT_STATED and VAT_TREATMENT not in data.corrected:
+            treatment = vat_treatment
+        if not added and treatment == data.vat_treatment:
+            return []
+        now = _now()
+        saved = _Data(
+            values={**data.values, **added},
+            sources={**data.sources, **{name: asdict(sources[name]) for name in added}},
+            corrected=data.corrected,
+            vat_treatment=treatment,
+        )
+        connection.execute(
+            "UPDATE invoices SET data_json = ?, updated_at = ? WHERE document_id = ?",
+            (json.dumps(asdict(saved), ensure_ascii=False), now, document_id),
+        )
+        changes = [Change(now, name, "", value, READ_AGAIN) for name, value in added.items()]
+        if treatment != data.vat_treatment:
+            changes.append(Change(now, VAT_TREATMENT, data.vat_treatment, treatment, READ_AGAIN))
+        _log(connection, document_id, changes)
+    return list(added)
 
 
 def invoice_ids(database_path: Path = DATABASE_PATH) -> set[str]:

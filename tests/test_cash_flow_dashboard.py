@@ -21,7 +21,6 @@ from document_assistant.cash_flow import (
     CashFlowError,
     add_transaction,
     delete_transaction,
-    set_opening_balance,
 )
 from document_assistant.cash_flow_categories import CategorySum
 from document_assistant.cash_flow_charts import (
@@ -64,6 +63,7 @@ from document_assistant.cash_flow_dashboard import (
     records_start,
     upcoming_planned,
 )
+from document_assistant.cash_flow_opening import set_opening_balance
 from document_assistant.cash_flow_queries import find_transactions
 from document_assistant.cash_flow_recurring import add_recurrence
 from document_assistant.document_store import WorkspaceAccessError

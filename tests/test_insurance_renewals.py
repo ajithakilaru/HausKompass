@@ -30,10 +30,13 @@ def _renewals_page() -> None:
             2,
             "Car insurance (Kfz-Versicherung)",
             "Last day to cancel",
-            date(2027, 9, 30),
-            date(2024, 9, 30),
+            date(2027, 2, 15),
+            date(2024, 2, 15),
         ),
         Renewal("hausrat", "hausrat.pdf", None, "", "Contract renews", date(2027, 1, 1)),
+        # 90 days and more away: not listed.
+        Renewal("haftpflicht", "haftpflicht.pdf", 1, "", "Contract renews", date(2027, 3, 1)),
+        Renewal("rechtsschutz", "rechtsschutz.pdf", 1, "", "Contract renews", date(2027, 9, 30)),
     ]
     with mock.patch.object(insurance_renewals_ui, "upcoming_renewals", lambda today: renewals):
         insurance_renewals_ui.render_insurance_renewals(date(2026, 12, 1))
@@ -150,15 +153,17 @@ class UpcomingRenewalTests(unittest.TestCase):
 
 @slow
 class RenewalListTests(unittest.TestCase):
-    def test_each_date_is_shown_with_its_letter(self) -> None:
+    def test_each_date_under_90_days_is_shown_with_its_letter(self) -> None:
         app = AppTest.from_function(_renewals_page, default_timeout=30).run()
 
         self.assertEqual(len(app.exception), 0, app.exception)
         self.assertEqual(app.subheader[0].value, "Insurance to renew")
+        self.assertIn("in the next 90 days", app.caption[0].value)
         lines = [element.value for element in app.markdown]
-        self.assertIn("**30.09.2027** (due in 303 days)", lines[0])
+        self.assertEqual(len(lines), 2)
+        self.assertIn("**15.02.2027** (due in 76 days)", lines[0])
         self.assertIn("Car insurance (Kfz-Versicherung): Last day to cancel", lines[0])
-        self.assertIn("the letter shows 30.09.2024", lines[0])
+        self.assertIn("the letter shows 15.02.2024", lines[0])
         self.assertNotIn("the letter shows", lines[1])
         self.assertEqual(
             [button.label for button in app.button],
