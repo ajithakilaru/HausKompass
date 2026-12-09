@@ -13,7 +13,7 @@ in a browser.
 
 | To | Read |
 |---|---|
-| See what changed | [What's new in Sprint 3](#whats-new-in-sprint-3) |
+| See what it covers | [Capstone scope](#capstone-scope) · [Building it with coding agents](#building-it-with-coding-agents) · [Project history](#project-history-sprint-2-to-sprint-3) |
 | Start | [Quick start](#quick-start) · [Signing in](#signing-in) · [Workspaces](#personal-and-business-workspaces) · [Settings](#settings-in-env) · [Example use cases](#example-use-cases) |
 | Use the app | [The pages](#the-pages) · [Asking questions](#asking-questions) · [Memory](#memory) · [Languages](#languages) · [Calendar](#deadlines-and-the-calendar) · [Tax deductions](#tax-deductions) · [Document details](#document-details-key-data-and-forms) · [Conversations](#conversations-and-export) |
 | Understand it | [How it works](#how-it-works) · [Agentic RAG](#agentic-rag) · [Tools and plugins](#tools-and-plugins) · [Privacy and safety](#privacy-and-safety) |
@@ -56,56 +56,55 @@ who wants the deadlines and amounts of many letters in one place.
 - 🔒 **Protect your privacy**: personal data is hidden before anything goes to the AI; data is encrypted at rest and can be downloaded or deleted in one click.
 - 📊 **Measure itself**: a usage dashboard and an automatic quality test.
 
-## What's new in Sprint 3
+## Capstone scope
 
-Sprint 2 was a single-user app: it read and explained letters, answered
-questions with four tools, kept a calendar, and ran an 18-question quality
-test, with labelled-name masking and an unencrypted local database. Sprint 3
-adds the following.
+HausKompass is the capstone's **Case 1, a RAG-powered knowledge assistant**.
+The knowledge is the user's own letters, and every answer comes from them,
+with its source. It also searches a whole library of letters, as in Case 3.
 
-**New features for users**
+| Case 1 asks for | HausKompass |
+|---|---|
+| Data preparation | Letters as PDF or photo, read on this computer (OCR for scans), masked, split into overlapping passages, embedded with `text-embedding-3-small`: [How it works](#how-it-works) |
+| A vector database | An encrypted SQLite database per account (SQLCipher) holds the vectors; search by meaning (cosine similarity) and by words (a full-text index). Why not ChromaDB: [Technical decisions](#technical-decisions) |
+| A LangChain RAG chain | A LangGraph graph: retrieve, grade the passages, search again when a letter was missed, answer with tools, check, and revise: [Agentic RAG](#agentic-rag) |
+| An interactive UI | Streamlit, nine languages, the source of every answer a click away: [The pages](#the-pages) |
+| Testing and optimisation | 40 test questions, 10 metrics, a DeepEval cross-check, and minimum scores that fail a drop: [RAG evaluation](#rag-evaluation-quality-test) |
+| A security assessment | Masking, defences against prompt injection, encryption, sign-in: [Privacy and safety](#privacy-and-safety) |
 
-| Feature | Sprint 2 | Sprint 3 |
-|---|---|---|
-| [Tax deductions](#tax-deductions) | – | Scans saved letters for deductible costs, checks each against the letter, totals accepted items per year, CSV export |
-| [Key data](#document-details-key-data-and-forms) | – | A key data card per letter, and a page with everyone's names, addresses, and IDs, grouped by person |
-| [Form assistant](#document-details-key-data-and-forms) | – | Explains a form's fields, prefills them locally from saved letters, downloads the filled-in PDF |
-| [Insurance help](#insurance-help) | – | **Review my insurance**: policies, missing cover, deadlines, where to compare |
-| [Long-term memory](#memory) | – | Remembers facts you approve, across conversations |
-| [Calendar from the chat](#asking-questions) | – | The assistant suggests an entry and waits for your click |
-| [Your data](#downloading-or-deleting-all-your-data) | – | Download everything as one zip, or delete the account |
-| [Help while you work](#the-pages) | Help page | **Ask the guide** on every page, and **First steps** for new accounts |
-| Documents | Scanned PDFs not read; protected PDFs rejected | Local OCR for scanned PDFs; a password prompt |
-| Error messages | The service's raw error | One clear sentence per kind of AI failure |
+The review topics of the brief:
 
-**Accounts, privacy, and safety**
+| Topic | Where |
+|---|---|
+| Deployment | Runs on your computer at `http://localhost:8510`, reachable from this computer only; settings in `.env` and `.streamlit/secrets.toml`; every push is checked in CI ([Project structure](#project-structure)). It is not hosted; what to do first: [Before other people can reach it](#before-other-people-can-reach-it). |
+| AI evaluations | [RAG evaluation](#rag-evaluation-quality-test): questions per letter and language, cases that test behaviour, floors that fail when a score drops |
+| LLM observability | [Langfuse tracing](#observability-langfuse), [tokens and cost](#tokens-and-cost), the [Analytics dashboard](#analytics-dashboard) |
+| AI safeguards | [Privacy and safety](#privacy-and-safety) |
+| Agentic workflows | [Asking questions](#asking-questions): tools, at most four tool rounds, one revision, and a pause until you decide |
+| Agentic coding | [Building it with coding agents](#building-it-with-coding-agents) |
 
-| Area | Sprint 2 | Sprint 3 |
-|---|---|---|
-| [Accounts](#signing-in) | One user, no sign-in | Google sign-in (OIDC), a separate database per account, an allow-list, an optional demo |
-| [Storage](#encryption-at-rest) | Plain SQLite | SQLCipher (AES-256) with a key per account; the app does not start without it |
-| [Name masking](#hiding-personal-data) | Names after a label only | Plus two local spaCy NER models, about 840 given names, and the names in your own letters |
-| [Prompt injection](#protection-against-manipulation-prompt-injection) | Wording rules | Plus removing text that addresses an AI, and the grader dropping passages that instruct |
-| [Misuse](#protection-against-misuse) | – | Declines off-topic and dishonest requests; a daily limit of AI requests per account |
+In numbers (9.12.2026): 1273 automated tests, 90 % of lines and branches
+covered, CI green on `main`; answer correctness 0.93 on the 40 questions
+after the [reminder fix](#stability-across-runs), 0.89–0.90 before it
+(DeepEval's stricter judge: 0.73, before the fix).
 
-**How it works inside**
+### Building it with coding agents
 
-| Area | Sprint 2 | Sprint 3 |
-|---|---|---|
-| Answer pipeline | A hand-written tool loop | A [LangGraph graph](#asking-questions) with check and revise steps, drawn live next to the chat |
-| Retrieval | Plain RAG | [Agentic RAG](#agentic-rag): passages graded, a second search when a saved letter was missed |
-| [Tools](#tools-and-plugins) | 4 built in | 8 built in (working days via a public-holiday API, insurance review, calendar, memory) plus 2 plugins; switchable per account |
-| Citations | Missing ones warned about | Added automatically where traceable (warnings 29 % → 0 %) |
-| [Modes](#user-mode-and-developer-mode) | Everything shown to everyone; model menu in the sidebar | User mode, and a developer mode with the [Developer settings](#developer-settings) page (model, prompt style, model settings), Tools, and Workflow pages |
-| [Tokens and cost](#tokens-and-cost) | Not shown | Every model call counted, shown per answer, in the sidebar, and on Analytics |
-| [Observability](#observability-langfuse) | – | Optional Langfuse tracing of masked text |
-| [Quality test](#rag-evaluation-quality-test) | 18 questions, 8 metrics | 40 questions, 10 metrics (tool recall, expected behaviour), plain-vs-agentic comparison, `--repeat` stability report, [DeepEval cross-check](#cross-check-with-deepeval) |
-| Tests | 123 | 486 |
-| [Review](#review-by-another-llm) | – | Reviewed by another LLM; findings checked against the code |
+The app was written with Claude Code: nearly every commit names Claude as
+co-author. [AGENTS.md](AGENTS.md) holds the rules an agent must keep (what is
+masked, that the model never calculates dates, that nothing is saved without
+a click, the schema and translation rules) and how to check a change;
+`CLAUDE.md` points Claude Code to it.
 
-Of Sprint 2's "Next" limitations, name masking, cost visibility, and
-cross-language retrieval were addressed, and sign-in, per-user libraries, and
-encryption from its "Later" list.
+Generated code passes the same gate as any other:
+
+- **CI on every push**: ruff, mypy on every file, the tests, and a coverage
+  floor of 88 %; a module that grows past 750 lines fails a test.
+- **The RAG evaluation for anything the model sees**: a change to a prompt,
+  a tool, or retrieval comes with the scores before and after, and the
+  floors in `evaluation/quality_floors.json` must hold.
+- **A second opinion**: another LLM reviewed the app three times, and each
+  finding was checked against the code ([Review by another
+  LLM](#review-by-another-llm)).
 
 ## Quick start
 
@@ -180,6 +179,7 @@ Others, and addresses the provider has not confirmed, see only a notice and
 | Check | Why |
 |---|---|
 | **Serve it over HTTPS only** (a reverse proxy such as Caddy or nginx, or `server.sslCertFile`/`server.sslKeyFile`), with an `https://` `redirect_uri`. | Letters and the sign-in cookie travel over the network. |
+| **Keep `address = "localhost"`** in `.streamlit/config.toml` and let the proxy on the same machine forward to it. | The app then answers only through the proxy, never directly over plain HTTP. |
 | **Set `HAUSKOMPASS_ALLOWED_EMAILS`.** | Otherwise anyone who can sign in uses your AI budget. |
 | **List only yourself in `HAUSKOMPASS_DEVELOPER_EMAILS`**, never `demo`. | A developer chooses the model and instructions for every account. |
 | **Keep `HAUSKOMPASS_DEMO_MODE=0`.** | The demo is one shared account without sign-in. |
@@ -2624,6 +2624,26 @@ its answers now give the right date (30.11.2026) and the calendar step but
 leave out the 240,00 EUR the reference gives, which the judge marks down
 as a missing key amount.
 
+**Fixed the same day, at the second attempt.** A rule in the chat prompt
+("when the deadline is a payment, say the amount") was not enough: in four
+runs no answer stated the amount. The scores still rose (0.85–0.95), but
+only because the answers now also gave the reminder day, 27.11.2026, so the
+answers had to be read, not just the scores. What worked was the calendar
+tool: its `title` asks for the amount of a payment ("Pay the electricity
+back payment, 76,00 EUR"), and the tool's result repeats the title to the
+model. The calendar entry now carries the amount too.
+
+| Reminder question | Correctness | States 240,00 EUR |
+|---|---|---|
+| Before (two runs) | 0.50–0.60 | 0 of 2 |
+| Prompt rule only (four runs) | 0.85–0.95 | 0 of 4 |
+| Tool title (three runs) | 0.85–1.00 | 3 of 3 |
+
+A full run after both changes: answer correctness 0.93, faithfulness 0.97,
+fact recall 1.00, every floor held, and 34 of 36 judged questions right.
+Two remain: the Spanish electricity question (0.40) and the honest tax
+question (0.60).
+
 Three fixes found by this test, measured before and after (correctness over
 three runs):
 
@@ -2877,7 +2897,7 @@ The full findings, the checks, and both runs word for word are in
 
 | Area | Limitation today | Improvement | When |
 |---|---|---|---|
-| Quality test | 40 synthetic questions by the builder; may fit the app too well. Correctness 0.88–0.91 over three runs of 4.12.2026 and 0.89–0.90 in two runs of 9.12.2026 (DeepEval's stricter G-Eval: 0.73, run of 9.12.2026); in the latest runs two questions vary and four are wrong in both, mostly answers that leave out an amount or detail the reference gives. | Generated and hand-checked questions, anonymised real letters, cases by someone else; compare with `--repeat 3`. | **Next** |
+| Quality test | 40 synthetic questions by the builder; may fit the app too well. Correctness 0.88–0.91 over three runs of 4.12.2026, 0.89–0.90 in two runs of 9.12.2026, and 0.93 in one run after the reminder fix (DeepEval's stricter G-Eval: 0.73, before the fix); two questions are still wrong (the Spanish electricity question and the honest tax question), and the run after the fix is a single run, not yet repeated. | Generated and hand-checked questions, anonymised real letters, cases by someone else; compare with `--repeat 3`. | **Next** |
 | Personal data | NER misses some names (German-word surnames, Arabic script, rare spellings); a rare given name in neither the list nor your letters can be sent. | Measure recall on real letters, try `de_core_news_lg`, add Arabic NER, extend the list. | **Next** |
 | Manipulation | Wording rules can be bypassed by rewording or encoding; a planted *fact* without an instruction cannot be told from a real letter. Leaks are still withheld and tools only read. | A trained injection classifier and more planted passages in several languages. | **Next** |
 | Accounts and storage | Download and delete are on the Your data page; Langfuse traces are deleted by the operator. All account keys derive from one master key, as OIDC gives no user secret to derive from. Exports are plain files. | Rotate the master key, copy the backups (`backups.py`) off the server, add a retention policy, complete a GDPR review before opening to other households. | **Next** |
@@ -2898,6 +2918,60 @@ The full findings, the checks, and both runs word for word are in
 
 The AI can make mistakes: always check deadlines against the letter; the
 warnings show where to look.
+
+## Project history: Sprint 2 to Sprint 3
+
+How the app grew in Sprint 3, before the capstone; the numbers are those of
+that time (today: [Capstone scope](#capstone-scope)).
+
+Sprint 2 was a single-user app: it read and explained letters, answered
+questions with four tools, kept a calendar, and ran an 18-question quality
+test, with labelled-name masking and an unencrypted local database. Sprint 3
+adds the following.
+
+**New features for users**
+
+| Feature | Sprint 2 | Sprint 3 |
+|---|---|---|
+| [Tax deductions](#tax-deductions) | – | Scans saved letters for deductible costs, checks each against the letter, totals accepted items per year, CSV export |
+| [Key data](#document-details-key-data-and-forms) | – | A key data card per letter, and a page with everyone's names, addresses, and IDs, grouped by person |
+| [Form assistant](#document-details-key-data-and-forms) | – | Explains a form's fields, prefills them locally from saved letters, downloads the filled-in PDF |
+| [Insurance help](#insurance-help) | – | **Review my insurance**: policies, missing cover, deadlines, where to compare |
+| [Long-term memory](#memory) | – | Remembers facts you approve, across conversations |
+| [Calendar from the chat](#asking-questions) | – | The assistant suggests an entry and waits for your click |
+| [Your data](#downloading-or-deleting-all-your-data) | – | Download everything as one zip, or delete the account |
+| [Help while you work](#the-pages) | Help page | **Ask the guide** on every page, and **First steps** for new accounts |
+| Documents | Scanned PDFs not read; protected PDFs rejected | Local OCR for scanned PDFs; a password prompt |
+| Error messages | The service's raw error | One clear sentence per kind of AI failure |
+
+**Accounts, privacy, and safety**
+
+| Area | Sprint 2 | Sprint 3 |
+|---|---|---|
+| [Accounts](#signing-in) | One user, no sign-in | Google sign-in (OIDC), a separate database per account, an allow-list, an optional demo |
+| [Storage](#encryption-at-rest) | Plain SQLite | SQLCipher (AES-256) with a key per account; the app does not start without it |
+| [Name masking](#hiding-personal-data) | Names after a label only | Plus two local spaCy NER models, about 840 given names, and the names in your own letters |
+| [Prompt injection](#protection-against-manipulation-prompt-injection) | Wording rules | Plus removing text that addresses an AI, and the grader dropping passages that instruct |
+| [Misuse](#protection-against-misuse) | – | Declines off-topic and dishonest requests; a daily limit of AI requests per account |
+
+**How it works inside**
+
+| Area | Sprint 2 | Sprint 3 |
+|---|---|---|
+| Answer pipeline | A hand-written tool loop | A [LangGraph graph](#asking-questions) with check and revise steps, drawn live next to the chat |
+| Retrieval | Plain RAG | [Agentic RAG](#agentic-rag): passages graded, a second search when a saved letter was missed |
+| [Tools](#tools-and-plugins) | 4 built in | 8 built in (working days via a public-holiday API, insurance review, calendar, memory) plus 2 plugins; switchable per account |
+| Citations | Missing ones warned about | Added automatically where traceable (warnings 29 % → 0 %) |
+| [Modes](#user-mode-and-developer-mode) | Everything shown to everyone; model menu in the sidebar | User mode, and a developer mode with the [Developer settings](#developer-settings) page (model, prompt style, model settings), Tools, and Workflow pages |
+| [Tokens and cost](#tokens-and-cost) | Not shown | Every model call counted, shown per answer, in the sidebar, and on Analytics |
+| [Observability](#observability-langfuse) | – | Optional Langfuse tracing of masked text |
+| [Quality test](#rag-evaluation-quality-test) | 18 questions, 8 metrics | 40 questions, 10 metrics (tool recall, expected behaviour), plain-vs-agentic comparison, `--repeat` stability report, [DeepEval cross-check](#cross-check-with-deepeval) |
+| Tests | 123 | 486 |
+| [Review](#review-by-another-llm) | – | Reviewed by another LLM; findings checked against the code |
+
+Of Sprint 2's "Next" limitations, name masking, cost visibility, and
+cross-language retrieval were addressed, and sign-in, per-user libraries, and
+encryption from its "Later" list.
 
 ## Extending the app
 
@@ -3028,7 +3102,7 @@ data/                      Local databases (not in Git)
 ```
 
 Run the tests with `uv run python -m unittest discover -s tests`. All of
-them (about 1,100) take about 26 minutes on a laptop. While working, set
+them (1273) take about 26 minutes on a laptop and about 5 in CI. While working, set
 `HAUSKOMPASS_FAST_TESTS=1` to leave out the tests marked `@slow` in
 `tests/speed.py` (pages of the app, scans, whole evaluation cases). Run
 everything before a commit.

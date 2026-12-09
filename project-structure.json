@@ -35,6 +35,12 @@
         }
       }
     },
+    "AGENTS.md": {
+      "type": "file"
+    },
+    "CLAUDE.md": {
+      "type": "file"
+    },
     "README.md": {
       "type": "file"
     },
