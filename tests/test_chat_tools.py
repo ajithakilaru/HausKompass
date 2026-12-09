@@ -35,7 +35,7 @@ from document_assistant.chat_graph import (
 )
 from document_assistant.chat_records import CurrentDocument
 from document_assistant.chat_tools import build_chat_tools
-from document_assistant.document_extraction import DueDate, build_extraction_model
+from document_assistant.document_extraction import Amount, DueDate, build_extraction_model
 from document_assistant.document_search import learn_saved_document_values
 from document_assistant.document_store import save_document
 from document_assistant.due_dates import add_to_date
@@ -227,6 +227,23 @@ class ChatToolTests(unittest.TestCase):
             [("2026-11-15", True), ("2026-11-30", False)],
         )
         self.assertEqual(items[1]["days_from_today"], 33)
+
+    def test_a_letters_deadline_comes_with_the_amounts_the_letter_states(self) -> None:
+        # The answer to "what do I have to do by 31 January?" came from this
+        # tool and left out the new rent, which the letter states on page 1.
+        current = _current_document(
+            DueDate(date="2027-01-31", description="Say whether you agree to the increase", page=2),
+        ).extraction.model_copy(
+            update={"amount_to_pay": Amount(amount="1.350,00 EUR", billing_period="monthly", page=1)}
+        )
+
+        [item] = json.loads(
+            self._tools(CurrentDocument("current", "miete.pdf", current))["list_due_dates"].invoke(
+                {"from_date": "2027-01-01", "to_date": "2027-01-31"}
+            )
+        )
+
+        self.assertEqual(item["amounts"], ["amount to pay 1.350,00 EUR monthly, page 1"])
 
     def test_a_yearly_deadline_from_an_earlier_year_is_moved_to_the_next_one(self) -> None:
         letter = _current_document(
@@ -457,6 +474,33 @@ class LibraryChatTests(unittest.TestCase):
         self.assertIn("768,00 EUR", excerpts[0])
         self.assertNotIn("Testmann", "".join(excerpts))
         self.assertNotIn("Testmann", "".join(embeddings.received))
+
+    def test_a_search_result_carries_the_amounts_its_letter_states_on_other_pages(self) -> None:
+        # The deadline question of 31 January: the passage found held the
+        # deadline (page 2), the new rent stood on page 1, and the answer
+        # could not name it.
+        extraction = _current_document().extraction.model_copy(
+            update={"amount_to_pay": Amount(amount="1.350,00 EUR", billing_period="monthly", page=1)}
+        )
+        save_document(
+            "rent",
+            "miete.pdf",
+            "Rent",
+            "",
+            _pdf("Bitte teilen Sie uns bis zum 31.01.2027 mit, ob Sie der Erhöhung zustimmen."),
+            self.database_path,
+            extraction_json=extraction.model_dump_json(),
+        )
+        results = search_library(
+            RecordingEmbeddings(), "test-model", PiiMasker(), "Miete zustimmen", self.database_path
+        )
+        [rent] = [result for result in results if result["document"] == "miete.pdf"]
+        [car] = [result for result in results if result["document"] == "kfz.pdf"]
+
+        self.assertNotIn("1.350,00", "".join(rent["passages"]))
+        self.assertEqual(rent["amounts"], ["amount to pay 1.350,00 EUR monthly, page 1"])
+        # A letter without details has no amounts.
+        self.assertEqual(car["amounts"], [])
 
 
 class DateCheckTests(unittest.TestCase):

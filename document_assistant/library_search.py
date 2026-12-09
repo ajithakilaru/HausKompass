@@ -12,7 +12,7 @@ import numpy as np
 from langchain_openai import OpenAIEmbeddings
 
 from document_assistant.document_embeddings import embed_query
-from document_assistant.document_extraction import load_extraction
+from document_assistant.document_extraction import load_extraction, stated_amounts
 from document_assistant.document_search import (
     embed_saved_documents,
     rank_saved_documents,
@@ -72,9 +72,22 @@ def search_library(
                 "passages": [pii_masker.adopt(passage, document_masker) for passage, _ in passages],
                 "passage_similarity": [round(score, 3) for _, score in passages],
                 "next_yearly_deadlines": next_yearly_deadlines(document.extraction_json, today),
+                "amounts": letter_amounts(document.extraction_json),
             }
         )
     return results
+
+
+def letter_amounts(extraction_json: str | None) -> list[str]:
+    """The amounts a saved letter states, with their pages, for the search
+    tool's result.
+
+    A search finds the passage that matches the question, which is often
+    not the page with the amount: a deadline on page 2, the new rent it
+    asks to agree to on page 1. (In the header of every excerpt, the model
+    did not use them: 0 of 9 answers.)
+    """
+    return stated_amounts(load_extraction(extraction_json)) if extraction_json else []
 
 
 def library_excerpts(results: list[dict], pii_masker: PiiMasker) -> list[str]:

@@ -491,6 +491,30 @@ def saved_before_key_data(extraction_json: str) -> bool:
     return PERSON_FIELDS[0] not in json.loads(extraction_json)
 
 
+# The amount fields of the letter types, with what each is called.
+_AMOUNT_FIELDS = {
+    "premium": "premium",
+    "balance": "balance",
+    "new_recurring_price": "new recurring price",
+    "new_advance_payment": "new rent or advance payment",
+    "amount_to_pay": "amount to pay",
+}
+
+
+def stated_amounts(extraction: BaseModel) -> list[str]:
+    """The amounts a letter's details state, each with its page, such as
+    "new recurring price 1.350,00 EUR monthly, page 1". Each was checked
+    against a quote from the letter when it was saved."""
+    amounts = []
+    for field_name, name in _AMOUNT_FIELDS.items():
+        value = getattr(extraction, field_name, None)
+        if value is None:
+            continue
+        kind = getattr(value, "direction", None) or getattr(value, "billing_period", None)
+        amounts.append(f"{name} {value.amount}{f' {kind}' if kind else ''}, page {value.page}")
+    return amounts
+
+
 def load_extraction(extraction_json: str) -> DocumentExtraction:
     """Rebuild a saved extraction with the schema of its document type."""
     data = json.loads(extraction_json)

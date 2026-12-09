@@ -16,6 +16,7 @@ from document_assistant.document_extraction import (
     CALCULATED_DATE_NOTE,
     DocumentExtraction,
     load_extraction,
+    stated_amounts,
 )
 from document_assistant.document_store import (
     DATABASE_PATH,
@@ -209,6 +210,9 @@ def collect_due_dates(
                     "page": due.page,
                     "in_calendar": False,
                     "done": False,
+                    # What is to be paid or agreed to by then, often stated
+                    # on another page than the deadline.
+                    "amounts": stated_amounts(extraction),
                 }
             )
     for item in items:
