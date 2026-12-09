@@ -12,14 +12,17 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
+# Both actions run on Node.js 24. setup-uv publishes only immutable releases
+# since v8, without a moving major tag, so it is pinned to an exact one;
+# update it here and in quality.yml together.
 jobs:
   # Every push: style, types, and the tests without the slow ones (tests/speed.py).
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
       # Installs the Python version in .python-version and the locked
@@ -45,8 +48,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
       - run: uv sync --locked --group evaluation

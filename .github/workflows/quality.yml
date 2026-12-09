@@ -30,9 +30,9 @@ jobs:
       - if: env.OPENROUTER_API_KEY == ''
         run: echo "::notice::The OPENROUTER_API_KEY secret is not set, so the answer quality was not measured."
       - if: env.OPENROUTER_API_KEY != ''
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - if: env.OPENROUTER_API_KEY != ''
-        uses: astral-sh/setup-uv@v6
+        uses: astral-sh/setup-uv@v10.4.2
         with:
           enable-cache: true
       - if: env.OPENROUTER_API_KEY != ''
