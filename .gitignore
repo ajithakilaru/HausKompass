@@ -4,6 +4,4 @@ __pycache__/
 *.py[cod]
 .streamlit/secrets.toml
 data/
-# Personal review notes, not part of the app.
-REVIEW_PREP.md
 .ruff_cache/
