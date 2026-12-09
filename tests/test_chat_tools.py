@@ -926,6 +926,35 @@ class RevisionTests(unittest.TestCase):
         )
         self.assertEqual(revision_notes(rule_only, [], [], letter), [])
 
+    def test_a_general_rule_is_sent_back_when_a_contract_states_its_own_terms(self) -> None:
+        # The Spanish electricity question: the model gave the general notice
+        # period as the contract's, and cited only the price-change letter.
+        contract = (
+            "Document: SYNTHETISCH_09-stromliefervertrag.pdf (saved 2026-10-29)\n"
+            "[Page 1]\nLaufzeit: 12 Monate\nKündigungsfrist: 1 Monat zum Ende der Laufzeit"
+        )
+        price_letter = (
+            "Document: SYNTHETISCH_11-strompreiserhoehung.pdf (saved 2026-10-29)\n"
+            "[Page 2]\nKündigung wegen der Preisänderung möglich bis: 31.12.2026"
+        )
+        general = (
+            "Your contract has one month's notice after an initial term of up to "
+            "two years. You can cancel by 31.12.2026 "
+            "[SYNTHETISCH_11-strompreiserhoehung.pdf, Page 2]."
+        )
+        rules = ["look_up_household_rules"]
+
+        [note] = revision_notes(general, [], rules, [contract, price_letter])
+
+        self.assertIn("SYNTHETISCH_09-stromliefervertrag.pdf", note)
+        self.assertIn("own", note)
+        # Not when the answer uses that letter, when no rule was looked up,
+        # or when no letter states its own notice period.
+        cited = general + " [SYNTHETISCH_09-stromliefervertrag.pdf, Page 1]"
+        self.assertEqual(revision_notes(cited, [], rules, [contract, price_letter]), [])
+        self.assertEqual(revision_notes(general, [], [], [contract, price_letter]), [])
+        self.assertEqual(revision_notes(general, [], rules, [price_letter]), [])
+
     def test_a_date_the_model_worked_out_itself_is_sent_back_to_the_calculator(self) -> None:
         model = ScriptedChatModel(
             AIMessage(content="You can cancel until 29.11.2026 [Page 1]."),

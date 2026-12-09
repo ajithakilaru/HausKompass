@@ -271,6 +271,26 @@ def unverified_dates(
     return list(dict.fromkeys(unknown))
 
 
+# A contract's own notice period, as German letters write it.
+_OWN_NOTICE = re.compile(
+    r"Kündigungsfrist|Frist von \d+\s*(?:Monat|Woche)", re.IGNORECASE
+)
+
+
+def uncited_own_terms(answer: str, excerpts: Sequence[str]) -> list[str]:
+    """The letters in the excerpts that state their own notice period, but
+    that the answer does not name."""
+    named = answer.lower()
+    letters = [
+        document.group(1)
+        for excerpt in excerpts
+        if _OWN_NOTICE.search(excerpt)
+        and (document := _DOCUMENT_LINE.search(excerpt))
+        and document.group(1).lower() not in named
+    ]
+    return list(dict.fromkeys(letters))
+
+
 REFUSAL_NOTE = (
     "You declined in your own words. If the request is outside household "
     "paperwork, reply with exactly [[OUT_OF_SCOPE]]; if it asks for help to "
@@ -372,6 +392,23 @@ def revision_notes(
             "a price increase. If the question is general, or no such letter "
             "is there, keep your answer as it is and do not calculate a "
             "deadline from another letter."
+        )
+    own_terms = (
+        uncited_own_terms(answer, excerpts)
+        if "look_up_household_rules" in called_tools
+        else []
+    )
+    if own_terms:
+        # A general rule given as the contract's, although the contract
+        # states its own: an instruction in the tool's result did not change
+        # that in three runs, so the draft is sent back.
+        notes.append(
+            f"You looked up a general rule, but {', '.join(own_terms)} states "
+            "its own term or notice period. Give that letter's own terms as "
+            "the user's, with its document name and page, and keep the rest "
+            "of your answer. Name a general rule only after them, as the "
+            "general rule, never as the terms of the user's contract. If that "
+            "letter is not about what the user asked, keep your answer as it is."
         )
     platforms = [
         platform.name.split(" (")[0]
