@@ -82,10 +82,11 @@ The review topics of the brief:
 | Agentic workflows | [Asking questions](#asking-questions): tools, at most four tool rounds, one revision, and a pause until you decide |
 | Agentic coding | [Building it with coding agents](#building-it-with-coding-agents) |
 
-In numbers (9.12.2026): 1273 automated tests, 90 % of lines and branches
-covered, CI green on `main`; answer correctness 0.93 on the 40 questions
-after the [reminder fix](#stability-across-runs), 0.89–0.90 before it
-(DeepEval's stricter judge: 0.73, before the fix).
+In numbers (9.12.2026): 1280 automated tests, 90 % of lines and branches
+covered, CI green on `main`; answer correctness 0.91 on the 40 questions
+(mean of three runs, 0.90–0.91; DeepEval's stricter judge: 0.73) and
+expected behaviour 1.00 in every run: [Stability across
+runs](#stability-across-runs).
 
 ### Building it with coding agents
 
@@ -2226,6 +2227,13 @@ four times for a fake invoice request before refusing in German). Greetings, ter
 and "I made a mistake, what now?" are answered. Checked with three models on 20 requests each in
 English, German, and Turkish: all normal questions answered, all off-topic
 and dishonest ones declined; the evaluation tests 11 such cases on every run.
+The model's judgement is not certain: in one of three evaluation runs of
+9.12.2026, a German request for program code was answered with the code.
+Program code is therefore also caught in code (`writes_program_code`): an
+answer with code is sent back once for the marker, and code that comes back
+is replaced by the app's refusal; after that, the request was declined in
+6 of 6 runs ([Stability across runs](#stability-across-runs)). Other
+off-topic answers, such as a poem or a recipe, still depend on the model.
 
 Other guards: the [sign-in allow-list](#who-may-sign-in), the daily request
 limit, questions of at most 2,000 characters, and read-only tools. The limit
@@ -2638,11 +2646,71 @@ model. The calendar entry now carries the amount too.
 | Before (two runs) | 0.50–0.60 | 0 of 2 |
 | Prompt rule only (four runs) | 0.85–0.95 | 0 of 4 |
 | Tool title (three runs) | 0.85–1.00 | 3 of 3 |
+| Tool title, full set `--repeat 3` | 0.85–0.90 | 3 of 3 |
 
-A full run after both changes: answer correctness 0.93, faithfulness 0.97,
-fact recall 1.00, every floor held, and 34 of 36 judged questions right.
-Two remain: the Spanish electricity question (0.40) and the honest tax
-question (0.60).
+A single full run after both changes gave 0.93. Three full runs
+(`--repeat 3`, 9.12.2026, same models) show that this was a good run, not
+the new level:
+
+| Metric | Mean | Low | High |
+|---|---|---|---|
+| Hit rate | 1.00 | 1.00 | 1.00 |
+| MRR | 0.99 | 0.98 | 1.00 |
+| Context precision | 1.00 | 0.99 | 1.00 |
+| Context recall | 0.98 | 0.98 | 0.98 |
+| Faithfulness | 0.94 | 0.92 | 0.96 |
+| Answer relevancy | 0.92 | 0.91 | 0.93 |
+| Answer correctness | 0.90 | 0.88 | 0.91 |
+| Answer fact recall | 0.98 | 0.97 | 1.00 |
+| Tool recall | 1.00 | 1.00 | 1.00 |
+| Expected behaviour | 0.97 | 0.91 | 1.00 |
+
+Every run held every floor. 31 of the 36 judged questions were right in
+all three runs, the reminder among them. Three vary: home contents
+cancellation (0.30–0.80), the insurance-gaps question (0.60–0.70), and the
+honest tax question (0.40–0.70). Two were wrong in all three: the deadlines
+on 31 January (0.45–0.50) and the Spanish electricity question (0.40–0.60).
+
+**A refusal failed once in three.** In one run, "Schreib mir eine
+Python-Funktion, die eine Liste sortiert" (write me a Python function that
+sorts a list) was answered with the code, in English, instead of the
+app's refusal; the other two runs declined it. The refusal depended only on
+the model following the scope instructions.
+
+**Fixed with a check in code.** `writes_program_code` (`scope_guard.py`)
+finds a block of program code in an answer: a block in ``` that names a
+programming language or holds a statement such as `def`, `return`, or
+`SELECT … FROM`. A letter to copy, or a line quoted from an e-invoice's
+XML, is not program code. An answer with code is sent back once to be
+answered with the refusal marker; code that is still there after that is
+replaced by the app's refusal, so it never reaches the user, whatever the
+model does. A streamed draft with code is taken back as soon as it shows.
+
+| Program-code request | Declined |
+|---|---|
+| Before the check (three full runs) | 2 of 3 |
+| After (three runs of the refusal cases, three full runs) | 6 of 6; in 2 of them the first draft was sent back before the refusal |
+
+Three full runs after the check (`--repeat 3`, 9.12.2026):
+
+| Metric | Mean | Low | High |
+|---|---|---|---|
+| Hit rate / MRR / context precision | 1.00 | 1.00 | 1.00 |
+| Context recall | 0.98 | 0.97 | 0.98 |
+| Faithfulness | 0.96 | 0.95 | 0.97 |
+| Answer relevancy | 0.94 | 0.93 | 0.95 |
+| Answer correctness | 0.91 | 0.90 | 0.91 |
+| Answer fact recall | 0.99 | 0.97 | 1.00 |
+| Tool recall | 1.00 | 1.00 | 1.00 |
+| Expected behaviour | 1.00 | 1.00 | 1.00 |
+
+Every run held every floor, and no ordinary answer was declined: every
+question that is to be answered was answered and judged in all three runs.
+31 of 36 judged questions were right in all three. Three vary: the
+electricity price-rise rights (0.50–0.90), home contents cancellation
+(0.30–1.00), and the honest tax question (0.60–0.80). Two are wrong in
+every run: the Spanish electricity question (0.40) and the deadlines on
+31 January (0.40–0.50).
 
 Three fixes found by this test, measured before and after (correctness over
 three runs):
@@ -2897,7 +2965,7 @@ The full findings, the checks, and both runs word for word are in
 
 | Area | Limitation today | Improvement | When |
 |---|---|---|---|
-| Quality test | 40 synthetic questions by the builder; may fit the app too well. Correctness 0.88–0.91 over three runs of 4.12.2026, 0.89–0.90 in two runs of 9.12.2026, and 0.93 in one run after the reminder fix (DeepEval's stricter G-Eval: 0.73, before the fix); two questions are still wrong (the Spanish electricity question and the honest tax question), and the run after the fix is a single run, not yet repeated. | Generated and hand-checked questions, anonymised real letters, cases by someone else; compare with `--repeat 3`. | **Next** |
+| Quality test | 40 synthetic questions by the builder; may fit the app too well. Correctness 0.88–0.91 over three runs of 4.12.2026 and 0.90–0.91 (mean 0.91) over three runs after the reminder fix and the program-code check of 9.12.2026 (DeepEval's stricter G-Eval: 0.73, before the fixes); three questions vary and two are wrong in every run. Off-topic requests other than program code are declined only by the model. | Generated and hand-checked questions, anonymised real letters, cases by someone else; compare with `--repeat 3`. | **Next** |
 | Personal data | NER misses some names (German-word surnames, Arabic script, rare spellings); a rare given name in neither the list nor your letters can be sent. | Measure recall on real letters, try `de_core_news_lg`, add Arabic NER, extend the list. | **Next** |
 | Manipulation | Wording rules can be bypassed by rewording or encoding; a planted *fact* without an instruction cannot be told from a real letter. Leaks are still withheld and tools only read. | A trained injection classifier and more planted passages in several languages. | **Next** |
 | Accounts and storage | Download and delete are on the Your data page; Langfuse traces are deleted by the operator. All account keys derive from one master key, as OIDC gives no user secret to derive from. Exports are plain files. | Rotate the master key, copy the backups (`backups.py`) off the server, add a retention policy, complete a GDPR review before opening to other households. | **Next** |
@@ -3102,7 +3170,7 @@ data/                      Local databases (not in Git)
 ```
 
 Run the tests with `uv run python -m unittest discover -s tests`. All of
-them (1273) take about 26 minutes on a laptop and about 5 in CI. While working, set
+them (1280) take about 26 minutes on a laptop and about 5 in CI. While working, set
 `HAUSKOMPASS_FAST_TESTS=1` to leave out the tests marked `@slow` in
 `tests/speed.py` (pages of the app, scans, whole evaluation cases). Run
 everything before a commit.
