@@ -35,7 +35,11 @@ jobs:
       - run: uv run mypy
       # No API key is needed: the tests use scripted models and create their
       # own database key and temporary databases.
-      - run: uv run python -m unittest discover -s tests
+      # A test has hung here now and then. -v names each test as it starts,
+      # so the log shows the one that never finished; after 10 minutes
+      # (normally about 2) SIGABRT makes faulthandler print where every
+      # thread waits, and the step fails instead of sitting silent.
+      - run: timeout --signal=ABRT 10m .venv/bin/python -X faulthandler -m unittest discover -s tests -v
         env:
           HAUSKOMPASS_FAST_TESTS: "1"
 
@@ -53,6 +57,8 @@ jobs:
         with:
           enable-cache: true
       - run: uv sync --locked --group evaluation
-      - run: uv run coverage run -m unittest discover -s tests
+      # As in checks: each test named, and a stack of every thread after
+      # 20 minutes (normally about 5).
+      - run: timeout --signal=ABRT 20m .venv/bin/python -X faulthandler -m coverage run -m unittest discover -s tests -v
       # Fails below the floor in pyproject.toml ([tool.coverage.report]).
       - run: uv run coverage report

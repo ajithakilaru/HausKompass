@@ -1612,8 +1612,8 @@ everything before a commit.
 
 ```mermaid
 flowchart LR
-    P["⬆️ Every push<br/>or pull request"] --> C["checks<br/>ruff · mypy · fast tests<br/>at most 20 min"]
-    C -->|"pull requests and main"| F["full<br/>every test, coverage ≥ 88 %<br/>at most 60 min"]
+    P["⬆️ Every push<br/>or pull request"] --> C["checks<br/>ruff · mypy · fast tests<br/>tests stopped after 10 min"]
+    C -->|"pull requests and main"| F["full<br/>every test, coverage ≥ 88 %<br/>tests stopped after 20 min"]
     W["⏰ Weekly, or by hand"] --> Q["Quality<br/>RAG evaluation against the floors<br/>needs the OPENROUTER_API_KEY secret"]
 ```
 
@@ -1621,8 +1621,14 @@ flowchart LR
 
 | Job | When | What |
 |---|---|---|
-| `checks` | Every push and pull request | ruff, mypy, the fast tier; at most 20 minutes |
-| `full` | Pull requests and main, after `checks` | Every test under `coverage`; fails below the floor in `pyproject.toml` (`fail_under = 88`; measured 90 % of lines and branches on 4 December 2026); at most 60 minutes |
+| `checks` | Every push and pull request | ruff, mypy, the fast tier; the tests are stopped after 10 minutes (normally about 2) |
+| `full` | Pull requests and main, after `checks` | Every test under `coverage`; fails below the floor in `pyproject.toml` (`fail_under = 88`; measured 90 % of lines and branches on 4 December 2026); the tests are stopped after 20 minutes (normally about 5) |
+
+A test hung now and then in CI, twice on 9 December 2026, and never
+locally; both runs passed when started again. So the tests run with `-v`,
+which names each test as it starts, and a test run that takes too long is
+stopped with SIGABRT, so `faulthandler` prints where every thread waits:
+a hang now fails within minutes and names its test.
 
 `.github/workflows/quality.yml` measures what the tests cannot: the
 answers. Once a week, and when started by hand, it runs the RAG evaluation
