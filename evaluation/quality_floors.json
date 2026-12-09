@@ -1,0 +1,10 @@
+{
+  "about": "The lowest average of each metric a run of the RAG evaluation may have (rag_evaluation.py --check-floors, the weekly Quality workflow). Each floor is about 0.1 under the run of 25.11.2026 (README, Cross-check with DeepEval, in brackets), so a judge's spread from run to run does not fail the check, and a real drop does. Raise a floor when the answers get better for good.",
+  "floors": {
+    "context_precision": 0.9,
+    "context_recall": 0.9,
+    "faithfulness": 0.8,
+    "answer_relevancy": 0.85,
+    "answer_correctness": 0.8
+  }
+}

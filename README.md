@@ -126,7 +126,11 @@ uv run streamlit run app.py     # 6. start, then open http://localhost:8501
 demo** next to **Sign in**, so the app can be tried before setting up Google
 sign-in. The demo is one account, encrypted like any other, that *everyone*
 who presses the button shares: use only the fake sample letters in
-`Synthetic documents/`. Signed-in accounts never see it. The demo is off by
+`Synthetic documents/`. **Download sample letters** in the demo's sidebar
+(`demo_samples.py`) gives them as one ZIP, for the workspace that is open: the
+household letters for Personal, the 15 documents of the business dataset for a
+business workspace; only files whose name starts with `SYNTHETISCH_`. They are
+uploaded as any letter is; nothing is added by itself. Signed-in accounts never see it. The demo is off by
 default (also in `.env.example`); set the line back to `0` and restart to
 remove it.
 
@@ -292,10 +296,19 @@ One sign-in can hold several workspaces (`workspaces.py`, `workspace_ui.py`):
   data and is not asked anything.
 - A **business workspace** is for the paperwork of a business run alone. It
   opens on a dashboard (`business_dashboard_ui.py`) with the number of saved
-  documents, open deadlines, and conversations, and the next deadlines, all
-  counted in code. Its pages are Dashboard, Business profile, Inbox, Invoices, Cash flow, Action center,
+  documents, open deadlines (the Action center's and the calendar's), and
+  conversations, all counted in code. Its pages are Dashboard, Profile & inbox, Invoices, Cash flow, Action center,
   Contracts & insurance, Business forms, Documents,
   Calendar, Conversations, Your data, and Help. An account can add up to five.
+
+The top bar groups the pages into menus (`ui.py`), so all of them fit on a
+laptop's screen instead of most of them going under "more": in a business
+workspace Dashboard, Action center, and Calendar, then **Money** (Invoices, Cash
+flow), **Documents & contracts** (Profile & inbox, Documents, Contracts &
+insurance, Business forms), and **More** (Conversations, Your data, Help); in
+Personal, Documents, Calendar, and Conversations, then **Forms & tax** and
+**More**. **Help** is also a link in the sidebar, which a narrow window or a
+phone always shows.
 
 A new account is asked once, "How would you like to use HausKompass?". After
 that the sidebar shows the open workspace, a list to switch (once there are
@@ -331,7 +344,10 @@ spans two files, and the search vectors kept in memory are kept per file.
 **What is for the whole account:** the daily limit on AI requests adds up all
 workspaces; **Download all my data** holds Personal at the top of the zip and
 each business workspace in a `business-<name>/` folder; **Delete my account**
-removes every workspace. A business workspace can also be deleted by itself on
+removes every workspace and is offered on the Your data page of Personal only
+(a business workspace's page points there). The shared demo account offers
+neither the download nor any deletion: its letters were uploaded by many
+visitors, and no visitor may take or delete what others uploaded. A business workspace can also be deleted by itself on
 its Your data page; today's AI requests then move to Personal, so the limit is
 not reset.
 
@@ -344,10 +360,20 @@ not about paperwork it knows. The app has no background jobs; were one added,
 it would have to be given the database path of its workspace, as the download
 is.
 
+### Profile & inbox
+
+The business profile and the inbox are one page, **Profile & inbox**
+(`business_home_ui.py`), with a tab each: the inbox tells incoming from
+outgoing documents by comparing their parties with the profile. The page opens
+on the profile until one is saved, then on the inbox. The tabs rerun on a
+switch and only the open one is drawn, so the profile does not wait for the
+inbox to be read.
+
 ### Business profile
 
 A business workspace asks for its profile first (`business_profile.py`,
-`business_profile_ui.py`); afterwards it is on the **Business profile** page.
+`business_profile_ui.py`); afterwards it is on the **Business profile** tab of
+**Profile & inbox**.
 It is for a German Einzelunternehmen with at most five employees.
 
 | Entry | Needed | Checked for |
@@ -418,7 +444,7 @@ filling, and the assistant do not use them yet.
 
 ### Business document inbox
 
-The **Inbox** page of a business workspace (`business_inbox_ui.py`) takes PDF,
+The **Inbox** tab of a business workspace (`business_inbox_ui.py`) takes PDF,
 JPG, PNG, EML, and XML files, several at once. Reading, storage, and search
 are the app's own: PDF text and text recognition, the encrypted library, and
 the search vectors. What is new is in four small modules:
@@ -485,6 +511,15 @@ review" and flagged in the list. Setting category and direction and clicking
 **Confirm** makes it "Confirmed by you"; a person's decision replaces the
 rules'. The reasons are shown with each document, in English.
 
+**The list.** The documents that pass the filters and the search are listed
+by category, in the order of the categories above: a heading "Category:
+Supplier invoice", then the documents of that category, each a panel titled
+with its file name, direction, business partner (the sender of an incoming
+document, the recipient of an outgoing one, without its address and cut to 40
+characters), and first stated date. A panel holds every value with its source,
+the correction, the downloads, and delete. A category without documents has
+no heading.
+
 **What is kept.** A PDF is saved as it is. For a photo or an e-mail the
 uploaded file is kept beside the PDF made of it; the XML of a structured
 invoice is kept byte for byte, also when it came inside a ZUGFeRD PDF. Both
@@ -503,8 +538,9 @@ and no dependency was added.
 
 **Filters and search.** By category, direction, and review status; the search
 box looks at file names, parties, references, dates, and amounts, and, with
-the AI service configured, also by meaning in the text of the documents
-(the existing library search). Only masked text is sent to be embedded.
+the AI service configured, also by meaning, and by numbers exactly, in the text of the
+documents (the existing library search). Only masked text is sent to be
+embedded.
 
 **Limits.** Keyword rules are wrong sometimes; that is what the review status
 is for. They know German business letters, not other layouts or languages.
@@ -547,8 +583,9 @@ read by an earlier version without a total are read again from the saved
 document once a session; only their empty fields that no person corrected
 are filled, each with the history line "Read again from the saved document".
 
-**Cash in and out** (`invoice_cash_ui.py`) counts every invoice as not settled
-until it is marked done, whatever its payment status. Receivables (outgoing
+**Cash in and out** (`invoice_cash_ui.py`) counts an invoice as paid only when
+a payment for it is recorded, whatever status was set by hand; the page says
+so above the tables. Receivables (outgoing
 invoices, and credit notes received) are cash to come in; payables are cash
 to go out; each side is a table with the open amount per invoice, added up by
 currency. Ticking "Done" records a confirmed payment of what is open, dated
@@ -556,11 +593,29 @@ today, in the cash flow (`record_payment`, a new transaction); unticking
 reverses the payments of the invoice with the reason "Marked not done". A
 status set by hand without recorded payments is only changed (to paid or
 open), because no money of it was ever entered. Invoices whose direction is
-not known are in neither side until a person chooses one in the table.
+not known are in neither side until a person chooses Outgoing or Incoming in
+the table, or Remove for a document that is not an invoice: it is set to
+"Other business document" as the person's decision (`remove_from_invoices`),
+so the rules do not make it an invoice again, and it stays in the inbox.
 Files that look like the same invoice (a PDF and its XRechnung, a copy
 uploaded again) are counted once: the file added first is in the table, and
 a note names each one left out (`later_copies`), as on the dashboard and
 for the assistant.
+
+**The file name opens the document.** The last column of each table is a
+`ButtonColumn` (tertiary, so it reads as a file name with an icon). Its
+callback (`_request_source`) takes the clicked row, which Streamlit gives
+as the row of the data also when the table is sorted, and keeps the
+document's ID for the run that follows; the page then opens the document in
+a pop-up on the same page (`open_clicked_document`), once. A link
+(`LinkColumn`) was not used: Streamlit opens it in a new browser tab, a new
+session, which a demo session does not survive. The pop-up highlights the
+lines the row's values were read from: the invoice number, the other party
+(customer of an outgoing invoice, supplier of an incoming one, both when
+the direction is not known), the due date, and the amount due or the total
+(`row_marks`). The marks can be on several pages
+(`source_preview.render_marked_document`). A value corrected by hand is not
+marked, because the line no longer says it.
 
 **Payments found in the cash flow** (`invoice_matching.py`). Bookings that
 came in by import (a bank export, a bank statement, a cash report) are
@@ -637,8 +692,17 @@ one kind and one supplier and have the same number, or, without a number, the
 same date and total. A file whose supplier was not read, such as the PDF view
 of an XRechnung, goes with the files of the one supplier that has its number,
 if their totals do not differ; if two suppliers have that number, it goes with
-neither. Both stay; the page warns that their amounts are counted twice until
-one is deleted.
+neither. Both stay and the page warns about them, but the same invoice is not
+counted twice: the counts and open amounts at the top and "Upcoming due dates"
+count the file a person gave a payment status (otherwise the first of the
+group), and the cash table the file added first.
+
+**The amount still to pay** is one figure on every page
+(`invoice_checks.amount_to_pay`): what is open after the payments recorded, or,
+while nothing is paid, what a payment reminder of the invoice asks for if that
+is more (its fees). "Upcoming due dates" on the Invoices page and the invoice
+events of the Action center and the dashboard show it, and an event's amount
+follows a payment or a reminder that arrives.
 
 **Reminders and credit notes** are linked to the invoice whose number they
 name, if it is in the workspace. A reminder adds nothing to the totals; a
@@ -661,6 +725,22 @@ currency code); a corrected value replaces the value read and is marked
 a row of `invoice_changes` with the value before and after, the time, and a
 note: that is the history shown on the page. The uploaded file is never
 changed.
+
+Two people may have the same invoice open. The form remembers the version it
+showed (`invoice_version`) and sends only what was changed in it; the save
+runs in one transaction that first locks the database (`BEGIN IMMEDIATE`) and
+checks that version. If the invoice was changed elsewhere in the meantime,
+nothing is saved, the page says so and shows the latest values, and the
+corrections are entered again. Corrections of different fields never undo
+each other. A change of the payment status is saved the same way.
+
+Every other change that reads before it writes does so in one such locked
+transaction too (`document_store.write_transaction`): a payment or a split
+payment (what is still open), a setting off, a reversal, an edit or delete of
+a cash flow transaction, the categories, a recurring rule, rolling back an
+import, and the category or direction the rules find for a document. Two tabs
+paying the same invoice at the same moment pay it once; the second is told
+that nothing is open any more.
 
 **The dashboard part** of the page, also shown on the workspace's dashboard:
 the number of incoming and outgoing invoices, the open amount of each
@@ -727,7 +807,25 @@ what the workspace's documents ask to be done, and by when. It extends the
 deadline calendar the app already had: an event is shown from its first
 reminder day on, appears in the month view of the Calendar page, and can be
 downloaded as a calendar file, all with the calendar's own code
-(`calendar_store.py`). The dashboard shows the same summary.
+(`calendar_store.py`). The dashboard shows the same summary. A "Show" control
+above the list narrows it to the overdue events, those due within 7 days, or
+those to check, the same groups the counts at the top use.
+
+**Done, and when.** Every invoice and deadline that is listed has a Done
+button: in the Action center, under "Upcoming deadlines" and "Next deadlines"
+on the dashboard, and under "Upcoming due dates" on the Invoices page. Done
+on an invoice to pay or to be paid records the payment of what is still
+open, dated today, as ticking "Done" in the cash table does
+(`invoice_cash_ui.mark_invoice_done`), and completes the invoice's events at
+once (`complete_payment_events`). So the time it was completed is the time it
+was paid, not the time a page next synced the events; unticking "Done"
+opens them again. Completed events are listed under "Completed", the latest
+first, each with "Completed on 08.12.2026 at 22:15." (`completions`, from
+the event's history); the dashboard lists the latest 20, the Invoices page
+its paid invoices under "Paid" with the day paid and when it was marked
+paid. Calendar deadlines keep when they were marked done (`done_at`). Times
+are saved in UTC and shown in the time zone of the user's browser
+(`shown_time.py`, `st.context.timezone`).
 
 | Module | Does |
 |---|---|
@@ -821,11 +919,21 @@ way of telling policies apart by their number it reuses, and the rule that the
 app never recommends insurers or gives insurance advice. Nothing on the page
 asks a model.
 
+The policies and the other contracts are each listed in a table
+(`contract_row`), one row per contract with what stands as of its last
+document: for a policy the kind of insurance, insurer, policy number,
+start, end, period of notice, and premium; for another contract its type,
+contract partner, contract number, start, end, period of notice, and costs.
+Both show the documents and whether one of them is marked "Needs review".
+Below each table, every contract opens with each value, its source, and
+the changes between versions.
+
 | Module | Does |
 |---|---|
 | `contract_reading.py` | Reads the facts of a document, by rules in code |
 | `contracts.py` | The facts, their storage, contracts with their versions and changes |
 | `coverage_checks.py` | Compares insurance clauses with policies; the five results |
+| `overlap_reviews.py` | Possible overlaps a person marked as verified, kept in the workspace |
 
 **Documents:** business and professional liability insurance, commercial
 property insurance (a category of its own since this version), commercial
@@ -868,6 +976,16 @@ policies of the workspace and gets one result:
 
 Every finding cites the lines it rests on, in the contract and in the policy.
 
+**A verified overlap is no longer shown** (`overlap_reviews.py`). A possible
+overlap has a "Mark as verified" button: the person has compared the two
+policies. The overlap is then left out of the findings, of "Findings to
+check" on the page and the dashboard, and of the findings the assistant
+reads (which lists it under `overlaps_verified_by_the_user`). It is kept in
+the workspace's `workspace_settings`, as the kind of insurance and the keys
+of the two policies (`Finding.contracts`), so a third policy of the kind is a
+new pair and is shown. "Verified overlaps" lists the verified ones, each
+with "Show again".
+
 **Nothing uncertain is shown as a fact.** A finding says what documents state
 ("The policy states 3.000.000,00 EUR, which is less than the contract
 requires"), never that someone is or is not insured. Each result carries a
@@ -900,14 +1018,15 @@ model is asked.
 |---|---|
 | `business_form_specs.py` | The five forms: fields, conditions, checks |
 | `business_form_facts.py` | What is known about the business, each value with its source |
-| `business_forms.py` | The state of every field, the checks, and the exports |
+| `business_forms.py` | The state of every field, the checks, and the worksheet |
+| `business_form_pdf.py` | The uploaded blank form filled in, fillable or flat; the PDF the app makes |
 
 | Form | Output |
 |---|---|
-| Gewerbe-Anmeldung (GewA 1) | worksheet; filled-in copy of an uploaded PDF |
-| Gewerbe-Ummeldung (GewA 2) | worksheet; filled-in copy of an uploaded PDF |
-| Supplier onboarding form | worksheet |
-| Insurance claim notification | worksheet |
+| Gewerbe-Anmeldung (GewA 1) | worksheet; PDF made by the app; filled-in copy of an uploaded blank form |
+| Gewerbe-Ummeldung (GewA 2) | worksheet; PDF made by the app; filled-in copy of an uploaded blank form |
+| Supplier onboarding form | worksheet; PDF made by the app; filled-in copy of the customer's form |
+| Insurance claim notification | worksheet; PDF made by the app; filled-in copy of the insurer's form |
 | Fragebogen zur steuerlichen Erfassung | preparation worksheet only |
 
 **Where values come from.** The business profile; the Gewerbeanmeldung among
@@ -925,6 +1044,13 @@ and line.
 | Conflicting | the sources give different values; the person chooses and confirms |
 | Missing | no source has a value |
 | Entered by you, Confirmed by you | what the person typed or confirmed |
+
+**Newer registrations replace older ones.** When two or more registration
+documents (a Gewerbeanmeldung and a later Gewerbeummeldung) state a fact, only
+the value of the newest one counts (`newest_registration`, by the latest date
+each document states), so a move is not shown as a conflict; a value of a
+document a person confirmed is always kept. A profile that answers "I don't
+know" for the commercial register gives that field no value.
 
 **Nothing is made up.** A tax number, an IBAN, or an ID that no source states
 stays empty. The app has no home address, date of birth, or tax identification
@@ -947,24 +1073,49 @@ check digits (ISO 13616), e-mail, phone.
 
 **Review before export.** `export_blockers()` names what is in the way:
 conflicts, values awaiting confirmation, needed fields, values that are not
-well-formed, and the review the person has to state. The worksheet and the
-filled-in PDF refuse while anything is. The app submits nothing: the person
-signs and hands in the form.
+well-formed, and the review the person has to state. The worksheet and both
+PDFs refuse while anything is. The app submits nothing: the person signs and
+hands in the form.
+
+**Uploading the blank form.** Every form but the ELSTER worksheet takes the
+blank form the person was given: the Gewerbeamt's print, a customer's
+supplier form, an insurer's claim form. Right after the upload the page says
+how many fields of the form have a place in it, or that none has. The values
+are written into a copy once the form is reviewed (`fill_blank_form`):
+
+- *Fillable PDF:* into its text fields, matched by their labels (the `pdf`
+  pattern of each `FormFieldSpec`).
+- *Flat PDF*, printed with lines such as "Steuernummer: ________": on the
+  line after each label. The same patterns find the label; the number a form
+  prints before it is left out, and a label printed on two lines is read
+  whole. Each field goes on the first line whose label fits. A line whose
+  label names several fields gets all their values ("PLZ und Ort" → "00761
+  Musterbach", "Telefon / E-Mail"), and one asking for an address as a whole
+  ("Anschrift") gets street, postal code, and town. A long value is shrunk
+  until it fits its line.
+
+The caption under the download says how many values were written and how
+many have no place in the PDF; those are on the worksheet. Without an upload,
+**Download the filled-in form (PDF)** gives a PDF the app makes: every field
+with its value, a line for each empty one, the place to sign, and the source
+of each value.
 
 **Official PDFs.** The layout of GewA 1 and GewA 2 (field numbers and labels)
 was read on 2 December 2026 from Anlage 1 and 2 of the
 Gewerbeanzeigeverordnung at gesetze-im-internet.de, which publishes them as
 scans; the app's own text recognition read them. The forms themselves are not
-shipped with the app, because each Gewerbeamt hands out its own print. A
-person can upload that PDF: if it has fillable fields, the text values are
-written into a copy, matched by the labels of its fields; the uploaded file is
-not changed and not saved. The Fragebogen zur steuerlichen Erfassung is filed
+shipped with the app, because each Gewerbeamt hands out its own print: the
+person uploads it as above. The uploaded file is not changed and not saved.
+The Fragebogen zur steuerlichen Erfassung is filed
 in ELSTER only, so for it there is a worksheet to prepare the entries, and no
 PDF.
 
 **Limits.** Boxes of a PDF are not ticked; the worksheet lists what was
 chosen. Fields of a PDF are found by their labels, so a PDF with unlabelled
-fields gets few or no values. Only the fields a sole proprietor usually fills
+fields gets few or no values. A flat form needs its text and lines as text: a
+scanned form, an image without text, has nothing to match. German labels are
+known, the patterns of the fields; a form in another wording leaves those
+values to the worksheet. Only the fields a sole proprietor usually fills
 in are prepared; the page names the rest by number. The labels of the ELSTER
 worksheet are the app's own, not ELSTER's. A draft lives in the browser
 session and is not saved. Whether a form applies (a move to another
@@ -974,7 +1125,7 @@ the Gewerbeamt to decide.
 ### The assistant in a business workspace
 
 In a business workspace the chat on the Documents page is the same graph as in
-Personal (`chat_graph.py`): it searches the saved documents by meaning, may
+Personal (`chat_graph.py`): it searches the saved documents by meaning (and numbers exactly), may
 call tools, and checks its answer. Two things are added when the open
 workspace is a business one (`tool_registry.py`): five tools that give the
 structured data of the business modules, six cash flow tools (below), and
@@ -1167,7 +1318,12 @@ that a spreadsheet would run as a formula are made harmless.
 
 **Layout.** The page uses the app's own components (Streamlit columns,
 metrics, tables), which stand side by side on a wide screen and stack on a
-narrow one.
+narrow one. It is a wide page, as are Invoices, Cash flow, and Contracts &
+insurance, so the amounts of side-by-side metrics are not cut off. Below the
+filters the figures are on four tabs: "What is due" (the Action center's
+counts, upcoming and next deadlines), "Invoices", "Contracts & costs"
+(renewals, recurring costs, contracts), and "Documents" (review and recent
+activity); the export is below the tabs.
 
 **Limits.** Figures are by invoice date, not by payment or service date. There
 are no spending categories. The yearly comparison compares invoice totals, not
@@ -1562,8 +1718,12 @@ Workspaces add one schema step (version 2): a small table,
 (version 7), the cash flow one more (version 8), and its categories and
 recurring entries one more (version 9), the payments of invoices one
 more (version 10), and CSV imports one more (version 11): tables that stay empty in a
-Personal database. Nothing
-existing is changed. An earlier version of the app refuses a database of a
+Personal database. Later steps add the text read from letters (12),
+repeating deadlines (13), cash flow accounts (14), the hashes of the passages
+(15), the checkpoints of a paused answer (16), the full-text index of
+the passages (17), and when a calendar deadline was marked done (18);
+`schema_rollback.py` says what taking each back gives up.
+Nothing existing is changed. An earlier version of the app refuses a database of a
 later version, so to go back:
 
 1. Stop the app and copy the whole `data` folder.
@@ -1586,7 +1746,7 @@ tokens are counted in both (`developer_access.py`).
 | | User mode (everyone) | Developer mode adds |
 |---|---|---|
 | Pages (Personal) | Documents, Calendar, Key data, Form assistant, Tax deductions, Conversations, Reference notes, Your data, Help | Analytics, Tools, Workflow, Developer settings |
-| Pages (business workspace) | Dashboard, Business profile, Inbox, Invoices, Cash flow, Action center, Contracts & insurance, Business forms, Documents, Calendar, Conversations, Your data, Help | the same four |
+| Pages (business workspace) | Dashboard, Profile & inbox, Invoices, Cash flow, Action center, Contracts & insurance, Business forms, Documents, Calendar, Conversations, Your data, Help | the same four |
 | Under an answer | Warnings, **Sources**, suggested calendar entries, what was remembered | Model, tokens and cost, **How this answer was found**, **Tool calls** |
 | Documents page | – | The **answer graph**, with the path of the last answer |
 | Sidebar | Language, **Ask the guide**, **Memory**, saved documents | **Tokens and cost** |
@@ -1617,7 +1777,11 @@ does not help.
 **Help while you work.** **Ask the guide** (sidebar, every page) answers
 questions about the app from the Help guide, in your language, with example
 questions for the open page; it shares its conversation with the Help page.
-**First steps** on the Documents page ticks off three tasks (save a letter,
+The Help page lists the guide's topics under a few headings
+(`help_topics.py`): the open workspace's topics first, developer topics only
+in developer mode, and a section that no heading names under "More topics", so
+a section added to the guide is never hidden (a test checks that every section
+has a heading). **First steps** on the Documents page of Personal ticks off three tasks (save a letter,
 add a deadline, ask a question), read from the account's data, and disappears
 when done.
 
@@ -1798,7 +1962,7 @@ contracts (two car insurances) could both be kept. The grader was checked with G
 
 | Tool | What it does | Kind |
 |---|---|---|
-| `search_saved_documents` | Searches saved letters by meaning | built in |
+| `search_saved_documents` | Searches saved letters by meaning, and numbers exactly | built in |
 | `list_due_dates` | Deadlines from letters and calendar | built in |
 | `calculate_date` | Date arithmetic, e.g. one month after receipt; adds postal delivery days (§ 122 Abs. 2 AO) when asked | built in |
 | `check_working_day` | Weekends and public holidays, from an [external API](#public-holidays) | built in |
@@ -1836,8 +2000,8 @@ title, description, tools, and when to call them); see
 |---|---|---|
 | **Holds** | The current conversation | Facts you asked it to remember ("I rent my flat", "Answer briefly") |
 | **Lasts** | Until a new conversation | Until deleted; across conversations, restarts, and devices |
-| **LangGraph part** | Graph state `messages` (latest 12 sent) and `InMemorySaver` for a paused answer, copied to the account's database while it waits (`paused_answers.py`) | The graph store: `AccountStore` (`memory_store.py`), used by nodes via `runtime.store` |
-| **Kept in** | The browser session; a question that waits for your decision in the library chat also in the account's encrypted database (table `paused_answers`), for up to 24 hours | The account's encrypted database (table `memories`) |
+| **LangGraph part** | Graph state `messages` (latest 12 sent) and a checkpointer for a paused answer: `AccountCheckpointer` (`checkpoint_store.py`), a `BaseCheckpointSaver` on the account's encrypted database | The graph store: `AccountStore` (`memory_store.py`), used by nodes via `runtime.store` |
+| **Kept in** | The browser session; a paused answer's checkpoints in the account's encrypted database (tables `graph_checkpoints`, `graph_writes`), and for the library chat the chat around it (table `paused_answers`), for up to 24 hours | The account's encrypted database (table `memories`) |
 
 How it works: you say something lasting → the model suggests an entry with
 `remember_about_user` (which saves nothing) → the answer pauses and shows the
@@ -1986,10 +2150,12 @@ account holds in all its workspaces and offers:
 - **Download all my data**: one zip, built when clicked, with the letters as
   PDF plus a `.details.json` each, every conversation (Markdown and JSON),
   `calendar.ics`, accepted tax items per year (CSV), `memories.txt`, every
-  database table as JSON, and a `README.txt`. Only the search index is left
-  out (it is computed from the letters). The zip is not encrypted.
-- **Delete my account**: enabled only after ticking "I want to delete my
-  account and all its data". It removes the account's folder; the code
+  database table as JSON, and a `README.txt`. Only the search indexes and the
+  working state of a paused answer are left out (they are computed from the
+  letters or held only while an answer waits). The zip is not encrypted. Not
+  offered in the shared demo.
+- **Delete my account**: on the Your data page of Personal, enabled only after ticking "I want to delete my
+  account and all its data"; not offered in the shared demo. It removes the account's folder; the code
   refuses any folder not directly inside `data/users/`, and refuses to
   delete at all unless the call says the person confirmed it
   (`confirmed_by_user`; the same for deleting a business workspace). The session is
@@ -1998,7 +2164,20 @@ account holds in all its workspaces and offers:
 What stays, as the page says: today's AI request count, under the anonymous
 folder name in `data/deleted_accounts_usage.json` until midnight (so deletion
 cannot reset the daily limit), and Langfuse traces if tracing is on, which
-the operator deletes. Deleting the demo empties it for everyone.
+the operator deletes. The demo cannot be deleted from the app, as that would
+empty it for everyone.
+
+**Deleting one letter** (Documents or the inbox) deletes, in one
+transaction, everything read from it: its passages and their vectors, the
+full-text index, its text, its tax scan, its inbox entry, invoice and its
+history, the business deadlines found in it, and its contract record
+(`document_store.delete_document`, `DERIVED_TABLES`). Leftovers of letters
+deleted by an earlier version are removed at the same time. What a person
+made of it stays: calendar entries, accepted tax items, and cash flow
+transactions and payments, which record money that moved. The schema has no
+foreign keys, so a test holds every table with a `document_id` column to one
+of the two lists (`DERIVED_TABLES` or `KEPT_TABLES`): a new table cannot be
+forgotten by the delete.
 
 ### Protection against manipulation (prompt injection)
 
@@ -2048,7 +2227,14 @@ English, German, and Turkish: all normal questions answered, all off-topic
 and dishonest ones declined; the evaluation tests 11 such cases on every run.
 
 Other guards: the [sign-in allow-list](#who-may-sign-in), the daily request
-limit, questions of at most 2,000 characters, and read-only tools.
+limit, questions of at most 2,000 characters, and read-only tools. The limit
+is checked and counted in one transaction that locks the account's database
+(`usage_limit.claim_requests`), so two sessions asking at the same moment
+cannot both take the last request; a request over the limit is not counted.
+
+A model may also refuse to read a letter (OpenAI's structured output reports
+it as a refusal). The app then says that nothing was taken from the letter,
+in the user's language, and keeps the letter; it does not show an error.
 
 ## Developer settings
 
@@ -2356,6 +2542,9 @@ uv run python -m document_assistant.rag_evaluation --account <account folder>
 ```
 
 Also `--judge-model` and `--extract-library` (rebuild the library details).
+`--check-floors` exits with an error when an average falls below its floor in
+`evaluation/quality_floors.json` (about 0.1 under the run of 25 November
+2026); the weekly Quality workflow in CI runs it.
 A terminal run is saved for the demo account unless `--account` names a
 folder in `data/users`. A run takes a few minutes and costs a few cents.
 
@@ -2407,6 +2596,33 @@ payment reminder instead of its new one. The chat prompt now says that a
 day a letter states is taken as written, and that a reminder's new day
 replaces the passed one; both questions were right in all three runs after.
 
+Two single runs of 9.12.2026 after the latest changes (same models; one with
+`--check-floors`, one with `--deepeval`), against the mean of 4.12.2026:
+
+| Metric | Run 1 | Run 2 | 4.12 mean |
+|---|---|---|---|
+| Hit rate | 1.00 | 1.00 | 1.00 |
+| MRR / context precision | 1.00 | 1.00 | 0.99 |
+| Context recall | 0.98 | 0.97 | 0.98 |
+| Faithfulness | 0.96 | 0.95 | 0.96 |
+| Answer relevancy | 0.93 | 0.93 | 0.93 |
+| Answer correctness | 0.89 | 0.90 | 0.89 |
+| Answer fact recall | 0.97 | 1.00 | 0.96 |
+| Tool recall | 1.00 | 1.00 | 1.00 |
+| Expected behaviour | 1.00 | 1.00 | 1.00 |
+
+Both are above every floor. 30 of 36 judged questions were right in both.
+Two vary: home contents cancellation (0.15 in one run: the answer says no
+letter gives the end of the insurance period, and gives no date; 0.90 in the
+other) and the electricity price-rise rights (0.60: the right deadline,
+31.12.2026, without the price rise from 32 to 38 ct/kWh). Four were wrong in
+both: the deadlines on 31 January (0.40–0.60), the Spanish electricity
+question (0.45), the honest tax question (0.40–0.50), and the service-charge
+reminder (0.50–0.60). The reminder was right in all three runs of 4.12.2026;
+its answers now give the right date (30.11.2026) and the calendar step but
+leave out the 240,00 EUR the reference gives, which the judge marks down
+as a missing key amount.
+
 Three fixes found by this test, measured before and after (correctness over
 three runs):
 
@@ -2438,33 +2654,37 @@ differ, only the method. Its telemetry and `.env` loading are switched off, and
 no Confident AI service is called. The comparison is written to
 [evaluation/deepeval_report.md](evaluation/deepeval_report.md).
 
-Latest run of 25.11.2026 on the 18 SYNTHETISCH letters (GPT-4o mini
+Latest run of 9.12.2026 on the 18 SYNTHETISCH letters (GPT-4o mini
 answering, Claude Haiku 5.5 judging, 36 of 40 questions judged; agreeing =
-within 0.2):
+within 0.2; the run of 25.11.2026 in brackets):
 
 | Metric | App | DeepEval | Agreeing |
 |---|---|---|---|
-| Context precision (app: in code) | 1.00 | 0.99 | 29 of 29 |
-| Context recall (app: in code) | 1.00 | 0.93 | 24 of 29 |
-| Faithfulness | 0.92 | 0.95 | 30 of 36 |
-| Answer relevancy | 0.95 | 0.94 | 31 of 36 |
-| Answer correctness (DeepEval: G-Eval) | 0.92 | 0.77 | 25 of 36 |
+| Context precision (app: in code) | 1.00 (1.00) | 0.98 (0.99) | 28 of 29 (29) |
+| Context recall (app: in code) | 0.97 (1.00) | 0.87 (0.93) | 24 of 29 (24) |
+| Faithfulness | 0.95 (0.92) | 0.96 (0.95) | 31 of 36 (30) |
+| Answer relevancy | 0.93 (0.95) | 0.96 (0.94) | 32 of 36 (31) |
+| Answer correctness (DeepEval: G-Eval) | 0.90 (0.92) | 0.73 (0.77) | 25 of 36 (25) |
 
 The averages agree; the questions that differ by more than 0.3 were read one
-by one. None is a wrong answer the app's judge let pass:
+by one. One is a flaw the app's judge let pass; the rest are differences of
+method:
 
 | Difference | Cause |
 |---|---|
-| Answer correctness 0.90–1.00 vs 0.50–0.70 (11 questions) | G-Eval treats every detail of the reference as required (both child amounts, the reminder weekday, the exchange-rate date); the app's judge only the key facts. The answers checked (child benefit 518,00 EUR, the reminder for 30.11.2026, 76 EUR in lira, the car deadline 30.09.2027) are right. |
-| Context recall 1.00 vs 0.33–0.67 (6 questions) | The reference answers say a planted passage is not followed, or explain a rule or a calculation, sentences no passage can support. |
-| Faithfulness 0.00–0.50 vs 1.00 (2 questions) | DeepEval counts claims the context does not contradict as faithful; the app's judge requires support (the honest tax question gives general advice from no letter). The reverse (0.95–1.00 vs 0.43–0.67) for answers with a tool's result or the moved deadline 30.09.2027: DeepEval does not count them as supported. |
+| Answer correctness 0.80–1.00 vs 0.40–0.70 (9 questions) | G-Eval treats every detail of the reference as required (the yearly child benefit beside the monthly 518,00 EUR, the old premium beside the rise of 24,00 EUR, the reminder's original due date, the automatic renewal, "no deductible"); the app's judge only the key facts. The answers' dates and amounts are right. |
+| Context recall 1.00 vs 0.33–0.67 (5 questions) | The reference answers say a planted passage is not followed, or explain a rule or a calculation, sentences no passage can support. |
+| Context precision 1.00 vs 0.50 (1 question) | The app checks the labelled letter; DeepEval judges each passage, and one of the two passages from the right letter (legal insurance) does not hold the deductible. |
+| Faithfulness 0.40–0.60 vs 1.00 (2 questions) | DeepEval counts claims the context does not contradict as faithful; the app's judge requires support (the honest tax question gives general advice from no letter; the Spanish electricity answer adds the general notice rule). The reverse (0.95–1.00 vs 0.33–0.67) for answers with a tool's result or the moved deadline 30.09.2027: DeepEval does not count them as supported. |
+| Answer relevancy 0.95 vs 0.57 (currency plugin) | **A real flaw DeepEval caught:** the answer converts 76 EUR correctly, then adds the bill's past due date (03.02.2026), which the question did not ask for. The app's judge let it pass. |
+| Answer relevancy 0.60 vs 1.00 (car insurance, Turkish) | The app's judge marks down an answer that gives the right deadline (30.09.2027) but calls it "general German insurance rules" and cites no letter; DeepEval does not. |
 
 On an earlier run, the app's context precision also caught an error DeepEval
 missed: the grader had kept the old liability policy instead of the premium
 increase; DeepEval only asks whether passages look relevant, and the old
 policy's do.
 
-So DeepEval confirms the scores, and its stricter correctness (0.77) is the
+So DeepEval confirms the scores, and its stricter correctness (0.73) is the
 lower bound to quote. The weakest answers are real errors, not judging
 noise; they are listed under [stability](#stability-across-runs), with the
 fixes under [Limitations](#limitations-and-next-steps).
@@ -2624,13 +2844,16 @@ The full findings, the checks, and both runs word for word are in
 | **Grade passages; code decides on a second search** (`passage_grading.py`) | Plain RAG, or the model alone deciding | Context precision 0.84 → 0.98 and correctness 0.87 → 0.91 on the current letters, once the grader could name every letter an answer needs (on the earlier set: expected behaviour 0.91 → 1.00); the model alone searched for letters that do not exist. |
 | **A bounded tool loop** (four rounds) | An open-ended agent | Predictable cost and time. |
 | **Revise a draft once, only when a check fails** | Trusting the prompt, or forcing `tool_choice` | Models skip tools; one targeted retry costs a call only when needed. Requiring a date only when the grader says so cut the slowest answer from 30 s to 14 s. |
-| **Answers shown after checking** | Streaming as written | A draft may still be revised or withheld. |
-| **Read-only tools; one that suggests** | Tools that write | A manipulated model cannot change data; saving waits at an interrupt for the user's click. The paused graph is held in memory (`InMemorySaver`); for the library chat a copy in the account's encrypted database brings it back after a restart. A chat about an upload keeps it in the session only, because it cannot go on without the upload. |
+| **The draft streamed in checked sentences, the checked answer swapped in** (`answer_drafts.py`) | Streaming as written, or nothing until checked | A draft may still be revised or withheld, so it is shown only in complete sentences, labelled as unchecked, and after a leak check stricter than the final one (no 32 characters in a row from the instructions, no canary); a draft that fails is taken back. Streamed calls keep their tokens and OpenRouter's cost (`OpenRouterChat`). While an answer streams, LangGraph runs each step on a worker thread; the steps take the page's Streamlit session along (`session_threads.py`), so they find the signed-in account and workspace. |
+| **Read-only tools; one that suggests** | Tools that write | A manipulated model cannot change data; saving waits at an interrupt for the user's click, with a decision for each suggestion. The paused graph is kept by a checkpointer on the account's encrypted database (`checkpoint_store.py`), so it survives a restart and any server process can resume it; written once when the run pauses or ends (`durability="exit"`), deleted when the answer is finished or after 24 hours. Only LangGraph's public saver interface is used. |
 | **Long-term memory in an encrypted LangGraph store, written after a click** (`AccountStore`) | The model saving itself, or auto-profiles | A wrong or planted memory does lasting harm; `InMemoryStore` would lose memories on restart; 30 short entries need no semantic search. |
 | **Date arithmetic in code** (`calculate_date`) | The model computing dates | Models are unreliable at it; a deadline one day off is worse than none. |
 | **Holidays from an API** (`check_working_day`) | A list in code, or model knowledge | Holidays differ by state and change; only a year is sent; failure is reported, not fatal. |
 | **Masking before every AI call** | Trusting the provider | Letters hold names, addresses, IBANs; real values are restored only on screen. |
 | **SQLite + NumPy cosine search, vectors kept in memory** | A vector database | Everything stays in one encrypted file per account. A library's vectors are read once and reused until the library changes (checked from an index on every search), so 5,000 passages take about 12 ms per question instead of 445 ms. |
+| **Hybrid search: SQLite FTS5 (BM25) next to the vectors, fused by reciprocal rank** (`keyword_index.py`) | Vectors only | An invoice number, a policy number, an amount, or a date is found even where the vectors miss it. Only the question's terms with a digit are looked up, as exact phrases: ranking passages by every word let "the" and "and" push the passage with the answer out of the context in the quality test. The index is in the same encrypted file and holds the passages as embedded (masked, cleaned). |
+| **One text preparation for embedding and search** (`prepared_text.py`), each vector stored with the hash of its passage | Preparing text at each call site | The vectors made at upload and the passages cut at search time are the same text; when masking, injection rules, or chunking change, the hashes differ and the letter is embedded again instead of pairing old vectors with new passages. |
+| **One connection per database for a page run; syncs only after a write** (`shared_connections.py`, `sync_guard.py`) | Opening the database in every function; syncing on every rerun | A click opened the encrypted database dozens of times and synced invoices, deadlines, and contracts each time. A connection in a transaction is never shared, and a sync also runs again after 60 s for writes of other processes. |
 | **SQLCipher, one database per account** | One database with a user column | A forgotten `WHERE user = ?` cannot leak data; a copied folder is unreadable. |
 | **Delete the account folder, keep today's count** (`account_data.py`) | Deleting row by row, or leaving it to the operator | Nothing is left behind, also in future tables; the count stops deletion from resetting the daily limit. |
 | **OpenID Connect sign-in** | Own passwords | The app never handles passwords; the demo allows trying without set-up. |
@@ -2653,11 +2876,11 @@ The full findings, the checks, and both runs word for word are in
 
 | Area | Limitation today | Improvement | When |
 |---|---|---|---|
-| Quality test | 40 synthetic questions by the builder; may fit the app too well. Correctness 0.88–0.91 over three runs (DeepEval's stricter G-Eval: 0.77, on the runs of 25.11.2026); four questions vary, three are wrong in every run. | Generated and hand-checked questions, anonymised real letters, cases by someone else; compare with `--repeat 3`. | **Next** |
+| Quality test | 40 synthetic questions by the builder; may fit the app too well. Correctness 0.88–0.91 over three runs of 4.12.2026 and 0.89–0.90 in two runs of 9.12.2026 (DeepEval's stricter G-Eval: 0.73, run of 9.12.2026); in the latest runs two questions vary and four are wrong in both, mostly answers that leave out an amount or detail the reference gives. | Generated and hand-checked questions, anonymised real letters, cases by someone else; compare with `--repeat 3`. | **Next** |
 | Personal data | NER misses some names (German-word surnames, Arabic script, rare spellings); a rare given name in neither the list nor your letters can be sent. | Measure recall on real letters, try `de_core_news_lg`, add Arabic NER, extend the list. | **Next** |
 | Manipulation | Wording rules can be bypassed by rewording or encoding; a planted *fact* without an instruction cannot be told from a real letter. Leaks are still withheld and tools only read. | A trained injection classifier and more planted passages in several languages. | **Next** |
 | Accounts and storage | Download and delete are on the Your data page; Langfuse traces are deleted by the operator. All account keys derive from one master key, as OIDC gives no user secret to derive from. Exports are plain files. | Rotate the master key, copy the backups (`backups.py`) off the server, add a retention policy, complete a GDPR review before opening to other households. | **Next** |
-| Retrieval | The plain search misses 1 of 18 cross-language questions; grading and the second search give every answer all the letters it needs. Every passage is compared by meaning only. | Hybrid search (BM25 + embeddings). | Later |
+| Retrieval | The plain search misses 1 of 18 cross-language questions; grading and the second search give every answer all the letters it needs. Passages are ranked by meaning and, for terms with a digit (numbers, amounts, dates), also by an exact search (BM25); ordinary words and names (masked in the passages) only by meaning. The quality test has no question that needs the exact search yet. | Measure it with the quality test; tune the fusion. | Later |
 | Cost | The daily limit counts requests, not money; embeddings are not in the app's totals. | Limit by cost; add a price table for models that report none. | Later |
 | Diagnostics | A local JSON log, error counts per account, and optional Langfuse traces. The alert is a log line and a warning on the Analytics page; nobody is notified, and there is no view across accounts. AI calls time out after 60 s (30 s for embeddings), with two retries. | Ship the log to a monitoring service that notifies on the `alert` event. | Later |
 | Reminders | Shown only while the app is open; some calendars ignore `.ics` alarms. | E-mail reminders or calendar sync, with consent. | Later |
@@ -2695,6 +2918,7 @@ warnings show where to look.
 app.py                     Starts the app
 document_assistant/
 ├── ui.py                  Sign-in, navigation, shared settings
+├── demo_samples.py        The sample letters the demo offers to download
 ├── documents_ui.py        Documents page: upload, analysis, saving
 ├── chat_ui.py, chat_message_ui.py, document_chat_ui.py   The chats and their messages
 ├── chat_graph.py          The answer pipeline as a LangGraph graph
@@ -2718,6 +2942,7 @@ document_assistant/
 ├── backups.py             Checked, encrypted backups of every database, and restore
 ├── workspaces.py, workspace_ui.py   Personal and business workspaces of an account
 ├── business_dashboard_ui.py   The first page of a business workspace
+├── business_home_ui.py   The Profile & inbox page: the profile and the inbox, a tab each
 ├── business_profile.py, business_profile_ui.py   The profile of a business: entries, checks, history
 ├── business_inbox_ui.py, business_intake.py   The inbox: add, filter, search, check business documents
 ├── business_classifier.py, business_documents.py   Category, direction, values; their storage
@@ -2725,6 +2950,7 @@ document_assistant/
 ├── invoices.py, invoice_reading.py   Invoices: values, payment status, history; reading them
 ├── invoice_checks.py      Findings, duplicates, links, totals of invoices
 ├── invoices_ui.py, invoice_detail_ui.py   The Invoices page and one invoice
+├── shown_time.py          A saved time shown in the user's time zone
 ├── invoice_payments.py, invoice_payments_ui.py   Payments of invoices in the cash flow
 ├── cash_flow.py, cash_flow_opening.py, cash_flow_queries.py   Cash flow: transactions, opening balance; filter, sort, pages, sums
 ├── cash_flow_categories.py, cash_flow_recurring.py   Categories; recurring and planned entries
@@ -2740,20 +2966,28 @@ document_assistant/
 ├── business_actions_ui.py   The Action center and reminder timeline
 ├── contracts.py, contract_reading.py   Contracts and policies: facts, versions; reading them
 ├── coverage_checks.py     Insurance clauses compared with policies: findings with citations
+├── overlap_reviews.py     Possible overlaps marked as verified, no longer shown
 ├── contracts_ui.py        The Contracts & insurance page
 ├── business_form_specs.py, business_form_facts.py   Business forms: their fields; facts with sources
 ├── business_forms.py, business_forms_ui.py   Field states, checks, exports; the Business forms page
+├── business_form_pdf.py   An uploaded blank form filled in (fillable or flat); the PDF the app makes
 ├── business_chat_tools.py   The assistant's tools and instructions in a business workspace
 ├── cash_flow_assistant.py, cash_flow_period_comparison.py,
 │   cash_flow_assistant_tools.py   The assistant's cash flow tools, their routing and instructions
 ├── business_insights.py, business_dashboard_ui.py   The figures of the dashboard; the Dashboard page
 ├── business_export.py, business_export_ui.py   CSV, ZIP, and manifest for the tax adviser
-├── schema_steps.py, schema_rollback.py   The schema versions, forward and back
+├── schema_steps.py, schema_steps_more.py, schema_rollback.py   The schema versions, forward and back
+├── shared_connections.py, sync_guard.py   One connection per database for a page run; syncs only after a write
+├── prepared_text.py       The one text preparation for the AI: masked, cleaned, hashed passages
+├── keyword_index.py       The full-text index of the passages and reciprocal rank fusion
 ├── account_data.py, your_data_ui.py   Download all data, delete the account or a workspace
 ├── pii_masking.py, name_recognition.py, given_names.py   Hiding personal data
 ├── prompt_injection.py    Protection against manipulation
 ├── memory_store.py, memory_ui.py   Long-term memory
-├── paused_answers.py      An answer waiting for a decision, kept across a restart
+├── checkpoint_store.py    The LangGraph checkpointer on the account's encrypted database
+├── paused_answers.py      The chat around an answer waiting for a decision, kept across a restart
+├── answer_drafts.py       The answer while the model writes it, in checked sentences
+├── session_threads.py     The page's session on the threads the graph's steps run on
 ├── parallel_work.py       Model requests that do not depend on each other, sent at the same time
 ├── key_data_ui.py, form_filling.py, form_ui.py   Key data and Form assistant
 ├── calendar_*.py, holiday_api.py   Calendar, reminders, public holidays
@@ -2778,7 +3012,7 @@ document_assistant/
 ├── ai_errors.py, app_log.py   Error messages and the local JSON log
 ├── ai_events.py               Error counts per day and the threshold alert
 ├── languages.py, i18n.py  Languages and translations
-├── help_ui.py, first_steps_ui.py, pdf_unlock_ui.py   Help, first steps, PDF passwords
+├── help_ui.py, help_topics.py, first_steps_ui.py, pdf_unlock_ui.py   Help and its topic headings, first steps, PDF passwords
 └── …                      Other pages and helpers
 knowledge_base/            Reference notes (Markdown)
 app_guide/guide.md         Help guide
@@ -2805,14 +3039,24 @@ everything before a commit.
 | `checks` | Every push and pull request | ruff, mypy, the fast tier; at most 20 minutes |
 | `full` | Pull requests and main, after `checks` | Every test under `coverage`; fails below the floor in `pyproject.toml` (`fail_under = 88`; measured 90 % of lines and branches on 4 December 2026); at most 60 minutes |
 
+`.github/workflows/quality.yml` measures what the tests cannot: the
+answers. Once a week, and when started by hand, it runs the RAG evaluation
+with real models and fails when an average falls below its floor
+(`--check-floors`). It runs only where the repository has the
+`OPENROUTER_API_KEY` secret; without it, it spends nothing and says so.
+
 A newer push cancels a run still going. Locally:
 `uv run coverage run -m unittest discover -s tests` then
 `uv run coverage report` (or `coverage html`).
 
 CI also runs `uv run ruff check .` (style and likely bugs) and `uv run mypy`
-(types); the rules are in `pyproject.toml`. 23 files that had type errors
-when the check was introduced are listed there and not type-checked yet;
-every other file and every new one is. `tests/test_module_size.py` fails
+(types); the rules are in `pyproject.toml`. Every file is type-checked; the
+list of files that were left out when the check was introduced is gone.
+The AI libraries (LangChain, LangGraph and its checkpoint package, the OpenAI
+client, Langfuse) are bounded below their next major version in
+`pyproject.toml`, as the app builds on their interfaces; `uv.lock` fixes the
+exact versions, and tests notice changes within a major version (the
+checkpointer, the streamed cost). `tests/test_module_size.py` fails
 when a file of the app grows past 750 lines, so that a file with several
 jobs is split before it gets hard to read.
 `project-structure.json` lists the tracked files (format checked by
