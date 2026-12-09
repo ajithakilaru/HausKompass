@@ -119,7 +119,7 @@ Copy-Item .env.example .env     # 2. create your settings file (macOS/Linux: cp)
 uv run python -m document_assistant.database
 # 4. paste the printed HAUSKOMPASS_DATABASE_KEY line into .env, and back it up
 # 5. to try it without sign-in, set HAUSKOMPASS_DEMO_MODE=1 in .env
-uv run streamlit run app.py     # 6. start, then open http://localhost:8501
+uv run streamlit run app.py     # 6. start, then open http://localhost:8510
 ```
 
 **The demo.** With `HAUSKOMPASS_DEMO_MODE=1`, the first page offers **Try the
@@ -149,7 +149,8 @@ To set it up with Google:
 
 1. In the [Google Cloud console](https://console.cloud.google.com/apis/credentials),
    create an **OAuth client ID** of type *Web application* with the redirect
-   URI `http://localhost:8501/oauth2callback`.
+   URI `http://localhost:8510/oauth2callback` (the app's own port, set in
+   `.streamlit/config.toml`).
 2. `Copy-Item .streamlit\secrets.toml.example .streamlit\secrets.toml`, then
    fill in the client ID, the secret, and a long random `cookie_secret`
    (`uv run python -c "import secrets; print(secrets.token_urlsafe(48))"`).
