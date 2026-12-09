@@ -149,7 +149,9 @@ def chat_instructions(
         "the deadline was added only if the status is 'added to the "
         "calendar' or 'already in the calendar'. For any other status, tell "
         "them to check the date and press the 'Add to calendar' button; "
-        "never say that the deadline was added. Do not guess or "
+        "never say that the deadline was added. When the deadline is a "
+        "payment, also say what is to be paid and the amount from the letter, "
+        "so the user knows what the reminder is for. Do not guess or "
         "provide unsupported legal or financial advice. "
         + SCOPE_INSTRUCTIONS
         + (_MEMORY_INSTRUCTIONS if memory else "")

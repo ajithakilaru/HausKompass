@@ -256,7 +256,9 @@ def build_chat_tools(
 
         Args:
             due_date: The deadline, YYYY-MM-DD.
-            title: What is due, in a few words, in the user's language.
+            title: What is due, in a few words, in the user's language;
+                for a payment, with the amount from the letter, such as
+                "Pay the electricity back payment, 76,00 EUR".
             document: The filename of the document the deadline comes from;
                 empty for the document in this chat or for no document.
             page: The page of the document that states the deadline, if known.
