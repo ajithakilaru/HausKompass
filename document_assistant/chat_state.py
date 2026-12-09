@@ -101,6 +101,8 @@ class ChatState(TypedDict):
     # Whether the answer must state a deadline from a saved letter, as the
     # grader judged; None without grading.
     needs_deadline: NotRequired[bool | None]
+    # Whether the question asks for a contract's own notice period or term.
+    asks_contract_terms: NotRequired[bool | None]
     # One record per grading: passages found and kept, a new query.
     grading: Annotated[list[dict], operator.add]
     # What the user asked to be remembered, masked, as in the prompt.

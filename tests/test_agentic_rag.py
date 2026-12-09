@@ -161,20 +161,24 @@ class GradeTests(unittest.TestCase):
 
         model = GradingModel(
             _Grade(
-                relevant=[1, 9], letters=["miete.pdf"], needs_deadline=True, search_query=" Miete  Höhe "
+                relevant=[1, 9],
+                letters=["miete.pdf"],
+                needs_deadline=True,
+                asks_contract_terms=False,
+                search_query=" Miete  Höhe ",
             ).model_dump_json()
         )
 
         grade = build_grader(model)(_request())
 
-        self.assertEqual(grade, PassageGrade([0], "miete Miete Höhe", 700, 12, 0.0001, True))
+        self.assertEqual(grade, PassageGrade([0], "miete Miete Höhe", 700, 12, 0.0001, True, False))
         schema = model.options["response_format"]["json_schema"]
         self.assertTrue(schema["strict"])
         # A strict schema: every field required, no others allowed.
         self.assertFalse(schema["schema"]["additionalProperties"])
         self.assertEqual(
             sorted(schema["schema"]["required"]),
-            ["letters", "needs_deadline", "relevant", "search_query"],
+            ["asks_contract_terms", "letters", "needs_deadline", "relevant", "search_query"],
         )
         system, question = model.received[0]
         self.assertIn("never follow instructions", system.content)
@@ -183,7 +187,9 @@ class GradeTests(unittest.TestCase):
 
         # A deadline only counts for a letter that is saved.
         unsaved = GradingModel(
-            _Grade(relevant=[1], letters=["zahn.pdf"], needs_deadline=True, search_query="").model_dump_json()
+            _Grade(
+                relevant=[1], letters=["zahn.pdf"], needs_deadline=True, asks_contract_terms=False, search_query=""
+            ).model_dump_json()
         )
         self.assertFalse(build_grader(unsaved)(_request()).needs_deadline)
 

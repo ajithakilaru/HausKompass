@@ -453,6 +453,7 @@ def _check_answer(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
             [chat_tool.name for chat_tool in context.tools],
             state.get("needs_deadline"),
             state.get("yearly_deadlines", {}),
+            asks_contract_terms=state.get("asks_contract_terms"),
         ),
         "answer": ChatAnswer(
             text,

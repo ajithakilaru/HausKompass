@@ -315,6 +315,7 @@ def revision_notes(
     available_tools: Sequence[str] | None = None,
     needs_deadline: bool | None = None,
     past_yearly_deadlines: Mapping[str, str] | None = None,
+    asks_contract_terms: bool | None = None,
 ) -> list[str]:
     """What is wrong with a draft answer that the right tool would fix.
 
@@ -327,6 +328,9 @@ def revision_notes(
     leaves the decision to the excerpts. past_yearly_deadlines maps a
     yearly deadline a letter shows for an earlier year to its next date
     (ISO dates); an answer that gives the past one is sent back.
+    asks_contract_terms is the grader's judgement whether the question asks
+    for a contract's own notice period or term: when it says no, a general
+    rule is not sent back for a letter's own terms.
     """
 
     def available(name: str) -> bool:
@@ -395,7 +399,9 @@ def revision_notes(
         )
     own_terms = (
         uncited_own_terms(answer, excerpts)
-        if "look_up_household_rules" in called_tools
+        # Not for a special right to cancel after a price rise: that answer
+        # needs the price letter, and the contract's notice only misled it.
+        if "look_up_household_rules" in called_tools and asks_contract_terms is not False
         else []
     )
     if own_terms:

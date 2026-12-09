@@ -954,6 +954,15 @@ class RevisionTests(unittest.TestCase):
         self.assertEqual(revision_notes(cited, [], rules, [contract, price_letter]), [])
         self.assertEqual(revision_notes(general, [], [], [contract, price_letter]), [])
         self.assertEqual(revision_notes(general, [], rules, [price_letter]), [])
+        # Not when the grader says the question is about something else, such
+        # as the special right to cancel after a price rise: sending it back
+        # made the answer give the contract's notice as the reason.
+        self.assertEqual(
+            revision_notes(general, [], rules, [contract, price_letter], asks_contract_terms=False), []
+        )
+        self.assertEqual(
+            len(revision_notes(general, [], rules, [contract, price_letter], asks_contract_terms=True)), 1
+        )
 
     def test_a_date_the_model_worked_out_itself_is_sent_back_to_the_calculator(self) -> None:
         model = ScriptedChatModel(

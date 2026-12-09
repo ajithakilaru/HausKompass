@@ -85,7 +85,13 @@ _INSTRUCTIONS = (
     "rules or rights, a hypothetical one (\"if my supplier raises the "
     "price\"), a question about amounts only, about choosing or comparing "
     "insurance, or when you named no letter.\n"
-    "4. search_query: if a letter you named has no passage, the search "
+    "4. asks_contract_terms: true only if the user asks about a "
+    "contract's own notice period or term: how long the notice is, how "
+    "long the contract runs, when it renews, or when it can be ended by "
+    "ordinary notice. False for a special right to cancel after a price, "
+    "premium, fee, or rent increase, for a deadline a letter states by "
+    "itself, and for every other question.\n"
+    "5. search_query: if a letter you named has no passage, the search "
     "missed it: write a few search words for what is asked, in the "
     "language the letters are written in. In every other case leave it "
     "empty. "
@@ -107,6 +113,9 @@ class _Grade(BaseModel):
     )
     needs_deadline: bool = Field(
         description="Whether the answer must state a date or deadline from the named letter."
+    )
+    asks_contract_terms: bool = Field(
+        description="Whether the user asks about a contract's own notice period or term."
     )
     search_query: str = Field(
         description="A search query when a named letter has no passage, or an empty text."
@@ -140,6 +149,9 @@ class PassageGrade:
     # Whether the answer must state a date or deadline from a saved
     # letter the question is about; None when the grader did not say.
     needs_deadline: bool | None = None
+    # Whether the user asks about a contract's own notice period or term,
+    # not a special right to cancel; None when the grader did not say.
+    asks_contract_terms: bool | None = None
 
 
 Grader = Callable[[GradeRequest], PassageGrade]
@@ -269,6 +281,7 @@ def build_grader(model: ChatOpenAI) -> Grader:
                 letter.strip() and letter.strip() in request.saved_documents
                 for letter in parsed.letters
             ),
+            parsed.asks_contract_terms,
         )
 
     return grade

@@ -175,6 +175,7 @@ def grade(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
         "search_query": grade.search_query,
         # The last grading decides; a second search does not change the question.
         "needs_deadline": grade.needs_deadline,
+        "asks_contract_terms": grade.asks_contract_terms,
         "grading": [
             {
                 "found": len(excerpts),
