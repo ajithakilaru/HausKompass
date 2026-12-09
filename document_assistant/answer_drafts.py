@@ -6,7 +6,8 @@ can still be sent back to the model or withheld. So a draft is passed on
 only in complete sentences, each time after the leak check the final answer
 gets (a sentence of the instructions, or the canary) and a stricter one: no
 stretch of LEAK_WINDOW characters of the instructions, so not even part of
-one of their sentences is shown. A draft that fails is taken back and
+one of their sentences is shown. Nor is program code, which the check
+declines (scope_guard.writes_program_code). A draft that fails is taken back and
 nothing more of it is shown; the checked answer is shown as before. The
 chat labels the draft as unchecked and replaces it with the checked answer.
 
@@ -20,6 +21,7 @@ from typing import Any
 from langchain_core.messages import AIMessageChunk
 
 from document_assistant.prompt_injection import leaks_instructions
+from document_assistant.scope_guard import writes_program_code
 
 # Told the draft so far: complete sentences, masked; "" takes it back.
 DraftCallback = Callable[[str], None]
@@ -89,7 +91,7 @@ class DraftFilter:
         shown = complete_sentences(self._text)
         if shown == self._shown:
             return
-        if self._leaks(shown):
+        if self._leaks(shown) or writes_program_code(shown):
             self._stopped = True
             shown = ""
         self._shown = shown

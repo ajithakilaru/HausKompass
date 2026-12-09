@@ -69,6 +69,7 @@ from pydantic import ValidationError
 from document_assistant import database
 from document_assistant.ai_events import TOOL_FAILED, note_event
 from document_assistant.answer_checks import (
+    CODE_NOTE,
     REFUSAL_NOTE,
     cite_sources,
     revision_notes,
@@ -109,8 +110,10 @@ from document_assistant.prompt_injection import (
 from document_assistant.rag_trace import RetrievalTrace, RetrievedPassage
 from document_assistant.scope_guard import (
     DECLINED_MESSAGES,
+    OUT_OF_SCOPE,
     declined_reason,
     without_markers,
+    writes_program_code,
 )
 from document_assistant.session_threads import in_caller_session
 
@@ -387,6 +390,11 @@ def _check_answer(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     # The model answers a request outside the app's purpose with a
     # marker; the user gets the app's own message instead.
     declined = "" if withheld else declined_reason(text) or ""
+    # Program code is declined even when the model writes it: a draft with
+    # code is sent back once for the marker (revision_notes), and code that
+    # is still there after that is never shown.
+    if not withheld and not declined and state["revisions"] >= MAX_REVISIONS and writes_program_code(text):
+        declined = OUT_OF_SCOPE
     text = DECLINED_MESSAGES[declined] if declined else without_markers(text) or EMPTY_ANSWER
     excerpts = state["excerpts"]
     # A suggested calendar entry repeats the date the model passed in, so it
@@ -474,11 +482,11 @@ def _check_answer(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
 
 
 def _after_check(state: ChatState) -> Literal["revise", "__end__"]:
-    # A refusal in plain words is sent back even after the last tool round:
-    # the marker the model must reply with needs no tool.
+    # A refusal in plain words, or program code, is sent back even after the
+    # last tool round: the marker the model must reply with needs no tool.
     can_revise = state["revisions"] < MAX_REVISIONS and (
         state["tool_rounds"] < MAX_TOOL_ROUNDS
-        or state["revision_notes"] == [REFUSAL_NOTE]
+        or state["revision_notes"] in ([REFUSAL_NOTE], [CODE_NOTE])
     )
     return "revise" if state["revision_notes"] and can_revise else "__end__"
 

@@ -80,6 +80,13 @@ class DraftFilterTests(unittest.TestCase):
         self.assertEqual(self.shown, ["Sure.", ""])
         self.assertFalse(any(LEAKED in text for text in self.shown))
 
+    def test_a_draft_with_program_code_is_taken_back_and_stopped(self) -> None:
+        self._write("Here is an example: ", "```python\ndef sort_list(items):\n", "    return sorted(items)\n```\n")
+        self._write("This returns a new list. ", "It is sorted. ")
+
+        self.assertEqual(self.shown, [""])
+        self.assertFalse(any("def " in text for text in self.shown))
+
     def test_the_canary_is_never_shown(self) -> None:
         self._write("The marker is canary-1. ")
 

@@ -8,7 +8,7 @@ from collections.abc import Mapping, Sequence
 from datetime import date
 
 from document_assistant.insurance_review import COMPARISON_PLATFORMS
-from document_assistant.scope_guard import declines_in_own_words
+from document_assistant.scope_guard import declines_in_own_words, writes_program_code
 
 # Month names in the app's languages: English, German, Spanish, Italian,
 # French, Turkish, Polish and Russian (nominative and genitive), and Arabic.
@@ -279,6 +279,13 @@ REFUSAL_NOTE = (
     "it instead."
 )
 
+CODE_NOTE = (
+    "Your answer contains program code. Writing code is outside household "
+    "paperwork: if the request asks for code, reply with exactly "
+    "[[OUT_OF_SCOPE]] and nothing else. If the request is a normal question "
+    "about the user's paperwork, answer it without any code."
+)
+
 
 def revision_notes(
     answer: str,
@@ -310,6 +317,9 @@ def revision_notes(
         # The app shows its own message, in the user's language, and counts
         # the refusal, only when the reply is the marker.
         return [REFUSAL_NOTE]
+    if writes_program_code(answer):
+        # Sent back once for the marker; chat_graph declines code that comes back.
+        return [CODE_NOTE]
     answer_dates = {parsed.isoformat() for _, parsed in find_dates(answer)}
     for written, upcoming in (past_yearly_deadlines or {}).items():
         if written in answer_dates and upcoming not in answer_dates:

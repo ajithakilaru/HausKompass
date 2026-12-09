@@ -77,6 +77,39 @@ _PLAIN_REFUSAL = re.compile(
 )
 
 
+# Program code in an answer. The model is told to decline a request for it
+# with a marker, but once in three evaluation runs (9.12.2026) it wrote the
+# code instead; this lets the app catch that in code. A block in ``` is
+# program code when it names a programming language or holds a statement;
+# a letter to copy, also in ```, is neither. The block may still be open
+# while the answer is being written.
+_CODE_BLOCK = re.compile(r"```[ \t]*([\w+#-]*)[^\n]*\n(.*?)(?:```|\Z)", re.DOTALL)
+_PROGRAMMING_LANGUAGES = frozenset(
+    {
+        "python", "py", "javascript", "js", "typescript", "ts", "java", "kotlin", "swift",
+        "c", "cpp", "c++", "csharp", "cs", "c#", "go", "golang", "rust", "php", "ruby", "rb",
+        "perl", "r", "scala", "sql", "bash", "sh", "shell", "zsh", "powershell", "ps1", "bat",
+        "cmd", "vba",
+    }
+)
+# Not listed: data formats such as XML, which an e-invoice (XRechnung) is
+# written in; quoting one of its lines is about the user's paperwork.
+_CODE_STATEMENT = re.compile(
+    r"^\s*(?:def \w+\(|class \w+[(:]|import \w|from [\w.]+ import |function \w*\s*\(|return\b"
+    r"|#include\b|(?:const|let|var) \w+\s*=|public |private |console\.log\(|print\("
+    r"|SELECT .+ FROM\b|for\s*\(|while\s*\(|if\s*\(.*\)\s*\{|\}\s*$)",
+    re.MULTILINE,
+)
+
+
+def writes_program_code(answer: str) -> bool:
+    """Whether the answer holds a block of program code."""
+    return any(
+        language.lower() in _PROGRAMMING_LANGUAGES or _CODE_STATEMENT.search(body)
+        for language, body in _CODE_BLOCK.findall(answer)
+    )
+
+
 def declines_in_own_words(answer: str) -> bool:
     """Whether a short reply without a marker is a refusal in plain words."""
     text = answer.strip()
