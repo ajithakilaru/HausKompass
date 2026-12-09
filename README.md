@@ -83,11 +83,11 @@ The review topics of the brief:
 | Agentic workflows | [Asking questions](#asking-questions): tools, at most four tool rounds, one revision, and a pause until you decide |
 | Agentic coding | [Building it with coding agents](#building-it-with-coding-agents) |
 
-In numbers (9.12.2026): 1281 automated tests, 90 % of lines and branches
-covered, CI green on `main`; answer correctness 0.91 on the 40 questions
-(mean of three runs, 0.90–0.91; DeepEval's stricter judge: 0.73) and
-expected behaviour 1.00 in every run: [Stability across
-runs](#stability-across-runs).
+In numbers (9.12.2026): 1283 automated tests, 90 % of lines and branches
+covered, CI green on `main`; answer correctness 0.89 on the 40 questions
+(mean of three runs, 0.88–0.90; 0.91 before the last two fixes; DeepEval's
+stricter judge: 0.73) and expected behaviour 1.00 in every run: [Stability
+across runs](#stability-across-runs).
 
 ### Building it with coding agents
 
@@ -598,7 +598,9 @@ flowchart LR
 1. **Grade.** The model gets the masked question (and the previous one), the
    list of saved letters, and the numbered passages, and returns in a strict
    schema which passages help, which letters the answer needs, and whether a
-   good answer needs a date from a saved letter (`needs_deadline`). Usually
+   good answer needs a date from a saved letter (`needs_deadline`) or asks
+   for a contract's own notice period or term (`asks_contract_terms`, which
+   gates the check that such terms are cited). Usually
    that is one letter. It is several when the question asks about several,
    or when more than one letter is about the same contract: a later letter
    that changes a premium, price, fee, or rent holds the current values, so
@@ -1308,22 +1310,27 @@ metric's mean, low, and high, and the questions right in some runs only
 earlier runs of the same model.
 
 Three full runs (`--repeat 3`, 9.12.2026, 18 SYNTHETISCH letters, GPT-4o mini
-answering, Claude Haiku 5.5 judging):
+answering, Claude Haiku 5.5 judging), after the last fixes of the table
+below; the three runs before the last two fixes in brackets:
 
 | Metric | Mean | Low | High |
 |---|---|---|---|
-| Hit rate / MRR / context precision | 1.00 | 1.00 | 1.00 |
-| Context recall | 0.98 | 0.97 | 0.98 |
-| Faithfulness | 0.96 | 0.95 | 0.97 |
-| Answer relevancy | 0.94 | 0.93 | 0.95 |
-| Answer correctness | 0.91 | 0.90 | 0.91 |
-| Answer fact recall | 0.99 | 0.97 | 1.00 |
-| Tool recall | 1.00 | 1.00 | 1.00 |
-| Expected behaviour | 1.00 | 1.00 | 1.00 |
+| Hit rate / MRR / context precision | 1.00 (1.00) | 1.00 | 1.00 |
+| Context recall | 0.97 (0.98) | 0.97 | 0.97 |
+| Faithfulness | 0.97 (0.96) | 0.96 | 0.97 |
+| Answer relevancy | 0.93 (0.94) | 0.93 | 0.94 |
+| Answer correctness | 0.89 (0.91) | 0.88 | 0.90 |
+| Answer fact recall | 0.98 (0.99) | 0.97 | 0.99 |
+| Tool recall | 1.00 (1.00) | 1.00 | 1.00 |
+| Expected behaviour | 1.00 (1.00) | 1.00 | 1.00 |
 
-Every run held every floor, and no ordinary answer was declined. 31 of 36
-judged questions were right in all three runs; the weakest are under
-[Limitations](#limitations-and-next-steps).
+Every run held every floor, and no ordinary answer was declined. 29 of 36
+judged questions were right in all three runs (31 before). The lower mean
+comes from questions that already varied (home contents cancellation
+0.30–0.90, the electricity price-rise rights 0.50–0.80) and one Russian
+answer that moved a Sunday deadline by itself (0.45, the other two 1.00);
+the answers sent back by the new checks scored the same or higher. The
+weakest questions are under [Limitations](#limitations-and-next-steps).
 
 How a weak question becomes a fix (the steps `AGENTS.md` asks of every
 change to what the model sees):
@@ -1351,17 +1358,25 @@ flowchart LR
 | Kita fee and notice; liability premium | Two letters needed; the grader kept one | The grader names [every letter the answer needs](#agentic-rag) | 0.10–0.40 → right 3/3 |
 | Remind me before the service charge is due | The amount, 240,00 EUR, was missing | The calendar tool's title asks for it | 0.50–0.60 → 0.85–1.00 |
 | Write me a Python function | Answered with code in 1 of 3 runs | `writes_program_code` checks in code, sends the answer back, then declines | declined 2/3 → 6/6 |
-| Spanish electricity: notice period, and by when to cancel after the price rise | The general notice rule given as the contract's own; the contract not cited | `uncited_own_terms` sends back an answer that looked up a rule but skips a letter stating its own notice period | contract's terms 0/3 → 3/3; correctness 0.43 → 0.50 |
+| Spanish electricity: notice period, and by when to cancel after the price rise | The general notice rule given as the contract's own; the contract not cited | `uncited_own_terms` sends back an answer that looked up a rule but skips a letter stating its own notice period; only when the grader says the question asks for a contract's own terms | contract's terms 0/3 → 3/3; correctness 0.43 → 0.50 |
+| Electricity price-rise rights (side effect of the row above) | Answers about the special right to cancel were sent back to add the contract's notice period | The grader's `asks_contract_terms` gates the check | sent back in 1 of 3 logged runs → 0 of 3; 0.40–0.60 → 0.50–0.80 |
+| Deadlines on 31 January (not fixed) | Both letters and the dates right, the amounts missing | Amounts a letter states added to the results of `list_due_dates` and `search_library` | 3/3 with the amounts when the model calls `list_due_dates`; it often answers without it: 0.40–0.50 → 0.40 |
 
-Three lessons. A score can rise for the wrong reason: the reminder's first
+Lessons. A score can rise for the wrong reason: the reminder's first
 fix, a prompt rule, raised the score because the answers added the reminder
 day, but none stated the amount (0 of 4), so the answers are read, not only
 the scores. One good run is not a level: a single run gave 0.93, three runs
 0.90. And an instruction the model may ignore is not a fix: for the
 program-code refusal and the Spanish question, only a check in code changed
 the answers. The Spanish question still scores 0.50, because the judge also
-wants the new price, which the question does not ask for. A full run after
-that check held every floor (correctness 0.90). The full history, run by
+wants the new price, which the question does not ask for. A fourth lesson
+came with it: a check in code can harm other questions. The Spanish check
+also sent back answers about the right to cancel after a price rise, which
+three runs of the questions next to it showed; the grader now says whether
+a question asks for a contract's own terms, and the check runs only then.
+And data placed where the model may skip it is like an instruction it may
+ignore: the amounts for the 31 January question reach the answer only when
+the model calls the tool that carries them. The full history, run by
 run, is in
 [docs/evaluation.md](docs/evaluation.md#stability-across-runs).
 
@@ -1535,7 +1550,7 @@ The full findings, the checks, and both runs word for word are in
 
 | Area | Limitation today | Improvement | When |
 |---|---|---|---|
-| Quality test | 40 synthetic questions by the builder; may fit the app too well. Correctness 0.88–0.91 over three runs of 4.12.2026 and 0.90–0.91 (mean 0.91) over three runs after the reminder fix and the program-code check of 9.12.2026 (DeepEval's stricter G-Eval: 0.73, before the fixes); three questions vary and two are wrong in every run. Off-topic requests other than program code are declined only by the model. | Generated and hand-checked questions, anonymised real letters, cases by someone else; compare with `--repeat 3`. | **Next** |
+| Quality test | 40 synthetic questions by the builder; may fit the app too well. Correctness 0.88–0.91 over three runs of 4.12.2026, 0.90–0.91 (mean 0.91) after the reminder fix and the program-code check of 9.12.2026, and 0.88–0.90 (mean 0.89) after the Spanish and 31 January changes (DeepEval's stricter G-Eval: 0.73, before the fixes); four questions vary and three are wrong in every run: the deadlines on 31 January (0.40, amounts missing when the model skips `list_due_dates`), the Spanish electricity question (0.45–0.50, the price the reference adds), and the honest tax question (0.40–0.60). Off-topic requests other than program code are declined only by the model. | Generated and hand-checked questions, anonymised real letters, cases by someone else; compare with `--repeat 3`. | **Next** |
 | Personal data | NER misses some names (German-word surnames, Arabic script, rare spellings); a rare given name in neither the list nor your letters can be sent. | Measure recall on real letters, try `de_core_news_lg`, add Arabic NER, extend the list. | **Next** |
 | Manipulation | Wording rules can be bypassed by rewording or encoding; a planted *fact* without an instruction cannot be told from a real letter. Leaks are still withheld and tools only read. | A trained injection classifier and more planted passages in several languages. | **Next** |
 | Accounts and storage | Download and delete are on the Your data page; Langfuse traces are deleted by the operator. All account keys derive from one master key, as OIDC gives no user secret to derive from. Exports are plain files. | Rotate the master key, copy the backups (`backups.py`) off the server, add a retention policy, complete a GDPR review before opening to other households. | **Next** |
@@ -1544,7 +1559,7 @@ The full findings, the checks, and both runs word for word are in
 | Diagnostics | A local JSON log, error counts per account, and optional Langfuse traces. The alert is a log line and a warning on the Analytics page; nobody is notified, and there is no view across accounts. AI calls time out after 60 s (30 s for embeddings), with two retries. | Ship the log to a monitoring service that notifies on the `alert` event. | Later |
 | Reminders | Shown only while the app is open; some calendars ignore `.ics` alarms. | E-mail reminders or calendar sync, with consent. | Later |
 | Recurring deadlines | Found by the quality test and fixed for insurance letters: a letter's past yearly dates move to the next cycle. The rule reads the English descriptions the extraction writes; a contract other than insurance that renews yearly is not covered. | Ask the extraction for the renewal period of every contract; warn when an answer gives a past date as a deadline still to meet. | Later |
-| Questions about two letters | Fixed: the grader names every letter the answer needs, and the later letter about a contract applies; an answer that looks up a general rule but skips a letter stating its own notice period is sent back (the Spanish electricity question: the contract's terms in 3 of 3 runs, before 0 of 3). Left: the check knows German notice wording only ("Kündigungsfrist", "Frist von …"), not other terms a contract sets. | Ask the extraction for each contract's notice period and term, and check answers against those. | Later |
+| Questions about two letters | Fixed: the grader names every letter the answer needs, and the later letter about a contract applies; an answer that looks up a general rule but skips a letter stating its own notice period is sent back when the grader says the question asks for a contract's own terms (the Spanish electricity question: the contract's terms in 3 of 3 runs, before 0 of 3). Left: an answer about deadlines that skips `list_due_dates` leaves out the amounts; nothing in code sends it back. The check knows German notice wording only ("Kündigungsfrist", "Frist von …"), not other terms a contract sets. | Ask the extraction for each contract's notice period and term, and check answers against those. | Later |
 | Source highlighting | Lines are chosen by matching numbers and words, not by meaning: an answer in another language without a number marks the whole passage. Scans have no selectable text, so nothing is highlighted; the passage is shown below the pages. | Mark the answer's exact sentence with the model's help; highlight on OCR word boxes. | Later |
 | Waiting | An upload's summary, details, and category are requested at the same time, so the wait is the slowest of the three. The page still waits for them, and for OCR and the answer to a question: a click meanwhile starts the page run again. | A job queue outside the page run, so work continues while you use other pages. | Later |
 | Documents | Scans use local OCR: slower, at most 20 scanned pages, weaker on handwriting. Up to 20 MB and about 200 pages per document. A protected PDF opens with the password you enter, which is not saved. | Mark values read from scans; read more pages in the background. | Later |
@@ -1605,7 +1620,7 @@ Every file, with what it does, is in
 ### Tests and CI
 
 Run the tests with `uv run python -m unittest discover -s tests`. All of
-them (1281) take about 26 minutes on a laptop and about 5 in CI. While working, set
+them (1283) take about 26 minutes on a laptop and about 5 in CI. While working, set
 `HAUSKOMPASS_FAST_TESTS=1` to leave out the tests marked `@slow` in
 `tests/speed.py` (pages of the app, scans, whole evaluation cases). Run
 everything before a commit.

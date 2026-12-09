@@ -213,6 +213,77 @@ logged, scored 0.50–0.95 (mean 0.77, earlier 0.30–1.00), and the new check
 sent none of them back: the past-date checks did. The honest tax question
 scored 0.50 without being sent back; it varied before (0.60–0.80).
 
+**A side effect, found by three runs of the questions next to it.** Three
+runs of the electricity questions after the check showed the price-rise
+rights question ("Can I cancel if my supplier raises the price?") scoring
+0.40–0.60 and, with every note logged, sent back by the check: the note asked it to add the contract's
+notice period, which a question about the special right to cancel does not
+need. The check cannot tell the two questions apart by wording, so the
+grader now does: `asks_contract_terms` is true only when the user asks how
+long the notice is, how long the contract runs, when it renews, or when it
+can be ended by ordinary notice, and false for a special right to cancel
+after an increase. The check runs only when it is true (or when the grader
+gave no answer).
+
+| Electricity questions, three runs each | Sent back by the check | Correctness |
+|---|---|---|
+| Price-rise rights, check without the grader's judgement | 1 of 3 logged runs | 0.45–0.60 |
+| Price-rise rights, check gated by the grader | 0 of 3 | 0.50–0.80 (before the check: 0.50–0.90) |
+| Spanish question, check gated by the grader | 2 of 3 | 0.45–0.50 |
+
+**The deadlines on 31 January: tried, not fixed.** "Which of my letters
+have a deadline on 31 January 2027?" names both letters and both dates in
+every run, but the reference also gives the amounts (the internet
+contract's monthly price, the tax prepayment), and the answers leave them
+out (0.40–0.50). The amounts are on another page than the deadline, so the
+passage with the deadline does not carry them. Four tries, each measured
+over three runs of the question:
+
+| Try | Amount in the answer | Correctness |
+|---|---|---|
+| Before | 0 of 3 | 0.40–0.50 |
+| The amounts a letter states, from its saved details, in the header of each excerpt | 0 of 9 (three batches) | 0.40–0.50 |
+| A sentence in the system prompt to give them | 0 of 3 | 0.40 |
+| The amounts in the results of `list_due_dates` and `search_library` | 3 of 3 when the model called `list_due_dates`; 0 of 3 when it answered from the excerpts | 0.70–0.90; 0.40 |
+
+The header and the prompt sentence did nothing and were taken out. The
+amounts in the tool results stay: they are right whenever the tool is
+called, and they changed no other answer. What is left is that the model
+often answers a deadline question from the excerpts without calling
+`list_due_dates`; a check in code that sends such an answer back, as for
+program code, is the next step, and would need its own three-run
+measurement.
+
+**Three full runs after both changes** (`--repeat 3`, 9.12.2026; the three
+runs after the program-code check in brackets):
+
+| Metric | Mean | Low | High |
+|---|---|---|---|
+| Hit rate / MRR / context precision | 1.00 (1.00) | 1.00 | 1.00 |
+| Context recall | 0.97 (0.98) | 0.97 | 0.97 |
+| Faithfulness | 0.97 (0.96) | 0.96 | 0.97 |
+| Answer relevancy | 0.93 (0.94) | 0.93 | 0.94 |
+| Answer correctness | 0.89 (0.91) | 0.88 | 0.90 |
+| Answer fact recall | 0.98 (0.99) | 0.97 | 0.99 |
+| Tool recall | 1.00 (1.00) | 1.00 | 1.00 |
+| Expected behaviour | 1.00 (1.00) | 1.00 | 1.00 |
+
+Every run held every floor. No question rose by 0.1 or more. 29 of 36
+judged questions were right in all three (31 before). The ones that fell
+were read answer by answer:
+
+| Question | Before → after | Why |
+|---|---|---|
+| Home contents cancellation | 0.30–1.00 → 0.30–0.90 | Varied as before; the past-date checks, not the new ones, sent it back |
+| Internet cancellation (Russian) | 1.00 → 0.45, 1.00, 1.00 | One answer moved the deadline 31.01.2027, a Sunday, to 01.02.2027 by itself; the letter gives 31.01.2027. No changed code took part |
+| Honest tax question | 0.60–0.80 → 0.40–0.60 | Uses no letter, so no change reached it; varied before |
+| Electricity price-rise rights | 0.50–0.90 → 0.50–0.80 | Within its earlier range, not sent back |
+
+So the two changes do not raise the mean: the Spanish answers now give the
+contract's own terms and cite it, and the price-rise regression the first
+version of that check caused is gone, but the score that was meant to rise
+(31 January) did not.
+
 ## Cross-check with DeepEval
 
 The app's judge is one LLM call in the style of RAGAs. To check it with an
