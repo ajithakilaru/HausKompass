@@ -58,7 +58,25 @@
     "docs": {
       "type": "directory",
       "children": {
+        "business-workspace.md": {
+          "type": "file"
+        },
+        "evaluation.md": {
+          "type": "file"
+        },
         "hauskompass-guide.html": {
+          "type": "file"
+        },
+        "llm-critique.md": {
+          "type": "file"
+        },
+        "observability.md": {
+          "type": "file"
+        },
+        "project-history.md": {
+          "type": "file"
+        },
+        "project-structure.md": {
           "type": "file"
         }
       }

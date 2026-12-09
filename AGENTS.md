@@ -74,7 +74,8 @@ to make a run pass.
 
 ## Finishing a change
 
-- Update the README section of the feature, the in-app guide
+- Update the README section of the feature (a business page's is in
+  `docs/business-workspace.md`, evaluation runs in `docs/evaluation.md`), the in-app guide
   (`app_guide/guide.md`) when users see the change, and
   `project-structure.json` when you add or remove a file.
 - Write plainly: short sentences, the user's words, no marketing.

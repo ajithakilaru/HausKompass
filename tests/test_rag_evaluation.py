@@ -139,11 +139,14 @@ class QuestionSetTests(unittest.TestCase):
         existing = {
             path.name for folder in (DOCUMENTS_DIRECTORY, project / "Sample forms") for path in folder.glob("*.pdf")
         }
-        for document in ("README.md", "app_guide/guide.md"):
+        for document in ("README.md", "app_guide/guide.md", *sorted(
+            str(path.relative_to(project)) for path in (project / "docs").glob("*.md")
+        )):
             text = (project / document).read_text(encoding="utf-8")
             named = set(re.findall(r"[\w.\-]+\.pdf", text))
             with self.subTest(document):
-                self.assertTrue(named)
+                if document in ("README.md", "app_guide/guide.md"):
+                    self.assertTrue(named)
                 self.assertLessEqual(named, existing)
 
 
