@@ -106,6 +106,8 @@ DEEPEVAL_REPORT_PATH = PROJECT_DIRECTORY / "evaluation" / "deepeval_report.md"
 # The test library is kept apart from the user's saved documents. Its
 # embeddings stay cached between runs.
 LIBRARY_PATH = DATABASE_PATH.parent / "evaluation_library.db"
+# The lowest average of each metric a run may have (--check-floors, in CI).
+QUALITY_FLOORS_PATH = PROJECT_DIRECTORY / "evaluation" / "quality_floors.json"
 # The test letters were written for this date; fixing it keeps deadlines
 # such as "within one month of receipt" reproducible.
 EVALUATION_TODAY = date(2026, 10, 29)
@@ -385,6 +387,15 @@ def _format_score(value: float | None) -> str:
     return "  –  " if value is None else f"{value:5.2f}"
 
 
+def below_floors(averages: dict[str, float | None], floors: dict[str, float]) -> list[str]:
+    """What fell below its floor, one line each; a metric that got no score counts as below."""
+    return [
+        f"{METRICS[metric]}: {_format_score(value).strip()} is below the floor of {floor:.2f}"
+        for metric, floor in floors.items()
+        if (value := averages.get(metric)) is None or value < floor
+    ]
+
+
 def _tracing() -> list:
     """A Langfuse handler of its own for a model; empty when tracing is off."""
     handler = new_tracing_handler()
@@ -433,6 +444,14 @@ def main() -> None:
             "Also score every answer with DeepEval's metrics, by the same judge "
             "model, and write the comparison to evaluation/deepeval_report.md. "
             "Needs `uv sync --group evaluation`."
+        ),
+    )
+    parser.add_argument(
+        "--check-floors",
+        action="store_true",
+        help=(
+            "Exit with an error when an average falls below its floor in "
+            "evaluation/quality_floors.json, as the weekly check in CI does."
         ),
     )
     parser.add_argument(
@@ -520,6 +539,13 @@ def main() -> None:
     if len(runs) > 1:
         print("\n" + stability_report(runs))
     flush_traces()
+    if arguments.check_floors:
+        floors = json.loads(QUALITY_FLOORS_PATH.read_text(encoding="utf-8"))["floors"]
+        failures = [line for run in runs for line in below_floors(run.averages(), floors)]
+        if failures:
+            print(f"\nBelow the floors in {QUALITY_FLOORS_PATH.name}:\n  " + "\n  ".join(failures))
+            raise SystemExit(1)
+        print(f"\nEvery average is at or above its floor in {QUALITY_FLOORS_PATH.name}.")
 
 
 if __name__ == "__main__":

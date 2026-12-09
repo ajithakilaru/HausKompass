@@ -3,6 +3,7 @@
 import json
 from collections.abc import Callable
 from datetime import date
+from typing import Any
 
 import altair as alt
 import pandas as pd
@@ -319,7 +320,7 @@ def _memory(args: dict, result: dict) -> None:
     st.caption(t(MEMORY_STATUS[status]) if status in MEMORY_STATUS else status)
 
 
-_VIEWS: dict[str, Callable[[dict, object], None]] = {
+_VIEWS: dict[str, Callable[[dict, Any], None]] = {
     "calculate_date": _calculated_date,
     "check_working_day": _working_day,
     "calculate": _calculation,

@@ -31,6 +31,8 @@ from document_assistant.languages import LANGUAGES
 from document_assistant.pdf_reader import extract_pdf_text
 from document_assistant.rag_evaluation import (
     DOCUMENTS_DIRECTORY,
+    QUALITY_FLOORS_PATH,
+    below_floors,
     build_evaluation_library,
     evaluate_case,
 )
@@ -295,6 +297,28 @@ class LibraryDetailsTests(unittest.TestCase):
             build_evaluation_library(library_path)
 
             self.assertEqual(len(list_saved_extractions(library_path)), 19)
+
+
+class QualityFloorTests(unittest.TestCase):
+    def test_a_run_fails_only_on_a_metric_below_its_floor_or_without_a_score(self) -> None:
+        floors = {"faithfulness": 0.8, "answer_correctness": 0.8, "context_recall": 0.9}
+        averages = {"faithfulness": 0.8, "answer_correctness": 0.79, "context_recall": None}
+
+        self.assertEqual(
+            below_floors(averages, floors),
+            [
+                "Answer correctness: 0.79 is below the floor of 0.80",
+                "Context recall: – is below the floor of 0.90",
+            ],
+        )
+        self.assertEqual(below_floors({"faithfulness": 0.95}, {"faithfulness": 0.8}), [])
+
+    def test_the_floors_in_ci_are_scores_of_metrics_the_evaluation_has(self) -> None:
+        floors = json.loads(QUALITY_FLOORS_PATH.read_text(encoding="utf-8"))["floors"]
+
+        self.assertTrue(floors)
+        self.assertLessEqual(set(floors), set(METRICS))
+        self.assertTrue(all(0 < floor <= 1 for floor in floors.values()))
 
 
 class StabilityTests(unittest.TestCase):

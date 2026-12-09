@@ -18,6 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, timedelta
 from threading import Lock
+from typing import cast
 
 from langchain_core.tools import BaseTool, tool
 
@@ -104,7 +105,8 @@ def parse_holidays(payload: object) -> list[Holiday]:
                 if item.get("global") or not item.get("counties")
                 else frozenset(code.removeprefix("DE-") for code in item["counties"]),
             )
-            for item in payload
+            # Any other shape fails below, as TypeError, KeyError, or the like.
+            for item in cast(list[dict], payload)
             if "Public" in (item.get("types") or ["Public"])
         ]
     except (KeyError, TypeError, ValueError, AttributeError) as error:

@@ -18,6 +18,7 @@ Two rules are kept here, in the one place that writes:
 Amounts are decimal numbers, never floats, and are stored as text.
 """
 
+import hashlib
 import json
 import re
 from contextlib import closing
@@ -40,7 +41,7 @@ from document_assistant.business_documents import (
     SourcedValue,
 )
 from document_assistant.business_profile import TOO_LONG
-from document_assistant.document_store import DATABASE_PATH, _connect, initialize_database
+from document_assistant.document_store import DATABASE_PATH, _connect, initialize_database, write_transaction
 
 INVOICE = "invoice"
 CREDIT_NOTE = "credit_note"
@@ -145,7 +146,13 @@ NEEDS_CONFIRMATION = "An invoice is marked as paid only when you confirm that it
 BAD_PART = "The part paid must be more than 0 and less than the total."
 NO_STATUS_FOR_REMINDER = "A reminder has no payment status of its own; set it on the invoice it is about."
 HAS_PAYMENTS = "This invoice has recorded payments: its status follows them. Reverse a payment to change it."
+CHANGED_MEANWHILE = (
+    "This invoice was changed elsewhere while it was open here. The latest "
+    "values are shown now; enter your corrections again."
+)
+
 PROBLEMS = (
+    CHANGED_MEANWHILE,
     BAD_DATE,
     BAD_PERIOD,
     BAD_AMOUNT,
@@ -406,7 +413,7 @@ def set_found_direction(document_id: str, direction: str, why: str, database_pat
     if direction not in (INCOMING, OUTGOING):
         raise ValueError("A direction found is incoming or outgoing.")
     initialize_database(database_path)
-    with closing(_connect(database_path)) as connection, connection:
+    with write_transaction(database_path) as connection:
         row = connection.execute(
             "SELECT category, direction, review_status, metadata_json FROM business_documents WHERE document_id = ?",
             (document_id,),
@@ -444,7 +451,7 @@ def fill_invoice_gaps(
     Each value added is a line of the invoice's history.
     """
     initialize_database(database_path)
-    with closing(_connect(database_path)) as connection, connection:
+    with write_transaction(database_path) as connection:
         row = connection.execute("SELECT data_json FROM invoices WHERE document_id = ?", (document_id,)).fetchone()
         if row is None:
             return []
@@ -497,6 +504,20 @@ def list_invoices(database_path: Path = DATABASE_PATH) -> list[Invoice]:
     return [_record(row) for row in rows]
 
 
+def invoice_version(invoice: Invoice) -> str:
+    """A fingerprint of what is saved for an invoice; any correction or change of status changes it."""
+    saved = (
+        invoice.kind,
+        invoice.direction,
+        invoice.vat_treatment,
+        sorted(invoice.values.items()),
+        invoice.payment_status,
+        invoice.paid_amount,
+        invoice.updated_at,
+    )
+    return hashlib.sha256(repr(saved).encode("utf-8")).hexdigest()
+
+
 def get_invoice(document_id: str, database_path: Path = DATABASE_PATH) -> Invoice | None:
     initialize_database(database_path)
     with closing(_connect(database_path)) as connection:
@@ -532,6 +553,7 @@ def correct_invoice(
     entries: dict[str, str],
     note: str = "",
     database_path: Path = DATABASE_PATH,
+    expected_version: str = "",
 ) -> list[str]:
     """Save what a person corrected; return the names of the fields that changed.
 
@@ -539,10 +561,32 @@ def correct_invoice(
     VAT_TREATMENT. Entries equal to what is stored change nothing. Raises
     InvoiceError, and saves nothing, if any changed entry is not
     well-formed.
+
+    The invoice is read and written in one transaction that holds the write
+    lock, so a correction saved meanwhile in another session is not undone:
+    only the fields changed here are applied, to the latest values. With
+    expected_version (invoice_version of the invoice the person corrected),
+    nothing is saved if the invoice was changed since: InvoiceError with
+    CHANGED_MEANWHILE.
     """
+    initialize_database(database_path)
+    with write_transaction(database_path) as connection:
+        return _correct(connection, document_id, entries, note, database_path, expected_version)
+
+
+def _correct(
+    connection: database.Connection,
+    document_id: str,
+    entries: dict[str, str],
+    note: str,
+    database_path: Path,
+    expected_version: str,
+) -> list[str]:
     invoice = get_invoice(document_id, database_path)
     if invoice is None:
         raise InvoiceError({"": "This invoice is no longer saved."})
+    if expected_version and invoice_version(invoice) != expected_version:
+        raise InvoiceError({"": CHANGED_MEANWHILE})
     problems: dict[str, str] = {}
     cleaned: dict[str, str] = {}
     choices = {
@@ -593,21 +637,20 @@ def correct_invoice(
     )
     kind = cleaned.get(KIND, invoice.kind)
     direction = cleaned.get(DIRECTION, invoice.direction)
-    with closing(_connect(database_path)) as connection, connection:
+    connection.execute(
+        "UPDATE invoices SET kind = ?, data_json = ?, updated_at = ? WHERE document_id = ?",
+        (kind, json.dumps(asdict(data), ensure_ascii=False), now, document_id),
+    )
+    if KIND in cleaned or DIRECTION in cleaned:
+        # A person decided what the document is: it counts as checked.
         connection.execute(
-            "UPDATE invoices SET kind = ?, data_json = ?, updated_at = ? WHERE document_id = ?",
-            (kind, json.dumps(asdict(data), ensure_ascii=False), now, document_id),
+            """
+            UPDATE business_documents SET category = ?, direction = ?, review_status = ?
+            WHERE document_id = ?
+            """,
+            (_category_after(invoice.category, kind, direction), direction, CONFIRMED, document_id),
         )
-        if KIND in cleaned or DIRECTION in cleaned:
-            # A person decided what the document is: it counts as checked.
-            connection.execute(
-                """
-                UPDATE business_documents SET category = ?, direction = ?, review_status = ?
-                WHERE document_id = ?
-                """,
-                (_category_after(invoice.category, kind, direction), direction, CONFIRMED, document_id),
-            )
-        _log(connection, document_id, changes)
+    _log(connection, document_id, changes)
     return list(cleaned)
 
 
@@ -624,7 +667,24 @@ def set_payment_status(
     "Paid" and "partially paid" need confirmed_by_user: evidence the app
     finds, such as a line of a bank record, is shown to the person and
     can be named in the note, but never sets the status by itself.
+
+    Read and written in one transaction that holds the write lock, as
+    correct_invoice is: a payment recorded meanwhile is seen.
     """
+    initialize_database(database_path)
+    with write_transaction(database_path) as connection:
+        _set_status(connection, document_id, status, confirmed_by_user, paid_amount, note, database_path)
+
+
+def _set_status(
+    connection: database.Connection,
+    document_id: str,
+    status: str,
+    confirmed_by_user: bool,
+    paid_amount: str,
+    note: str,
+    database_path: Path,
+) -> None:
     invoice = get_invoice(document_id, database_path)
     if invoice is None:
         raise InvoiceError({"": "This invoice is no longer saved."})
@@ -634,14 +694,13 @@ def set_payment_status(
         raise InvoiceError({PAYMENT_STATUS: NO_STATUS_FOR_REMINDER})
     if status in (PAID, PARTLY_PAID) and not confirmed_by_user:
         raise InvoiceError({PAYMENT_STATUS: NEEDS_CONFIRMATION})
-    with closing(_connect(database_path)) as connection:
-        recorded = connection.execute(
-            """
-            SELECT 1 FROM invoice_settlements WHERE reversed_at IS NULL AND (invoice_id = ? OR credit_note_id = ?)
-            LIMIT 1
-            """,
-            (document_id, document_id),
-        ).fetchone()
+    recorded = connection.execute(
+        """
+        SELECT 1 FROM invoice_settlements WHERE reversed_at IS NULL AND (invoice_id = ? OR credit_note_id = ?)
+        LIMIT 1
+        """,
+        (document_id, document_id),
+    ).fetchone()
     if recorded:
         raise InvoiceError({PAYMENT_STATUS: HAS_PAYMENTS})
     part = ""
@@ -661,12 +720,11 @@ def set_payment_status(
         changes.append(Change(now, PAID_AMOUNT, invoice.paid_amount, part, note))
     if not changes:
         return
-    with closing(_connect(database_path)) as connection, connection:
-        connection.execute(
-            "UPDATE invoices SET payment_status = ?, paid_amount = ?, updated_at = ? WHERE document_id = ?",
-            (status, part, now, document_id),
-        )
-        _log(connection, document_id, changes)
+    connection.execute(
+        "UPDATE invoices SET payment_status = ?, paid_amount = ?, updated_at = ? WHERE document_id = ?",
+        (status, part, now, document_id),
+    )
+    _log(connection, document_id, changes)
 
 
 def invoice_history(document_id: str, database_path: Path = DATABASE_PATH) -> list[Change]:

@@ -53,6 +53,16 @@ one transaction per database. What is given up is said by the step:
 - 14 -> 13 drops the accounts of the cash flow (the columns account and
   transfer_direction, and the account of an opening balance). The tables
   are empty in a Personal database; one that holds a transaction is refused.
+- 15 -> 14 drops the hashes of the passages stored with the vectors of
+  the saved documents. Nothing is lost: the vectors stay, and a newer app
+  embeds the documents again once.
+- 16 -> 15 drops the checkpoints of answers that wait for a decision. The
+  earlier app keeps its own copy of a paused answer (paused_answers), so
+  only an answer paused by the newer app is given up.
+- 17 -> 16 drops the full-text index of the passages. Nothing is lost: the
+  earlier app searches by meaning only, and a newer app fills it again.
+- 18 -> 17 drops when the deadlines of the calendar were marked done. They
+  stay marked done; only the date and time it happened are given up.
 
 The databases of business workspaces are never taken back: only a version
 of the app that knows workspaces opens them.
@@ -96,6 +106,24 @@ def _drop_cash_flow_accounts(connection: database.Connection) -> None:
     connection.execute("ALTER TABLE cash_flow_opening_balances DROP COLUMN account")
 
 
+def _drop_chunk_hashes(connection: database.Connection) -> None:
+    connection.execute("ALTER TABLE document_chunks DROP COLUMN text_hash")
+
+
+def _drop_graph_checkpoints(connection: database.Connection) -> None:
+    connection.execute("DROP TABLE IF EXISTS graph_writes")
+    connection.execute("DROP TABLE IF EXISTS graph_checkpoints")
+
+
+def _drop_keyword_index(connection: database.Connection) -> None:
+    connection.execute("DROP TABLE IF EXISTS chunk_search")
+
+
+def _drop_calendar_done_times(connection: database.Connection) -> None:
+    # Only when the deadlines were marked done; the marks themselves stay.
+    connection.execute("ALTER TABLE calendar_events DROP COLUMN done_at")
+
+
 def _drop_empty(connection: database.Connection, tables: tuple[str, ...]) -> None:
     for table in tables:
         if connection.execute(f"SELECT 1 FROM {table} LIMIT 1").fetchone():
@@ -129,6 +157,10 @@ ROLLBACKS: dict[int, Callable[[database.Connection], None]] = {
     12: _drop_document_texts,
     13: _drop_calendar_repeats,
     14: _drop_cash_flow_accounts,
+    15: _drop_chunk_hashes,
+    16: _drop_graph_checkpoints,
+    17: _drop_keyword_index,
+    18: _drop_calendar_done_times,
 }
 
 

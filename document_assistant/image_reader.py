@@ -24,9 +24,9 @@ class PreparedImage:
 def prepare_document_image(image_bytes: bytes) -> PreparedImage:
     """Normalize a photo for transcription and convert it to a one-page PDF."""
     try:
-        with Image.open(BytesIO(image_bytes)) as image:
+        with Image.open(BytesIO(image_bytes)) as opened:
             # Phone cameras store rotation in EXIF instead of rotating pixels.
-            image = ImageOps.exif_transpose(image).convert("RGB")
+            image = ImageOps.exif_transpose(opened).convert("RGB")
     except (UnidentifiedImageError, Image.DecompressionBombError, OSError) as error:
         raise ImageDocumentError(f"Could not read this image: {error}") from error
 
@@ -51,4 +51,5 @@ def _ocr_engine() -> RapidOCR:
 def read_image_text(jpeg_bytes: bytes) -> str:
     """Read a photo's text on this machine, so the photo is never uploaded."""
     result = _ocr_engine()(jpeg_bytes)
-    return "\n".join(result.txts or ())
+    # RapidOCR's result types differ by stage; the full run has the texts.
+    return "\n".join(getattr(result, "txts", None) or ())

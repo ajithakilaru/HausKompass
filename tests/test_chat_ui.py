@@ -31,13 +31,23 @@ def _chat_app(failure: str, database_path: str, restorable: bool = False) -> Non
     pii_masker = st.session_state.setdefault("masker", PiiMasker())
     messages = st.session_state.setdefault("messages", [])
 
-    def answer(history, retrieval_query, on_step, resume):
+    def answer(history, retrieval_query, on_step, resume, on_draft):
         st.session_state["sent_history"] = [type(message).__name__ for message in history]
         if failure == "pause":
-            from document_assistant.chat_graph import PendingConfirmation
+            from langgraph.checkpoint.base import empty_checkpoint
+
+            from document_assistant.chat_graph import CHECKPOINTER, PendingConfirmation
+            from document_assistant.checkpoint_store import DATABASE_KEY
 
             if resume is None:
                 name = pii_masker.mask("Frau Laura Beispiel")
+                # The paused graph, as the checkpointer keeps it in the database.
+                CHECKPOINTER.put(
+                    {"configurable": {"thread_id": "thread-1", "checkpoint_ns": "", DATABASE_KEY: Path(database_path)}},
+                    empty_checkpoint(),
+                    {},
+                    {},
+                )
                 return PendingConfirmation(
                     "thread-1",
                     [
@@ -47,10 +57,11 @@ def _chat_app(failure: str, database_path: str, restorable: bool = False) -> Non
                             '"page": null, "remind_days_before": 3}'
                         )
                     ],
+                    Path(database_path),
                 )
-            st.session_state["decision"] = (resume.pending.thread_id, resume.approved)
+            st.session_state["decision"] = (resume.pending.thread_id, list(resume.approved))
             return ChatAnswer(
-                text="It is in your calendar." if resume.approved else "Not added.",
+                text="It is in your calendar." if all(resume.approved) else "Not added.",
                 tool_calls=[],
                 sources=[],
             )
@@ -60,6 +71,9 @@ def _chat_app(failure: str, database_path: str, restorable: bool = False) -> Non
             raise KeyError("Brief an Laura Beispiel")
         on_step("model", ["calculate_date"])
         name = pii_masker.mask("Frau Laura Beispiel")
+        if failure == "draft":
+            # The model's first sentence, shown while it writes.
+            on_draft(f"{name} can cancel.")
         chat_answer = ChatAnswer(
             text=f"{name} can cancel until 20.11.2026.",
             tool_calls=[
@@ -139,6 +153,16 @@ class ChatUiTests(unittest.TestCase):
             args=(failure, str(self.database_path), restorable),
             default_timeout=30,
         )
+
+    def test_the_checked_answer_takes_the_place_of_the_draft(self) -> None:
+        app = self._app("draft").run()
+        app.chat_input[0].set_value("Can I cancel?").run()
+
+        self.assertEqual(len(app.exception), 0, app.exception)
+        shown = [element.value for element in app.markdown]
+        self.assertIn("Frau Laura Beispiel can cancel until 20.11.2026.", shown)
+        self.assertNotIn("Frau Laura Beispiel can cancel.", shown)
+        self.assertNotIn("Draft, still being checked …", [caption.value for caption in app.caption])
 
     def test_answer_shows_tool_calls_and_sources_unmasked(self) -> None:
         app = self._app().run()
@@ -224,7 +248,7 @@ class ChatUiTests(unittest.TestCase):
         next(b for b in app.button if b.label == "Add to calendar").click().run()
 
         self.assertEqual(len(app.exception), 0, app.exception)
-        self.assertEqual(app.session_state["decision"], ("thread-1", True))
+        self.assertEqual(app.session_state["decision"], ("thread-1", [True]))
         answer = app.session_state["messages"][1]
         self.assertEqual(answer["content"], "It is in your calendar.")
         self.assertFalse(app.chat_input[0].disabled)
@@ -237,7 +261,7 @@ class ChatUiTests(unittest.TestCase):
         app.chat_input[0].set_value("Remind me to cancel.").run()
         next(b for b in app.button if b.label == "Not now").click().run()
 
-        self.assertEqual(app.session_state["decision"], ("thread-1", False))
+        self.assertEqual(app.session_state["decision"], ("thread-1", [False]))
         self.assertEqual(app.session_state["messages"][1]["content"], "Not added.")
 
     def test_a_new_conversation_drops_a_paused_answer(self) -> None:
@@ -271,7 +295,7 @@ class ChatUiTests(unittest.TestCase):
         next(b for b in app.button if b.label == "Add to calendar").click().run()
 
         self.assertEqual(len(app.exception), 0, app.exception)
-        self.assertEqual(app.session_state["decision"], ("thread-1", True))
+        self.assertEqual(app.session_state["decision"], ("thread-1", [True]))
         self.assertEqual(app.session_state["messages"][1]["content"], "It is in your calendar.")
         # Answered: the next session starts with an empty chat.
         app = self._app("pause", restorable=True).run()

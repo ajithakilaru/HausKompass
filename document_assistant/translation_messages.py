@@ -38,6 +38,7 @@ def dynamic_messages() -> set[str]:
     from document_assistant.ai_events import ERROR_LABELS
     from document_assistant.analytics_ui import PERIODS
     from document_assistant.app_settings import ANSWER_STYLES, REFUSALS
+    from document_assistant.business_actions_ui import DEADLINE_DONE_NOTE
     from document_assistant.business_classifier import VALUE_LABELS
     from document_assistant.business_dashboard_ui import NOT_ACCOUNTING
     from document_assistant.business_documents import (
@@ -128,6 +129,7 @@ def dynamic_messages() -> set[str]:
     from document_assistant.document_library_ui import ALL_CATEGORIES
     from document_assistant.evaluation_cases import METRIC_DESCRIPTIONS, METRICS
     from document_assistant.first_steps_ui import FIRST_STEPS
+    from document_assistant.help_topics import GROUPS, MORE
     from document_assistant.help_ui import EXAMPLE_QUESTIONS, PAGE_QUESTIONS
     from document_assistant.insurance_review import PRIORITIES
     from document_assistant.invoice_cash_ui import DIRECTION_NOTE, DONE_NOTE, MATCH_NOTE, NOT_DONE_NOTE
@@ -144,6 +146,7 @@ def dynamic_messages() -> set[str]:
         TREATMENT_LABELS,
     )
     from document_assistant.invoices import PROBLEMS as INVOICE_PROBLEMS
+    from document_assistant.invoices_ui import DUE_DONE_NOTE
     from document_assistant.knowledge_base import KNOWLEDGE_NOTICE
     from document_assistant.prompt_injection import BLOCKED_QUESTION_MESSAGE
     from document_assistant.scope_guard import DECLINED_MESSAGES
@@ -180,6 +183,8 @@ def dynamic_messages() -> set[str]:
         *RECURRING_PROBLEMS,
         *PAYMENT_PROBLEMS,
         DONE_NOTE,
+        DEADLINE_DONE_NOTE,
+        DUE_DONE_NOTE,
         NOT_DONE_NOTE,
         DIRECTION_NOTE,
         MATCH_NOTE,
@@ -290,6 +295,8 @@ def dynamic_messages() -> set[str]:
         *(question for questions in PAGE_QUESTIONS.values() for question in questions),
         *(text for step in FIRST_STEPS for text in (step.label, step.how)),
         KNOWLEDGE_NOTICE,
+        *GROUPS,
+        MORE,
         BLOCKED_QUESTION_MESSAGE,
         *AI_ERROR_MESSAGES,
         *DECLINED_MESSAGES.values(),

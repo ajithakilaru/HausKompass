@@ -1,10 +1,11 @@
 """A saved letter shown page by page, with the part an answer comes from marked.
 
-Used for the sources of a chat answer and for the source of a deadline.
+Used for the sources of a chat answer and for the source of a deadline,
+and for the values of an invoice in the cash table, on several pages.
 """
 
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 
 import streamlit as st
@@ -163,6 +164,21 @@ def render_document_preview(
     highlights: Sequence[str] = (),
 ) -> None:
     """The saved letter, page by page, with highlights on the given page."""
+    render_marked_document(document_id, note, key, {page: highlights} if page and highlights else {}, page)
+
+
+def render_marked_document(
+    document_id: str,
+    note: str,
+    key: str,
+    marks: Mapping[int, Sequence[str]],
+    page: int | None = None,
+) -> None:
+    """The saved letter, page by page, with the texts of marks highlighted on their pages (from 1).
+
+    The pages with marks, and page if given, are marked "▶" also where no text could be highlighted.
+    """
+    marks = {page: list(texts) for page, texts in marks.items() if texts}
     try:
         document = get_document(document_id)
     except database.Error as error:
@@ -185,12 +201,12 @@ def render_document_preview(
     try:
         rendered = render_pdf_pages(
             document.pdf_bytes,
-            highlights={page: highlights} if page and highlights else None,
+            highlights=marks or None,
         )
     except PdfDocumentError as error:
         st.error(str(error))
         return
-    unmarked = bool(page and highlights) and not rendered.marked
+    unmarked = bool(marks) and not rendered.marked
     if unmarked:
         st.info(
             t(
@@ -200,7 +216,7 @@ def render_document_preview(
         )
     for number, image in enumerate(rendered.images, start=1):
         caption = t("page {page}", page=number)
-        st.image(image, caption=f"▶ {caption}" if number == page else caption)
+        st.image(image, caption=f"▶ {caption}" if number in marks or number == page else caption)
     if rendered.page_count > len(rendered.images):
         st.caption(
             t(
@@ -209,7 +225,7 @@ def render_document_preview(
             )
         )
     if unmarked:
-        st.text("\n".join(highlights))
+        st.text("\n".join(text for texts in marks.values() for text in texts))
 
 
 def render_answer_source(

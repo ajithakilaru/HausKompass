@@ -57,7 +57,7 @@ class FormSpec:
     fields: tuple[FormFieldSpec, ...]
     # What the form is for and what the app does not do; translated.
     note: str
-    # An official PDF of the form can be uploaded and filled in.
+    # A blank PDF of the form can be uploaded and filled in: fillable, or printed with lines to write on.
     takes_pdf: bool = False
     # For Gewerbetreibende only.
     trade_only: bool = False
@@ -111,7 +111,7 @@ _REGISTER = (
         "Trading name, if it differs from the legal name",
         "3 Name des Geschäfts (Geschäftsbezeichnung)",
         "business_name",
-        pdf=r"name des gesch|geschäftsbezeichnung",
+        pdf=r"name des gesch|geschäftsbezeichnung|betriebsbezeichnung|firmenname",
     ),
 )
 _PERSON = (
@@ -130,9 +130,9 @@ _PERSON = (
         help="Your private address. The app does not take it from the business address.",
     ),
 )
-_SIGNED = FormFieldSpec(
-    "signed_on", "Date of signing", "Datum", "today", required=True, check="date", pdf=r"^(?:\d+\s*)?datum$"
-)
+# "Datum", or "Ort, Datum" as a flat form prints it.
+_SIGNED_ON = r"^(?:\d+\s*)?(?:ort,?\s*(?:und\s*)?)?datum$"
+_SIGNED = FormFieldSpec("signed_on", "Date of signing", "Datum", "today", required=True, check="date", pdf=_SIGNED_ON)
 
 GEWA1 = FormSpec(
     "gewa1",
@@ -288,7 +288,7 @@ GEWA2 = FormSpec(
             check="address",
             shown_if=("change", (RELOCATION,)),
             confirm=True,
-            pdf=r"^(?:15\s*)?betriebsst",
+            pdf=r"^(?:15\s*)?betriebsst|betriebsstätte \(neu\)",
             help="The address after the move. The app does not know it: enter it and confirm it.",
         ),
         FormFieldSpec(
@@ -299,7 +299,7 @@ GEWA2 = FormSpec(
             required=True,
             check="address",
             shown_if=("change", (RELOCATION,)),
-            pdf=r"frühere betriebsst",
+            pdf=r"frühere betriebsst|betriebsstätte \(bisher\)",
         ),
         FormFieldSpec(
             "site_address",
@@ -309,7 +309,7 @@ GEWA2 = FormSpec(
             required=True,
             check="address",
             shown_if=("change", (NEW_ACTIVITY, OTHER_CHANGE)),
-            pdf=r"^(?:15\s*)?betriebsst",
+            pdf=r"^(?:15\s*)?betriebsst|betriebsstätte \(neu\)",
         ),
         FormFieldSpec(
             "new_activity",
@@ -318,7 +318,7 @@ GEWA2 = FormSpec(
             required=True,
             shown_if=("change", (NEW_ACTIVITY,)),
             confirm=True,
-            pdf=r"neu ausgeübte",
+            pdf=r"neu ausgeübte|tätigkeit nach der änderung",
         ),
         FormFieldSpec(
             "continued_activity",
@@ -389,10 +389,16 @@ SUPPLIER = FormSpec(
             "Proprietor's legal name (first and last name)",
             fact="owner_name",
             required=True,
+            pdf=r"^inhaber",
             help="An Einzelunternehmen is its owner: contracts and invoices are in this name.",
         ),
-        FormFieldSpec("trading_name", "Trading name, if it differs from the legal name", fact="business_name"),
-        FormFieldSpec("legal_form", "Legal form", fact="legal_form", required=True),
+        FormFieldSpec(
+            "trading_name",
+            "Trading name, if it differs from the legal name",
+            fact="business_name",
+            pdf=r"firmenname|^firma\b|geschäftsbezeichnung|betriebsbezeichnung",
+        ),
+        FormFieldSpec("legal_form", "Legal form", fact="legal_form", required=True, pdf=r"rechtsform"),
         *_ADDRESS,
         FormFieldSpec(
             "in_register",
@@ -402,9 +408,20 @@ SUPPLIER = FormSpec(
             options=(*YES_NO, (UNKNOWN, "I don't know")),
         ),
         FormFieldSpec(
-            "register_entry", "Place and number of the register entry", required=True, shown_if=("in_register", (YES,))
+            "register_entry",
+            "Place and number of the register entry",
+            required=True,
+            shown_if=("in_register", (YES,)),
+            pdf=r"registernummer|handelsregister",
         ),
-        FormFieldSpec("tax_number", "Tax number (Steuernummer)", fact="tax_number", required=True, check="tax_number"),
+        FormFieldSpec(
+            "tax_number",
+            "Tax number (Steuernummer)",
+            fact="tax_number",
+            required=True,
+            check="tax_number",
+            pdf=r"steuernummer|steuer-nr",
+        ),
         FormFieldSpec(
             "small_business",
             "Small-business rule (Kleinunternehmerregelung, § 19 UStG)",
@@ -414,16 +431,22 @@ SUPPLIER = FormSpec(
             required=True,
         ),
         FormFieldSpec(
-            "vat_id", "VAT ID (USt-IdNr.)", fact="vat_id", check="vat_id", shown_if=("small_business", (NO, UNKNOWN))
+            "vat_id",
+            "VAT ID (USt-IdNr.)",
+            fact="vat_id",
+            check="vat_id",
+            shown_if=("small_business", (NO, UNKNOWN)),
+            pdf=r"ust-?id|umsatzsteuer-?identifikation",
         ),
-        FormFieldSpec("iban", "IBAN", fact="iban", required=True, check="iban"),
-        FormFieldSpec("account_holder", "Account holder", required=True),
-        FormFieldSpec("email", "Business e-mail", fact="email", required=True, check="email"),
-        FormFieldSpec("phone", "Phone", fact="phone", check="phone"),
-        FormFieldSpec("signed_on", "Date of signing", fact="today", required=True, check="date"),
+        FormFieldSpec("iban", "IBAN", fact="iban", required=True, check="iban", pdf=r"\biban\b"),
+        FormFieldSpec("account_holder", "Account holder", required=True, pdf=r"kontoinhaber"),
+        FormFieldSpec("email", "Business e-mail", fact="email", required=True, check="email", pdf=r"e-?mail"),
+        FormFieldSpec("phone", "Phone", fact="phone", check="phone", pdf=r"telefon"),
+        FormFieldSpec("signed_on", "Date of signing", fact="today", required=True, check="date", pdf=_SIGNED_ON),
     ),
-    "The details a customer asks of a new supplier. Customers use their own forms: copy the values into "
-    "theirs. The app sends nothing.",
+    "The details a customer asks of a new supplier. Customers use their own forms: upload the customer's "
+    "form to fill it in, or copy the values into it. The app sends nothing.",
+    takes_pdf=True,
 )
 
 THIRD_PARTY = "third_party"
@@ -432,15 +455,33 @@ CLAIM = FormSpec(
     "claim",
     "Insurance claim notification",
     (
-        FormFieldSpec("insurer", "Insurer", fact="insurer", required=True),
-        FormFieldSpec("policy_number", "Policy number", fact="policy_number", required=True),
-        FormFieldSpec("policyholder", "Policyholder", fact="policyholder", required=True),
+        FormFieldSpec("insurer", "Insurer", fact="insurer", required=True, pdf=r"^versicherer\b|^versicherung\b"),
+        FormFieldSpec(
+            "policy_number",
+            "Policy number",
+            fact="policy_number",
+            required=True,
+            pdf=r"versicherungs-?(?:nummer|schein)|police|vertragsnummer",
+        ),
+        FormFieldSpec(
+            "policyholder",
+            "Policyholder",
+            fact="policyholder",
+            required=True,
+            pdf=r"versicherungsnehmer|^name\s*/\s*firma|^firma\b",
+        ),
         *_ADDRESS,
-        FormFieldSpec("phone", "Phone", fact="phone", check="phone"),
-        FormFieldSpec("email", "Business e-mail", fact="email", check="email"),
-        FormFieldSpec("loss_date", "Date of the damage", required=True, check="date"),
-        FormFieldSpec("loss_place", "Place of the damage", required=True),
-        FormFieldSpec("what_happened", "What happened", required=True),
+        FormFieldSpec("phone", "Phone", fact="phone", check="phone", pdf=r"telefon"),
+        FormFieldSpec("email", "Business e-mail", fact="email", check="email", pdf=r"e-?mail"),
+        FormFieldSpec(
+            "loss_date",
+            "Date of the damage",
+            required=True,
+            check="date",
+            pdf=r"schadentag|schadendatum|datum des schadens",
+        ),
+        FormFieldSpec("loss_place", "Place of the damage", required=True, pdf=r"schadenort|ort des schadens"),
+        FormFieldSpec("what_happened", "What happened", required=True, pdf=r"hergang|schadenschilderung"),
         FormFieldSpec(
             "who",
             "Who suffered the damage?",
@@ -449,15 +490,26 @@ CLAIM = FormSpec(
             options=((THIRD_PARTY, "Someone else"), (OWN_PROPERTY, "The business itself")),
         ),
         FormFieldSpec(
-            "third_party", "Name and address of the injured party", required=True, shown_if=("who", (THIRD_PARTY,))
+            "third_party",
+            "Name and address of the injured party",
+            required=True,
+            shown_if=("who", (THIRD_PARTY,)),
+            pdf=r"anspruchsteller|geschädigte",
         ),
-        FormFieldSpec("amount", "Estimated amount of the damage"),
+        FormFieldSpec("amount", "Estimated amount of the damage", pdf=r"schadenhöhe|höhe des schadens|betrag"),
         FormFieldSpec("police", "Was the police informed?", kind=CHOICE, options=YES_NO, required=True),
-        FormFieldSpec("police_reference", "File reference of the police", required=True, shown_if=("police", (YES,))),
-        FormFieldSpec("signed_on", "Date of signing", fact="today", required=True, check="date"),
+        FormFieldSpec(
+            "police_reference",
+            "File reference of the police",
+            required=True,
+            shown_if=("police", (YES,)),
+            pdf=r"polizei",
+        ),
+        FormFieldSpec("signed_on", "Date of signing", fact="today", required=True, check="date", pdf=_SIGNED_ON),
     ),
     "What an insurer needs to know about a damage. The app prepares the notification and sends nothing: "
     "you report the claim to the insurer yourself. It does not say whether the damage is covered.",
+    takes_pdf=True,
 )
 
 ELSTER = FormSpec(

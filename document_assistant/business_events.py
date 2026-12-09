@@ -20,7 +20,7 @@ Everything is in the database of the workspace the document is in.
 """
 
 import json
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from contextlib import closing
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime, timedelta
@@ -164,6 +164,8 @@ CHANGE_LABELS = {
     "priority": "Priority",
 }
 PAID_NOTE = "The invoice was marked as paid."
+# The events that ask for an invoice to be paid; Done on one records the payment (business_actions_ui.py).
+PAYMENT_EVENTS = (INVOICE_PAYMENT, CUSTOMER_PAYMENT)
 
 
 class EventError(ValueError):
@@ -450,6 +452,61 @@ def reopen_event(event_id: int, note: str = "", database_path: Path = DATABASE_P
     _set_status(event_id, TO_DO, note, database_path)
 
 
+def completions(database_path: Path = DATABASE_PATH) -> dict[int, EventChange]:
+    """When each event was completed (UTC), with the note: its latest change of status to completed."""
+    initialize_database(database_path)
+    with closing(_connect(database_path)) as connection:
+        rows = connection.execute(
+            """
+            SELECT event_id, changed_at, change, old_value, new_value, note FROM business_event_changes
+            WHERE change = 'status' AND new_value = ? ORDER BY change_id
+            """,
+            (COMPLETED,),
+        ).fetchall()
+    # The latest of an event comes last and is kept.
+    return {
+        row["event_id"]: EventChange(row["changed_at"], row["change"], row["old_value"], row["new_value"], row["note"])
+        for row in rows
+    }
+
+
+def complete_payment_events(
+    document_ids: Collection[str], note: str = PAID_NOTE, database_path: Path = DATABASE_PATH
+) -> int:
+    """Complete, now, the open payment events of these documents (an invoice and its reminders); how many.
+
+    So the time an invoice was marked paid is the time its event was
+    completed, and not the time the next page that syncs the events is opened.
+    """
+    found = [
+        event
+        for event in list_events(database_path)
+        if event.event_type in PAYMENT_EVENTS
+        and event.document_id in document_ids
+        and event.status not in (COMPLETED, DISMISSED)
+    ]
+    for event in found:
+        complete_event(event.event_id, note, database_path)
+    return len(found)
+
+
+def reopen_payment_events(document_ids: Collection[str], note: str, database_path: Path = DATABASE_PATH) -> int:
+    """Open again the payment events of these documents that were completed because the invoice was paid."""
+    completed = completions(database_path)
+    found = [
+        event
+        for event in list_events(database_path)
+        if event.event_type in PAYMENT_EVENTS
+        and event.document_id in document_ids
+        and event.status == COMPLETED
+        and (done := completed.get(event.event_id)) is not None
+        and done.note == PAID_NOTE
+    ]
+    for event in found:
+        reopen_event(event.event_id, note, database_path)
+    return len(found)
+
+
 def snooze_event(
     event_id: int,
     until: date,
@@ -515,6 +572,12 @@ def follow_source(
     event = _saved(event_id, database_path)
     if event.status in (DISMISSED, COMPLETED):
         return
+    if source is not None and source.subject != event.subject:
+        # The amount still to pay changes with a payment or a reminder; it is not a change a person made.
+        with closing(_connect(database_path)) as connection, connection:
+            connection.execute(
+                "UPDATE business_events SET subject = ? WHERE event_id = ?", (source.subject, event_id)
+            )
     if completed_note:
         _change(
             event_id, "status", event.status, COMPLETED, completed_note,

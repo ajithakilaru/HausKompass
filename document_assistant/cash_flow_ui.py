@@ -330,6 +330,15 @@ def _render_history(transaction: Transaction) -> None:
 def _render_summary(transactions: list[Transaction], today: date) -> None:
     found = totals(transactions)
     balance = balance_on(today)
+    # These are all-time figures; the Overview tab below has a period of its own.
+    first_day = min(transaction.transaction_date for transaction in transactions)
+    st.caption(
+        t(
+            "All your transactions, {start} – {end}. The Overview below shows the period you choose there.",
+            start=f"{first_day:%d.%m.%Y}",
+            end=f"{max(today, first_day):%d.%m.%Y}",
+        )
+    )
     for currency, sums in found.items():
         first, second, third, fourth = st.columns(4)
         first.metric(t("Operating income"), money(sums.operating_income, currency))
@@ -527,6 +536,8 @@ def _render_list() -> None:
 
 def render_cash_flow_page(today: date | None = None) -> None:
     today = today or date.today()
+    # Wide, so the tables and the figures side by side fit without being cut off.
+    st.set_page_config(layout="wide")
     st.title(t("Cash flow"))
     st.caption(t(NOT_BOOKKEEPING))
     try:

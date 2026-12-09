@@ -83,9 +83,9 @@ from document_assistant.business_events import (
     scanned_documents,
 )
 from document_assistant.business_rules import objection_deadline
-from document_assistant.document_store import DATABASE_PATH, get_document
+from document_assistant.document_store import DATABASE_PATH, get_document, resolve_database_path
 from document_assistant.due_dates import add_to_date, next_yearly_date
-from document_assistant.invoice_checks import _key, follow_ups, original_of
+from document_assistant.invoice_checks import _key, amount_to_pay, follow_ups, original_of
 from document_assistant.invoice_reading import CALCULATED as CALCULATED_SOURCE
 from document_assistant.invoices import (
     INVOICE,
@@ -98,6 +98,7 @@ from document_assistant.invoices import (
     written_dates,
 )
 from document_assistant.pdf_reader import PdfDocumentError, extract_pdf_text
+from document_assistant.sync_guard import run_when_changed
 
 _Line = tuple[int, str]
 
@@ -179,6 +180,7 @@ class _Finder:
         offsets: tuple[int, ...] = (7, 1),
         flags: tuple[str, ...] = (),
         rule: tuple[str, str] = ("", ""),
+        detail: str = "",
     ) -> None:
         if self.review:
             confidence, flags = confidence - 0.2, (*flags, FLAG_REVIEW)
@@ -188,7 +190,7 @@ class _Finder:
                 event_type=event_type,
                 document_id=self.document.document_id,
                 filename=self.document.filename,
-                subject=_subject(self.document),
+                subject=" · ".join(part for part in (_subject(self.document), detail) if part),
                 page=page,
                 passage=passage,
                 trigger_date=trigger,
@@ -326,10 +328,18 @@ def _stated_cancellation(
             finder.add(CANCELLATION, page, line, day, trigger=trigger, offsets=EARLY_OFFSETS)
 
 
+_AMOUNT = re.compile(r"\d{1,3}(?:\.\d{3})*,\d{2}\s?(?:€|EUR\b)")
+
+
 def _payments(finder: _Finder, lines: list[_Line]) -> None:
     """Amounts a contract asks to pay by a day: a deposit, a one-off fee. Not the last day to cancel."""
     for page, line, day in _dated(lines, _DUE, without=f"{_CANCEL}|{_PRICE}"):
-        finder.add(CONTRACT_PAYMENT, page, line, day, priority=HIGH, offsets=URGENT_OFFSETS)
+        # The amount, as the line writes it, is shown with the event: "Kaution: 1.260,00 EUR".
+        amount = _AMOUNT.search(line)
+        finder.add(
+            CONTRACT_PAYMENT, page, line, day, priority=HIGH, offsets=URGENT_OFFSETS,
+            detail=amount.group(0) if amount else "",
+        )  # fmt: skip
 
 
 def _requests(finder: _Finder, lines: list[_Line]) -> None:
@@ -402,7 +412,8 @@ def invoice_events(invoices: list[Invoice]) -> list[NewEvent]:
         calculated = source is not None and source.label == CALCULATED_SOURCE
         corrected = "due_date" in shown.corrected
         party = invoice.value("supplier" if invoice.direction == INCOMING else "customer")
-        parts = [number, party, money(invoice.total, invoice.currency)]
+        # What is still to pay, as the Invoices page shows it: after part payments, with a reminder's fees.
+        parts = [number, party, money(amount_to_pay(invoice, invoices), invoice.currency)]
         events.append(
             NewEvent(
                 key=_invoice_key(event_type, invoice, number),
@@ -471,8 +482,19 @@ def sync_business_events(
     Documents are looked through when they are added. This catches the
     rest, from the saved PDF: documents added before events existed.
     Invoices are compared each time, because their due date and payment
-    status can change.
+    status can change. Skipped when nothing was written since the last
+    sync for the same day and person (sync_guard.py).
     """
+    return run_when_changed(
+        "business_events",
+        resolve_database_path(database_path),
+        lambda: _sync_business_events(responsible, today, database_path),
+        responsible,
+        today or date.today(),
+    )
+
+
+def _sync_business_events(responsible: str, today: date | None, database_path: Path) -> int:
     scanned = scanned_documents(database_path)
     added = 0
     for document in list_business_documents(database_path):

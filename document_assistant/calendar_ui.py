@@ -26,6 +26,7 @@ from document_assistant.document_extraction import (
     DocumentExtraction,
 )
 from document_assistant.i18n import t
+from document_assistant.shown_time import date_and_time
 from document_assistant.source_preview import (
     render_document_preview,
     source_label,
@@ -86,8 +87,12 @@ def render_deadline_reminders(include_upcoming: bool = True) -> None:
             )
 
 
-def _render_due_soon(events: list[CalendarEvent], today: date) -> None:
-    """Every open date in the next DUE_SOON_DAYS days, each date of a repeating deadline too."""
+def _render_due_soon(events: list[CalendarEvent], today: date, overdue: list[CalendarEvent] | None = None) -> None:
+    """Every open date in the next DUE_SOON_DAYS days, each date of a repeating deadline too.
+
+    overdue are open deadlines whose day has passed, listed above them: the
+    Action center's, which the reminders at the top of the page do not show.
+    """
     last_day = today + timedelta(days=DUE_SOON_DAYS - 1)
     due = sorted(
         (
@@ -100,6 +105,15 @@ def _render_due_soon(events: list[CalendarEvent], today: date) -> None:
         key=lambda entry: (entry[0], entry[1].title),
     )
     with st.container(border=True):
+        if overdue:
+            st.subheader(t("Overdue"), anchor=False)
+            st.markdown(
+                "\n".join(
+                    f"- **{event.due_date:%d.%m.%Y}** ({when_due(event.days_until(today))}): {event.title}"
+                    f" · 📄 {_source(event)}"
+                    for event in sorted(overdue, key=lambda event: (event.due_date, event.title))
+                )
+            )
         st.subheader(t("Due in the next 30 days"), anchor=False)
         if not due:
             st.caption(t("Nothing is due in the next 30 days."))
@@ -336,12 +350,23 @@ def _render_source_document(event: CalendarEvent) -> None:
     )
 
 
+def done_text(event: CalendarEvent) -> str:
+    """That a deadline is done, and when it was marked done where that is known."""
+    if not event.done_at:
+        return t("done")
+    day, time = date_and_time(event.done_at)
+    return t("done on {date} at {time}", date=day, time=time)
+
+
 def _render_event_row(event: CalendarEvent, today: date) -> None:
     date_column, text_column, done_column, delete_column = st.columns([2, 6, 2, 2])
     date_column.markdown(f"**{event.due_date:%d.%m.%Y}**")
-    status = t("done") if event.done else when_due(event.days_until(today))
+    status = done_text(event) if event.done else when_due(event.days_until(today))
     if event.repeats:
         status += f" · 🔁 {repeat_label(event.repeats)}"
+        if event.done_at:
+            day, time = date_and_time(event.done_at)
+            status += " · " + t("last marked done on {date} at {time}", date=day, time=time)
     with text_column:
         st.markdown(event.title)
         source_link(
@@ -388,7 +413,8 @@ def render_calendar_page(extra_events: list[CalendarEvent] | None = None) -> Non
         st.error(t("Could not load your calendar: {error}", error=error))
         return
     if events or extra_events:
-        _render_due_soon([*events, *(extra_events or [])], today)
+        overdue = [event for event in extra_events or [] if not event.done and event.days_until(today) < 0]
+        _render_due_soon([*events, *(extra_events or [])], today, overdue)
     _render_upcoming_reminders(events, today)
 
     st.session_state.setdefault("calendar_month", (today.year, today.month))
@@ -411,12 +437,14 @@ def render_calendar_page(extra_events: list[CalendarEvent] | None = None) -> Non
         )
 
     if not events:
-        st.info(
-            t(
-                "Your calendar is empty. Upload a document and confirm its "
-                "deadlines under “Add deadlines to your calendar”."
+        # The Action center's deadlines are in the month view: it is not empty then.
+        if not extra_events:
+            st.info(
+                t(
+                    "Your calendar is empty. Upload a document and confirm its "
+                    "deadlines under “Add deadlines to your calendar”."
+                )
             )
-        )
         return
 
     open_events = [event for event in events if not event.done]

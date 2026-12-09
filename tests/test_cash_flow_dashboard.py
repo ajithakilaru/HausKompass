@@ -435,6 +435,9 @@ class PageTests(_DashboardTestCase):
         # The figures of the Transactions tab are still there, under their own names.
         self.assertEqual(metrics["Operating income"], "732,50 EUR")
         shown = self._shown(app)
+        # Each set of figures says which period it is about: all transactions, or the one chosen.
+        self.assertIn("All your transactions, ", shown)
+        self.assertIn("the period chosen above.", shown)
         self.assertIn("Nothing was entered before 01.11.2026", "\n".join(element.value for element in app.caption))
         self.assertIn("Income and expenses by month", shown)
         self.assertIn("Cumulative net cash movement", shown)

@@ -14,7 +14,7 @@ else:
   policies (contracts.py).
 
 A value from a document counts as confirmed only when a person has
-confirmed that document on the Inbox page or linked it to the profile.
+confirmed that document in the inbox or linked it to the profile.
 Otherwise the form asks for confirmation before it uses the value.
 
 Nothing is derived that no source states. There is no home address, no
@@ -40,6 +40,7 @@ from document_assistant.business_forms import Candidate
 from document_assistant.business_profile import (
     LEGAL_FORM_LABEL,
     NO,
+    UNKNOWN,
     YES,
     BusinessProfile,
     linked_documents,
@@ -108,7 +109,8 @@ def profile_facts(profile: BusinessProfile, today: date) -> Facts:
         "email": profile.email,
         "phone": profile.phone,
         "small_business": profile.small_business,
-        "commercial_register": profile.commercial_register,
+        # "I don't know" is no answer for a form: the field asks for one.
+        "commercial_register": "" if profile.commercial_register == UNKNOWN else profile.commercial_register,
         "today": f"{today:%d.%m.%Y}",
     }
     return {name: [Candidate(value, PROFILE_SOURCE, confirmed=True)] for name, value in values.items() if value}
@@ -257,6 +259,38 @@ def _policy_facts(database_path: Path) -> Facts:
     return facts
 
 
+def document_as_of(documents: list[BusinessDocument]) -> dict[str, str]:
+    """The latest date each document states, as ISO text; when it was added if it states none."""
+    as_of = {}
+    for document in documents:
+        days = [day for value in document.metadata.dates for day in written_dates(value.value)]
+        as_of[document.document_id] = max(days).isoformat() if days else document.added_at[:10]
+    return as_of
+
+
+def newest_registration(facts: Facts, registrations: dict[str, str]) -> Facts:
+    """Of what several registration documents state for a fact, what the newest of them states.
+
+    registrations are the dates of the registration documents (document_as_of).
+    A Gewerbeummeldung says what holds now: the address the earlier
+    Gewerbeanmeldung names is replaced, not in conflict with it. A value of
+    a document a person confirmed is always kept.
+    """
+    for name, candidates in facts.items():
+        older = [
+            candidate for candidate in candidates if candidate.document_id in registrations and not candidate.confirmed
+        ]
+        if len({candidate.document_id for candidate in older}) < 2:
+            continue
+        newest = max(registrations[candidate.document_id] for candidate in older)
+        facts[name] = [
+            candidate
+            for candidate in candidates
+            if candidate not in older or registrations[candidate.document_id] == newest
+        ]
+    return facts
+
+
 def document_facts(database_path: Path = DATABASE_PATH) -> Facts:
     """What the business documents and the policies of the open workspace state."""
     facts: Facts = {}
@@ -277,7 +311,10 @@ def document_facts(database_path: Path = DATABASE_PATH) -> Facts:
             text = "" if from_references else _text_of(document.document_id, database_path)
             merge(from_references or tax_number_facts(document, text, confirmed))
     merge(_policy_facts(database_path))
-    return facts
+    registrations = [
+        document for document in list_business_documents(database_path) if document.category == REGISTRATION
+    ]
+    return newest_registration(facts, document_as_of(registrations))
 
 
 def gather_facts(today: date | None = None, database_path: Path = DATABASE_PATH) -> Facts:

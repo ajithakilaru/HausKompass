@@ -6,6 +6,7 @@ named-entity recognition (name_recognition) finds the names without a label.
 
 import re
 from collections import Counter
+from functools import partial
 
 from document_assistant.given_names import AMBIGUOUS
 from document_assistant.name_recognition import SENTENCE_OPENERS, find_person_names
@@ -172,7 +173,7 @@ def redact(text: str) -> str:
         return match.group(0)[:start] + placeholder + match.group(0)[end:]
 
     for category, pattern in _RULES:
-        text = pattern.sub(lambda match, category=category: replace(match, category), text)
+        text = pattern.sub(partial(replace, category=category), text)
     return text
 
 
@@ -224,10 +225,7 @@ class PiiMasker:
 
     def mask(self, text: str) -> str:
         for category, pattern in _RULES:
-            text = pattern.sub(
-                lambda match, category=category: self._mask_match(match, category),
-                text,
-            )
+            text = pattern.sub(partial(self._mask_match, category=category), text)
         text = self._mask_known_values(text)
         # Names without a label, found by the local NER models. Each is masked
         # where it was found; a full name found once is also masked again
@@ -269,7 +267,7 @@ class PiiMasker:
         for given, placeholder in self._known_given_names().items():
             text = re.sub(
                 rf"(?<![\w-]){re.escape(given)}(?![\w-])",
-                lambda match, placeholder=placeholder: replace(match, placeholder),
+                partial(replace, placeholder=placeholder),
                 text,
             )
         return text
@@ -373,9 +371,9 @@ class PiiMasker:
                     self._placeholders[value] = placeholder
                     return placeholder
             # "Laura" alone refers to her too, if only one Laura is known.
-            if (placeholder := self._known_given_names().get(value)) is not None:
-                self._placeholders[value] = placeholder
-                return placeholder
+            if (given_placeholder := self._known_given_names().get(value)) is not None:
+                self._placeholders[value] = given_placeholder
+                return given_placeholder
 
         self._counts[category] += 1
         placeholder = f"[{category}_{self._counts[category]}]"

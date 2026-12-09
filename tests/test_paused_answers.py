@@ -20,6 +20,7 @@ from document_assistant.chat_graph import (
 from document_assistant.chat_records import ToolCallRecord
 from document_assistant.chat_retrieval import ChatContext, Retrieved
 from document_assistant.chat_tools import build_chat_tools
+from document_assistant.checkpoint_store import DATABASE_KEY, KEPT_HOURS, AccountCheckpointer
 from document_assistant.document_store import DEMO_USER_ID, _connect, user_database_path
 from document_assistant.paused_answers import (
     PAUSED_HOURS,
@@ -43,19 +44,17 @@ class PausedAnswerTests(unittest.TestCase):
         self.addCleanup(directory.cleanup)
         self.database_path = Path(directory.name) / "documents.db"
         self.masker = PiiMasker()
-        self.model = ScriptedChatModel(
-            AIMessage(
-                content="",
-                tool_calls=[
-                    {
-                        "name": "suggest_calendar_entry",
-                        "args": {"due_date": "2026-12-24", "title": "Pay the bill"},
-                        "id": "call_1",
-                    }
-                ],
-            ),
-            AIMessage(content="Done."),
+        self.suggestion = AIMessage(
+            content="",
+            tool_calls=[
+                {
+                    "name": "suggest_calendar_entry",
+                    "args": {"due_date": "2026-12-24", "title": "Pay the bill"},
+                    "id": "call_1",
+                }
+            ],
         )
+        self.model = ScriptedChatModel(self.suggestion, AIMessage(content="Done."))
         self.saved: list[str] = []
         self.context = ChatContext(
             self.model,
@@ -66,6 +65,7 @@ class PausedAnswerTests(unittest.TestCase):
             ),
             TODAY,
             add_calendar_entry=self._save,
+            checkpoint_database=self.database_path,
         )
 
     def _save(self, result: str) -> bool:
@@ -76,7 +76,6 @@ class PausedAnswerTests(unittest.TestCase):
         """Ask, let the answer pause, and keep the paused chat."""
         pending = answer_question(self.context, [HumanMessage(content="Remind me.")])
         self.assertIsInstance(pending, PendingConfirmation)
-        self.addCleanup(CHECKPOINTER.delete_thread, pending.thread_id)
         name = self.masker.mask("Frau Laura Beispiel")
         messages = [
             {"role": "user", "content": "Who wrote?"},
@@ -96,12 +95,43 @@ class PausedAnswerTests(unittest.TestCase):
         )
         return pending
 
-    def test_a_paused_answer_is_resumed_after_a_restart(self) -> None:
+    def test_the_paused_graph_is_kept_in_the_encrypted_database(self) -> None:
         pending = self._pause()
-        # The restart: what the process held in memory is gone.
-        CHECKPOINTER.delete_thread(pending.thread_id)
+        config = {"configurable": {"thread_id": pending.thread_id, DATABASE_KEY: self.database_path}}
+        # Another server process, or the app after a restart, finds it there.
+        elsewhere = AccountCheckpointer(serde=CHECKPOINTER.serde)
+        self.assertIsNotNone(elsewhere.get_tuple(config))
+        with closing(_connect(self.database_path)) as connection:
+            stored = connection.execute("SELECT count(*) FROM graph_checkpoints").fetchone()[0]
+        # Written once, when the run paused, not after every step.
+        self.assertEqual(stored, 1)
+
+        answer_question(self.context, [], resume=Resume(pending, True))
+
+        # Once answered, it is gone.
+        self.assertIsNone(elsewhere.get_tuple(config))
+        with closing(_connect(self.database_path)) as connection:
+            left = [
+                connection.execute(f"SELECT count(*) FROM {table}").fetchone()[0]
+                for table in ("graph_checkpoints", "graph_writes")
+            ]
+        self.assertEqual(left, [0, 0])
+
+    def test_an_answer_that_is_never_decided_is_deleted_after_a_day(self) -> None:
+        pending = self._pause()
+        config = {"configurable": {"thread_id": pending.thread_id, DATABASE_KEY: self.database_path}}
+        later = datetime.now(UTC) + timedelta(hours=KEPT_HOURS + 1)
+        with mock.patch("document_assistant.checkpoint_store.datetime") as clock:
+            clock.now.return_value = later
+            # The next answer saved sweeps the abandoned one away.
+            answer_question(self.context, [HumanMessage(content="Anything else?")])
+
+        self.assertIsNone(CHECKPOINTER.get_tuple(config))
         with self.assertRaises(PausedAnswerLostError):
             answer_question(self.context, [], resume=Resume(pending, True))
+
+    def test_a_paused_answer_is_resumed_after_a_restart(self) -> None:
+        pending = self._pause()
 
         paused = load_paused_chat(CHAT, self.database_path)
 
@@ -139,9 +169,18 @@ class PausedAnswerTests(unittest.TestCase):
         delete_paused_chat(CHAT, self.database_path)
 
         self.assertIsNone(load_paused_chat(CHAT, self.database_path))
-        # Deleting the copy leaves the answer in memory alone.
-        config = {"configurable": {"thread_id": pending.thread_id}}
+        # Deleting the chat leaves the paused graph alone.
+        config = {"configurable": {"thread_id": pending.thread_id, DATABASE_KEY: self.database_path}}
         self.assertIsNotNone(CHECKPOINTER.get_tuple(config))
+
+    def test_a_chat_whose_graph_is_gone_is_removed(self) -> None:
+        # For example one paused by an earlier version, which kept the graph in memory.
+        pending = self._pause()
+        CHECKPOINTER.delete_thread_in(pending.thread_id, self.database_path)
+
+        self.assertIsNone(load_paused_chat(CHAT, self.database_path))
+        with closing(_connect(self.database_path)) as connection:
+            self.assertEqual(connection.execute("SELECT count(*) FROM paused_answers").fetchone()[0], 0)
 
     def test_an_answer_that_waited_too_long_is_not_brought_back(self) -> None:
         asked = datetime(2026, 10, 28, 9, 0, tzinfo=UTC)
@@ -167,9 +206,9 @@ class PausedAnswerTests(unittest.TestCase):
 
     def test_a_new_pause_replaces_the_one_before(self) -> None:
         self._pause()
-        second = PendingConfirmation("thread-2", ["{}"])
+        self.model.replies = [self.suggestion, AIMessage(content="Done.")]
+        second = answer_question(self.context, [HumanMessage(content="Remind me again.")])
         save_paused_chat(CHAT, PausedChat(second, "conversation-2", [], PiiMasker().state(), []), self.database_path)
-        self.addCleanup(CHECKPOINTER.delete_thread, "thread-2")
 
         self.assertEqual(load_paused_chat(CHAT, self.database_path).pending, second)
 

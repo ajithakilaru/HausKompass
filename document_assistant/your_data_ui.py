@@ -65,7 +65,13 @@ def render_account_deleted() -> bool:
     return False
 
 
-def render_your_data_page() -> None:
+def render_your_data_page(deletion_elsewhere: str = "", shared: bool = False) -> None:
+    """The page. deletion_elsewhere, when given, says why the account cannot be deleted here, in place of the button.
+
+    shared is the demo, one account that everyone uses: no visitor may take
+    away or delete what the others uploaded, so the page only says what the
+    account holds.
+    """
     st.title(t("Your data"))
     st.caption(
         t(
@@ -94,6 +100,16 @@ def render_your_data_page() -> None:
         )
     )
 
+    if shared:
+        st.info(
+            t(
+                "The demo is one account that everyone shares. So that no visitor can take or delete "
+                "what others uploaded, its data cannot be downloaded or deleted here."
+            ),
+            icon=":material/group:",
+        )
+        return
+
     st.subheader(t("Download all my data"))
     st.caption(
         t(
@@ -119,6 +135,9 @@ def render_your_data_page() -> None:
     )
 
     st.subheader(t("Delete my account"))
+    if deletion_elsewhere:
+        st.caption(deletion_elsewhere)
+        return
     st.markdown(
         t(
             "This deletes your account with all its data at once: your saved "

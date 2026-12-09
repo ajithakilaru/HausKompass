@@ -7,7 +7,7 @@ and nothing is sent to anyone: reminders are shown in the app, and the
 calendar file is downloaded by the person, after confirming it.
 """
 
-from datetime import date, timedelta
+from datetime import UTC, date, datetime, timedelta
 from functools import partial
 
 import streamlit as st
@@ -21,18 +21,26 @@ from document_assistant.business_events import (
     CHANGE_LABELS,
     COMPLETED,
     DISMISSED,
+    NOT_SAVED,
+    PAID_NOTE,
+    PAYMENT_EVENTS,
     PRIORITY_LABELS,
     REMINDER_OFFSET_OPTIONS,
+    SET_BY_USER,
     SNOOZED,
+    STATED,
     STATUS_LABELS,
     TO_DO,
     TYPE_LABELS,
     BusinessEvent,
+    EventChange,
     EventError,
     as_calendar_events,
     complete_event,
+    completions,
     dismiss_event,
     event_history,
+    get_event,
     list_events,
     reminder_timeline,
     reopen_event,
@@ -44,10 +52,16 @@ from document_assistant.business_profile import load_profile
 from document_assistant.business_rules import rule_version
 from document_assistant.calendar_store import CalendarEvent, calendar_ics
 from document_assistant.calendar_ui import when_due
+from document_assistant.cash_flow import CashFlowError
 from document_assistant.i18n import t
+from document_assistant.invoice_cash_ui import mark_invoice_done
+from document_assistant.invoices import InvoiceError
+from document_assistant.shown_time import date_and_time
 from document_assistant.source_preview import render_document_preview, source_link
 
 NOTICE_KEY = "action_notice"
+# What the history of an invoice says about Done on its due date; translated when it is saved.
+DEADLINE_DONE_NOTE = "Marked done as a deadline, in the Action center or on the dashboard."
 SNOOZE_DAYS = (1, 3, 7, 14)
 # The entries of the timeline that are listed.
 MOST_TIMELINE = 30
@@ -71,12 +85,63 @@ def calendar_entries(today: date) -> list[CalendarEvent]:
     return as_calendar_events(load_events(today), today, event_title)
 
 
+def complete_action(event_id: int, today: date) -> None:
+    """Done. An invoice to pay, or to be paid, is first recorded as paid today (mark_invoice_done).
+
+    The event then moves to Completed, where the date and time it was done
+    are shown: for an invoice, when it was paid.
+    """
+    event = get_event(event_id)
+    if event is None:
+        raise EventError(NOT_SAVED)
+    paid = (
+        event.event_type in PAYMENT_EVENTS
+        and mark_invoice_done(event.document_id, today, t(DEADLINE_DONE_NOTE)) is not None
+    )
+    complete_event(event_id, PAID_NOTE if paid else "")
+    day, time = date_and_time(datetime.now(UTC).isoformat(timespec="seconds"))
+    text = t("Completed on {date} at {time}.", date=day, time=time)
+    st.session_state[NOTICE_KEY] = ("success", f"{event_title(event)}: {text}" + (f" {t(PAID_NOTE)}" if paid else ""))
+
+
+def done_button(event: BusinessEvent, today: date, key: str) -> None:
+    """The Done button of an event, in the Action center and on the dashboard."""
+    st.button(
+        t("Done"),
+        key=key,
+        on_click=_act,
+        args=(complete_action, event.event_id, today),
+        help=t(
+            "Paid: what is still open is recorded as paid today and entered in the cash flow, and the "
+            "invoice becomes “Paid”. It moves to Completed, with the date and time."
+        )
+        if event.event_type in PAYMENT_EVENTS
+        else t("You have dealt with it. It moves to Completed, with the date and time; you can reopen it there."),
+    )
+
+
+def show_notice() -> None:
+    """What the last click did, or what went wrong."""
+    if NOTICE_KEY in st.session_state:
+        kind, text = st.session_state.pop(NOTICE_KEY)
+        getattr(st, kind)(text)
+
+
+def completed_text(done: EventChange) -> str:
+    """When an event was completed, in the user's time zone, and why when the app knows."""
+    day, time = date_and_time(done.changed_at)
+    return "✅ " + t("Completed on {date} at {time}.", date=day, time=time) + (f" {t(done.note)}" if done.note else "")
+
+
 def _act(action, event_id: int, *arguments) -> None:
     """Run one change of an event from a click and keep what went wrong for the next run."""
     try:
         action(event_id, *arguments)
     except EventError as error:
         st.session_state[NOTICE_KEY] = ("error", t(str(error)))
+    except (CashFlowError, InvoiceError) as error:
+        # The payment of an invoice could not be recorded: nothing was completed.
+        st.session_state[NOTICE_KEY] = ("error", " ".join(t(problem) for problem in error.problems.values()))
     except database.Error as error:
         log_error("business event", error)
         st.session_state[NOTICE_KEY] = ("error", str(error))
@@ -122,8 +187,11 @@ def _render_facts(event: BusinessEvent, today: date) -> None:
     if event.status_on(today) == SNOOZED and event.snoozed_until:
         facts.append(t("until {date}", date=f"{event.snoozed_until:%d.%m.%Y}"))
     st.caption(" · ".join(fact for fact in facts if fact))
-    if event.trigger_date:
-        st.caption(t("Counted from {date}", date=f"{event.trigger_date:%d.%m.%Y}"))
+    # Only a date the app worked out was counted from another; a last day to cancel is counted back.
+    if event.trigger_date and event.date_basis not in (STATED, SET_BY_USER):
+        counted_back = event.due_date is not None and event.trigger_date > event.due_date
+        day = f"{event.trigger_date:%d.%m.%Y}"
+        st.caption(t("Counted back from {date}", date=day) if counted_back else t("Counted from {date}", date=day))
     rule = rule_version(event.rule_id, event.rule_version) if event.rule_id else None
     if rule:
         st.caption(
@@ -152,7 +220,8 @@ def _render_facts(event: BusinessEvent, today: date) -> None:
 def _render_controls(event: BusinessEvent, today: date) -> None:
     identifier = event.event_id
     done, dismiss, days, snooze = st.columns([2, 2, 2, 2], vertical_alignment="bottom")
-    done.button(t("Done"), key=f"action_done_{identifier}", on_click=_act, args=(complete_event, identifier))
+    with done:
+        done_button(event, today, f"action_done_{identifier}")
     dismiss.button(
         t("Dismiss"),
         key=f"action_dismiss_{identifier}",
@@ -207,9 +276,11 @@ def _render_history(event: BusinessEvent) -> None:
         st.caption(line + (f" · {t(change.note)}" if change.note else ""))
 
 
-def _render_event(event: BusinessEvent, today: date) -> None:
+def _render_event(event: BusinessEvent, today: date, done: EventChange | None = None) -> None:
     with st.container(border=True):
         _render_facts(event, today)
+        if event.status_on(today) == COMPLETED and done is not None:
+            st.caption(completed_text(done))
         if event.status_on(today) in (COMPLETED, DISMISSED, SNOOZED):
             st.button(
                 t("Reopen"), key=f"action_reopen_{event.event_id}", on_click=_act, args=(reopen_event, event.event_id)
@@ -277,6 +348,34 @@ def _render_calendar_file(events: list[BusinessEvent], today: date) -> None:
     )
 
 
+ALL, OVERDUE, SOON, TO_CHECK = "All", "Overdue", "Due within {count} days", "To check"
+
+
+def _filtered(to_do: list[BusinessEvent], today: date) -> list[BusinessEvent]:
+    """The events to do that the filter above the list keeps; all of them when none is chosen."""
+    labels = {
+        ALL: t("All ({count})", count=len(to_do)),
+        OVERDUE: t("Overdue"),
+        SOON: t("Due within {count} days", count=SOON_DAYS),
+        TO_CHECK: t("To check"),
+    }
+    chosen = st.segmented_control(
+        t("Show"), list(labels), default=ALL, format_func=lambda option: labels[option], key="action_filter"
+    )
+
+    def keep(event: BusinessEvent) -> bool:
+        left = event.days_until(today)
+        if chosen == OVERDUE:
+            return left is not None and left < 0
+        if chosen == SOON:
+            return left is not None and 0 <= left <= SOON_DAYS
+        if chosen == TO_CHECK:
+            return event.needs_attention(today)
+        return True
+
+    return [event for event in to_do if keep(event)]
+
+
 def render_action_center(today: date | None = None) -> None:
     today = today or date.today()
     st.title(t("Action center"))
@@ -290,24 +389,33 @@ def render_action_center(today: date | None = None) -> None:
     )
     try:
         events = load_events(today)
+        done = completions()
     except database.Error as error:
         st.error(t("Could not read your data: {error}", error=error))
         return
-    if NOTICE_KEY in st.session_state:
-        kind, text = st.session_state.pop(NOTICE_KEY)
-        getattr(st, kind)(text)
+    show_notice()
     if not events:
         st.info(
-            t("No deadlines found yet. They appear here when you add documents on the Inbox page."),
+            t("No deadlines found yet. They appear here when you add documents under Profile & inbox."),
             icon=":material/inbox:",
         )
         return
     render_action_summary(events, today)
     to_do = [event for event in events if event.status_on(today) == TO_DO]
     st.subheader(t("To do"), anchor=False)
+    st.caption(
+        t(
+            "“Confidence” says how sure the app is that a date is right: highest for an e-invoice or a "
+            "date you corrected, lower for a date worked out from terms or from a document marked "
+            "“Needs review”. Check the document before you rely on a date."
+        )
+    )
     if not to_do:
         st.caption(t("Nothing to do right now."))
-    for event in to_do:
+    shown = _filtered(to_do, today) if to_do else []
+    if to_do and not shown:
+        st.caption(t("No event matches this filter."))
+    for event in shown:
         _render_event(event, today)
     _render_timeline(events, today)
     groups = (
@@ -317,8 +425,11 @@ def render_action_center(today: date | None = None) -> None:
     )
     for status, label in groups:
         closed = [event for event in events if event.status_on(today) == status]
+        if status == COMPLETED:
+            # The latest done first.
+            closed.sort(key=lambda event: getattr(done.get(event.event_id), "changed_at", ""), reverse=True)
         if closed:
             with st.expander(label.format(count=len(closed))):
                 for event in closed:
-                    _render_event(event, today)
+                    _render_event(event, today, done.get(event.event_id))
     _render_calendar_file(events, today)

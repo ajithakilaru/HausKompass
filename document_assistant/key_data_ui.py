@@ -12,9 +12,9 @@ from dataclasses import dataclass, field
 import pandas as pd
 import streamlit as st
 from langchain_openai import ChatOpenAI
-from openai import OpenAIError
 
 from document_assistant import database
+from document_assistant.ai_errors import READ_ERRORS
 from document_assistant.app_log import log_error
 from document_assistant.document_extraction import (
     DOCUMENT_TYPES,
@@ -93,7 +93,7 @@ def group_by_person(
         name = getattr(extraction, "recipient_name", None)
         key = person_key(name) if name else ""
         person = people.setdefault(
-            key, PersonKeyData(_display_name(name) if key else None)
+            key, PersonKeyData(_display_name(name) if name and key else None)
         )
         _add_once(person.addresses, getattr(extraction, "recipient_address", None))
         _add_once(person.tax_ids, getattr(extraction, "tax_id", None))
@@ -185,7 +185,7 @@ def _render_older_documents(
         try:
             if (document := get_document(document_id)) is not None:
                 read_saved_details_again(document, model, current_language())
-        except (PdfDocumentError, OpenAIError, ValueError, database.Error) as error:
+        except READ_ERRORS + (PdfDocumentError, database.Error) as error:
             log_error("saved document details", error)
             failures.append(
                 t(

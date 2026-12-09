@@ -15,8 +15,8 @@ import streamlit as st
 
 from document_assistant import database
 from document_assistant.app_log import log_error
-from document_assistant.business_documents import OUTGOING, REGISTRATION, BusinessDocument, list_business_documents
-from document_assistant.business_form_facts import Facts, document_facts
+from document_assistant.business_documents import OUTGOING, REGISTRATION, list_business_documents
+from document_assistant.business_form_facts import Facts, document_as_of, document_facts
 from document_assistant.business_forms import Candidate
 from document_assistant.business_profile import (
     ANSWER_LABELS,
@@ -228,15 +228,6 @@ def own_invoice_facts(database_path: Path = DATABASE_PATH) -> Facts:
     return facts
 
 
-def _as_of(documents: list[BusinessDocument]) -> dict[str, str]:
-    """The latest date each document states, as ISO text; when it was added if it states none."""
-    as_of = {}
-    for document in documents:
-        days = [day for value in document.metadata.dates for day in written_dates(value.value)]
-        as_of[document.document_id] = max(days).isoformat() if days else document.added_at[:10]
-    return as_of
-
-
 def _best(candidates: list[Candidate], as_of: dict[str, str]) -> Candidate | None:
     """The value of a confirmed document first, then that of the newest document.
 
@@ -255,7 +246,7 @@ def found_values(database_path: Path = DATABASE_PATH) -> dict[str, FoundValue]:
     for fact, candidates in own_invoice_facts(database_path).items():
         facts.setdefault(fact, []).extend(candidates)
     documents = list_business_documents(database_path)
-    as_of = _as_of(documents)
+    as_of = document_as_of(documents)
     values: dict[str, FoundValue] = {}
     # Who registers a trade with the Gewerbeamt is a Gewerbetreibender.
     registrations = {document.document_id for document in documents if document.category == REGISTRATION}
@@ -548,8 +539,10 @@ def _render_documents(profile: BusinessProfile) -> None:
     st.button(t("Link document"), on_click=_link, icon=":material/link:")
 
 
-def render_business_profile_page(user_id: str) -> None:
-    st.title(t("Business profile"))
+def render_business_profile_page(user_id: str, title: bool = True) -> None:
+    """title is False where the profile is a tab of a page with its own title (business_home_ui.py)."""
+    if title:
+        st.title(t("Business profile"))
     render_profile_form(user_id)
     try:
         saved = load_profile()

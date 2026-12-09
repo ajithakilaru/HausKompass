@@ -20,7 +20,13 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from document_assistant import database
-from document_assistant.document_store import DATABASE_PATH, _connect, initialize_database
+from document_assistant.document_store import (
+    DATABASE_PATH,
+    _connect,
+    delete_document,
+    initialize_database,
+    write_transaction,
+)
 
 REGISTRATION = "registration"
 TAX_OFFICE = "tax_office"
@@ -285,7 +291,7 @@ def set_found_category(document_id: str, category: str, why: str, database_path:
     if category not in CATEGORY_LABELS:
         raise ValueError("Not a category of a business document.")
     initialize_database(database_path)
-    with closing(_connect(database_path)) as connection, connection:
+    with write_transaction(database_path) as connection:
         row = connection.execute(
             "SELECT category, review_status, metadata_json FROM business_documents WHERE document_id = ?",
             (document_id,),
@@ -302,27 +308,8 @@ def set_found_category(document_id: str, category: str, why: str, database_path:
 
 
 def delete_business_document(document_id: str, database_path: Path = DATABASE_PATH) -> None:
-    """Delete a business document everywhere: its PDF, its vectors, its uploaded file."""
-    initialize_database(database_path)
-    with closing(_connect(database_path)) as connection, connection:
-        connection.execute(
-            """
-            DELETE FROM business_event_changes WHERE event_id IN (
-                SELECT event_id FROM business_events WHERE document_id = ?
-            )
-            """,
-            (document_id,),
-        )
-        for table in (
-            "business_events",
-            "business_event_scans",
-            "contract_records",
-            "invoice_changes",
-            "invoices",
-            "business_documents",
-            "document_chunks",
-            "document_texts",
-            "documents",
-        ):
-            connection.execute(f"DELETE FROM {table} WHERE document_id = ?", (document_id,))
-        connection.execute("DELETE FROM business_profile_documents WHERE document_id = ?", (document_id,))
+    """Delete a business document everywhere: its PDF, its vectors, its uploaded file.
+
+    The same delete as the library's (document_store.delete_document).
+    """
+    delete_document(document_id, database_path)

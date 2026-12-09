@@ -10,6 +10,7 @@ from langchain_core.messages import BaseMessage
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from streamlit.delta_generator import DeltaGenerator
 
+from document_assistant.answer_drafts import DraftCallback
 from document_assistant.app_settings import load_settings, style_instructions
 from document_assistant.business_events import workspace_id_of
 from document_assistant.chat_graph import (
@@ -34,7 +35,7 @@ from document_assistant.document_embeddings import (
     embed_query,
 )
 from document_assistant.document_search import learn_saved_document_values
-from document_assistant.document_store import list_documents
+from document_assistant.document_store import DATABASE_PATH, list_documents, resolve_database_path
 from document_assistant.due_dates import yearly_deadline_dates
 from document_assistant.i18n import current_language, t
 from document_assistant.library_search import library_excerpts, library_overview, search_library
@@ -151,6 +152,7 @@ def _document_answer(
         retrieval_query: str,
         on_step: StepCallback,
         resume: Resume | None,
+        on_draft: DraftCallback,
     ) -> ChatAnswer | PendingConfirmation:
         today = date.today()
         settings = load_settings()
@@ -189,12 +191,15 @@ def _document_answer(
                 # The passage check is a developer setting.
                 grader=build_grader(model) if settings.grade_passages else None,
                 search_again=search if settings.grade_passages else None,
+                # A paused answer waits in the account's encrypted database.
+                checkpoint_database=resolve_database_path(DATABASE_PATH),
             ),
             history,
             on_step,
             resume,
             # With tracing on, the steps of the graph are recorded.
             graph_config(model),
+            on_draft,
         )
         return result
 
@@ -230,6 +235,7 @@ def render_library_chat(
         retrieval_query: str,
         on_step: StepCallback,
         resume: Resume | None,
+        on_draft: DraftCallback,
     ) -> ChatAnswer | PendingConfirmation:
         today = date.today()
         settings = load_settings()
@@ -276,11 +282,14 @@ def render_library_chat(
                 # The passage check is a developer setting.
                 grader=build_grader(model) if settings.grade_passages else None,
                 search_again=search if settings.grade_passages else None,
+                # A paused answer waits in the account's encrypted database.
+                checkpoint_database=resolve_database_path(DATABASE_PATH),
             ),
             history,
             on_step,
             resume,
             graph_config(model),
+            on_draft,
         )
         return result
 

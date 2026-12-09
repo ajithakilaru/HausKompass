@@ -456,6 +456,29 @@ def open_amount(invoice: Invoice) -> Decimal | None:
     return -total if invoice.kind == CREDIT_NOTE else total
 
 
+def amount_to_pay(invoice: Invoice, invoices: Sequence[Invoice]) -> Decimal | None:
+    """What is still to be paid for an invoice: one figure for the Invoices page, the Action center, and the dashboard.
+
+    The open amount after the payments a person recorded, or the total
+    while its status is not known. While nothing is paid, a reminder of it
+    that asks for more (its fees) sets the amount. Of a reminder for an
+    invoice that is not here, what the reminder asks for.
+    """
+    if invoice.kind == REMINDER:
+        return invoice.amount("amount_due") or invoice.total
+    still_open = open_amount(invoice)
+    if still_open is None:
+        still_open = invoice.total
+    if invoice.payment_status in (PAID, PARTLY_PAID) or still_open is None:
+        return still_open
+    asked = [
+        amount
+        for other in follow_ups(invoice, invoices)
+        if other.kind == REMINDER and (amount := other.amount("amount_due")) is not None
+    ]
+    return max([still_open, *asked])
+
+
 @dataclass(frozen=True)
 class Totals:
     """The invoices of one direction, counted and added up."""

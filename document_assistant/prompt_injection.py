@@ -128,6 +128,16 @@ def neutralize_injection(text: str) -> tuple[str, int]:
     return text, removed
 
 
+def neutralize_excerpt(excerpt: str) -> tuple[str, int]:
+    """neutralize_injection for a passage of a saved document.
+
+    The passages were already cleaned when the document was saved
+    (prepared_text.py); the count includes the phrases removed then.
+    """
+    cleaned, _ = neutralize_injection(excerpt)
+    return cleaned, cleaned.count(REMOVED_INSTRUCTION)
+
+
 def new_canary() -> str:
     """A random marker to place in a system prompt; it should never leak."""
     return f"HK-{secrets.token_hex(6)}"

@@ -84,6 +84,7 @@ BLOCK_INVALID = "Correct these values: {fields}."
 BLOCK_REVIEW = "Say that you have reviewed the form."
 BLOCKERS = (BLOCK_CONFLICT, BLOCK_AWAITING, BLOCK_NEEDED, BLOCK_INVALID, BLOCK_REVIEW)
 
+
 @dataclass(frozen=True)
 class Candidate:
     """A value a source gives for a fact."""
@@ -111,7 +112,6 @@ class FieldState:
     @property
     def blocking(self) -> bool:
         return self.status in (CONFLICTING, AWAITING) or bool(self.problem)
-
 
 
 def _valid_date(value: str) -> bool:
@@ -259,26 +259,36 @@ def worksheet(form: FormSpec, states: Sequence[FieldState], reviewed: bool) -> s
     """
     if blockers := export_blockers(states, reviewed):
         raise FormNotReady(blockers)
-    rows = [(state.spec.official or state.spec.label, _shown_value(state)) for state in states]
-    lines = [fill_in_sheet(form.title, rows)]
+    lines = [fill_in_sheet(form.title, sheet_rows(states)), *sheet_notes(form), "", "Quellen / Sources"]
+    lines += [f"- {label}: {sources}" for label, sources in sheet_sources(states)]
+    return "\n".join(lines) + "\n"
+
+
+def sheet_rows(states: Sequence[FieldState]) -> list[tuple[str, str]]:
+    """(label as the form prints it, value) of every field shown; a value is empty where none is known."""
+    return [(state.spec.official or state.spec.label, _shown_value(state)) for state in states]
+
+
+def sheet_notes(form: FormSpec) -> list[str]:
+    """What the prepared form is, and what it leaves to the person; in German, as the form is."""
     if form.worksheet_only:
-        lines.append(
-            "Arbeitsblatt zur Vorbereitung. Kein Formular, keine Übermittlung: Die Abgabe erfolgt nur in ELSTER."
-        )
+        notes = ["Arbeitsblatt zur Vorbereitung. Kein Formular, keine Übermittlung: Die Abgabe erfolgt nur in ELSTER."]
     else:
-        lines.append(
-            "Von HausKompass vorbereitet, nicht übermittelt. Bitte prüfen, unterschreiben und selbst einreichen."
-        )
+        notes = ["Von HausKompass vorbereitet, nicht übermittelt. Bitte prüfen, unterschreiben und selbst einreichen."]
     if form.not_covered:
-        lines.append(f"Nicht vorbereitete Felder des Vordrucks: {form.not_covered}")
-    lines.append("")
-    lines.append("Quellen / Sources")
+        notes.append(f"Nicht vorbereitete Felder des Vordrucks: {form.not_covered}")
+    return notes
+
+
+def sheet_sources(states: Sequence[FieldState]) -> list[tuple[str, str]]:
+    """(label, where its value comes from) of every field with a value."""
+    found = []
     for state in states:
         used = [candidate for candidate in state.candidates if same(candidate.value, state.value)]
         sources = ", ".join(dict.fromkeys(candidate.source for candidate in used)) or STATUS_LABELS[state.status]
         if state.value:
-            lines.append(f"- {state.spec.official or state.spec.label}: {sources}")
-    return "\n".join(lines) + "\n"
+            found.append((state.spec.official or state.spec.label, sources))
+    return found
 
 
 @dataclass(frozen=True)

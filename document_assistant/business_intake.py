@@ -80,7 +80,7 @@ from document_assistant.image_reader import (
 from document_assistant.invoice_reading import record_invoice
 from document_assistant.pdf_reader import PdfDocumentError, extract_pdf_text
 from document_assistant.pii_masking import PiiMasker
-from document_assistant.prompt_injection import neutralize_injection
+from document_assistant.prepared_text import prepare_for_ai
 
 MAX_FILE_BYTES = 20_000_000
 PDF = "application/pdf"
@@ -345,9 +345,9 @@ def add_to_inbox(
     if embeddings is not None:
         # Only masked text, without phrases that try to instruct the AI,
         # is sent to be embedded, as for every other upload.
-        masked, _ = neutralize_injection(PiiMasker().mask(read.text))
+        masked, _ = prepare_for_ai(read.text, PiiMasker())
         index = build_document_index(embeddings, masked)
-        save_document_embeddings(document_id, embedding_model, index.vectors, database_path)
+        save_document_embeddings(document_id, embedding_model, index.vectors, database_path, chunks=index.chunks)
         indexed = True
     saved = _record(
         document_id,

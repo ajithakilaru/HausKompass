@@ -356,11 +356,10 @@ class WorkflowTests(_MvpTestCase):
         self.assertEqual(states["trading_name"].value, ds.BUSINESS)
         # No VAT ID is asked of a small business, and none is made up.
         self.assertNotIn("vat_id", states)
-        # The registration still names the first address: the person has to choose.
-        self.assertEqual(states["street"].status, CONFLICTING)
-        self.assertEqual(
-            {candidate.value for candidate in states["street"].candidates}, {ds.NEW_STREET, ds.FIRST_STREET}
-        )
+        # The Gewerbeummeldung is newer than the Gewerbeanmeldung: its address replaces the first one.
+        self.assertNotEqual(states["street"].status, CONFLICTING)
+        self.assertNotIn(ds.FIRST_STREET, {candidate.value for candidate in states["street"].candidates})
+        self.assertEqual(states["street"].value, ds.NEW_STREET)
         blockers = export_blockers(list(states.values()), reviewed=False)
         self.assertIn((BLOCK_REVIEW, []), blockers)
         with self.assertRaises(FormNotReady):

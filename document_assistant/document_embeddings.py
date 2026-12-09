@@ -3,6 +3,7 @@ from dataclasses import dataclass
 
 import numpy as np
 from langchain_openai import OpenAIEmbeddings
+from pydantic import SecretStr
 
 from document_assistant.document_chunks import split_into_chunks
 from document_assistant.observability import trace_embedding
@@ -19,7 +20,7 @@ EMBEDDING_RETRIES = 2
 def create_embeddings_model(api_key: str, model_name: str) -> OpenAIEmbeddings:
     return OpenAIEmbeddings(
         model=model_name,
-        api_key=api_key,
+        api_key=SecretStr(api_key),
         base_url="https://openrouter.ai/api/v1",
         # OpenRouter expects raw text, not the token IDs LangChain sends by default.
         check_embedding_ctx_length=False,
@@ -32,7 +33,7 @@ def _model_name(embeddings: OpenAIEmbeddings) -> str:
     return getattr(embeddings, "model", None) or "unknown"
 
 
-def _normalized(vectors: Sequence[Sequence[float]]) -> np.ndarray:
+def _normalized(vectors: Sequence[Sequence[float]] | Sequence[float]) -> np.ndarray:
     matrix = np.asarray(vectors, dtype=np.float32)
     return matrix / np.linalg.norm(matrix, axis=-1, keepdims=True)
 

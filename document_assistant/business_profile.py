@@ -28,6 +28,7 @@ from document_assistant.document_store import (
     DocumentRecord,
     _connect,
     initialize_database,
+    write_transaction,
 )
 
 LEGAL_FORM = "einzelunternehmen"
@@ -337,7 +338,8 @@ def link_document(field: str, document_id: str, database_path: Path = DATABASE_P
     if field not in FIELD_BY_NAME:
         raise ProfileLinkError("The profile has no such entry.")
     initialize_database(database_path)
-    with closing(_connect(database_path)) as connection, connection:
+    with write_transaction(database_path) as connection:
+        # The document cannot be deleted between the check and the link.
         saved = connection.execute(
             "SELECT 1 FROM documents WHERE document_id = ?", (document_id,)
         ).fetchone()

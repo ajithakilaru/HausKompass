@@ -6,6 +6,7 @@ Shown in the chats and, read-only, on the Conversations page.
 import json
 import re
 from dataclasses import dataclass
+from functools import partial
 from pathlib import Path
 
 import altair as alt
@@ -513,9 +514,7 @@ def render_export_menu(conversation: Conversation, key_prefix: str, container) -
             st.download_button(
                 export_format.label,
                 # PDFs are made only when their button is clicked.
-                data=lambda export_format=export_format: export_format.export(
-                    conversation
-                ),
+                data=partial(export_format.export, conversation),
                 file_name=export_file_name(conversation, export_format),
                 mime=export_format.mime,
                 key=f"{key_prefix}_download_{export_format.extension}",

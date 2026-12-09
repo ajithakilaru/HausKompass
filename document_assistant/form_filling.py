@@ -181,9 +181,10 @@ def pdf_form_fields(pdf_bytes: bytes) -> list[PdfField]:
 
     Radio buttons, drop-down lists, and buttons are left out.
     """
-    kinds = {
-        pymupdf.PDF_WIDGET_TYPE_TEXT: "text",
-        pymupdf.PDF_WIDGET_TYPE_CHECKBOX: "checkbox",
+    # PyMuPDF's type hints leave out its constants.
+    kinds: dict[int, Literal["text", "checkbox"]] = {
+        pymupdf.PDF_WIDGET_TYPE_TEXT: "text",  # type: ignore[attr-defined]
+        pymupdf.PDF_WIDGET_TYPE_CHECKBOX: "checkbox",  # type: ignore[attr-defined]
     }
     fields: list[PdfField] = []
     seen: set[str] = set()

@@ -1,13 +1,18 @@
-"""Search in the saved documents by meaning.
+"""Search in the saved documents by meaning and by their words.
 
 Every chunk of every saved document has a vector; a question is compared
 with all of them in one matrix product. That product takes milliseconds
 even for thousands of chunks. What costs time is reading the vectors: each
 is several kilobytes in an encrypted database. So the matrix of a library
 is read once and kept in memory until the library changes (library_vectors).
+
+Given the question's text too, the documents and passages are also ranked
+by the question's terms with a digit in a full-text index, and both
+rankings are combined (keyword_index.py): an invoice number, an amount, or
+a date is found even where the vectors miss it.
 """
 
-from collections import Counter, OrderedDict
+from collections import OrderedDict
 from contextlib import suppress
 from dataclasses import dataclass
 from functools import lru_cache
@@ -29,17 +34,23 @@ from document_assistant.document_embeddings import (
 from document_assistant.document_store import (
     DATABASE_PATH,
     document_chunk_counts,
+    document_chunk_hashes,
     get_document,
+    keyword_matches,
     list_documents,
     list_unembedded_document_ids,
+    list_unindexed_document_ids,
     load_document_embeddings,
     load_document_text,
     resolve_database_path,
     save_document_embeddings,
     save_document_text,
+    save_keyword_passages,
 )
+from document_assistant.keyword_index import fused_order
 from document_assistant.pdf_reader import PdfDocumentError, extract_pdf_text
 from document_assistant.pii_masking import PiiMasker
+from document_assistant.prepared_text import chunk_hashes, prepare_for_ai
 
 # Libraries whose vectors are kept in memory, the most recently used ones.
 # A thousand chunks take about six megabytes.
@@ -57,7 +68,7 @@ class _LibraryVectors:
     """The chunk vectors of one library from one embedding model."""
 
     # document_chunk_counts() of these vectors, to notice a change.
-    counts: tuple[tuple[str, int], ...]
+    counts: tuple[tuple[str, int, int], ...]
     document_ids: list[str]
     vectors: np.ndarray
 
@@ -85,8 +96,9 @@ def library_vectors(embedding_model: str, database_path: Path = DATABASE_PATH) -
     # Shared between sessions of the account: nobody may change it.
     vectors.flags.writeable = False
     loaded = _LibraryVectors(
-        # Counted from what was read, in case the library changed meanwhile.
-        tuple(sorted(Counter(document_ids).items())),
+        # As counted before reading: if the library changed meanwhile, the
+        # next search sees other counts and reads it again.
+        counts,
         document_ids,
         vectors,
     )
@@ -149,7 +161,9 @@ def embed_saved_documents(
 ) -> list[str]:
     """Embed saved documents that have no embeddings yet.
 
-    Returns the filenames of documents whose text could not be read.
+    Also puts the passages of documents embedded before the full-text index
+    existed into it. Returns the filenames of documents whose text could
+    not be read.
     """
     unreadable_filenames = []
     unembedded = list_unembedded_document_ids(embedding_model, database_path)
@@ -164,10 +178,17 @@ def embed_saved_documents(
         except PdfDocumentError:
             unreadable_filenames.append(filenames[document_id])
             continue
-        index = build_document_index(embeddings, PiiMasker().mask(document_text))
+        prepared, _ = prepare_for_ai(document_text, PiiMasker())
+        index = build_document_index(embeddings, prepared)
         save_document_embeddings(
-            document_id, embedding_model, index.vectors, database_path
+            document_id, embedding_model, index.vectors, database_path, chunks=index.chunks
         )
+    for document_id in list_unindexed_document_ids(database_path):
+        with suppress(PdfDocumentError):
+            prepared, _ = prepare_for_ai(stored_document_text(document_id, database_path), PiiMasker())
+            save_keyword_passages(
+                document_id, split_into_chunks(prepared, CHUNK_CHARACTERS, CHUNK_OVERLAP), database_path
+            )
     return unreadable_filenames
 
 
@@ -184,6 +205,7 @@ def search_saved_documents(
         embedding_model,
         limit,
         database_path,
+        query,
     )
 
 
@@ -192,8 +214,13 @@ def rank_saved_documents(
     embedding_model: str,
     limit: int = 5,
     database_path: Path = DATABASE_PATH,
+    query: str = "",
 ) -> list[SearchHit]:
-    """Rank saved documents against an already embedded, masked query."""
+    """Rank saved documents against an already embedded, masked query.
+
+    With the query's text, the ranking by meaning is combined with the one
+    by words. Each hit's score is its best similarity by meaning.
+    """
     document_ids, vectors = library_vectors(embedding_model, database_path)
     if not document_ids:
         return []
@@ -202,9 +229,9 @@ def rank_saved_documents(
     best_scores: dict[str, float] = {}
     for index, score in zip(order, scores, strict=True):
         best_scores.setdefault(document_ids[index], float(score))
-        if len(best_scores) == limit:
-            break
-    return [SearchHit(document_id, score) for document_id, score in best_scores.items()]
+    by_words = [document_id for document_id, _ in keyword_matches(query, database_path)] if query else []
+    ranked = [document_id for document_id in fused_order(best_scores, by_words) if document_id in best_scores]
+    return [SearchHit(document_id, best_scores[document_id]) for document_id in ranked[:limit]]
 
 
 @lru_cache(maxsize=64)
@@ -221,33 +248,42 @@ def saved_document_passages(
     query_vector: np.ndarray,
     limit: int = 2,
     database_path: Path = DATABASE_PATH,
+    query: str = "",
 ) -> tuple[list[tuple[str, float]], PiiMasker]:
     """Return a saved document's best-matching masked chunks and their masker.
 
     Each chunk comes with its similarity to the query, in document order.
+    With the query's text, the chunks are chosen by meaning and by words.
 
     The chunks are masked by a masker of their own, which is returned so the
     caller can relabel the placeholders with PiiMasker.adopt().
     """
     pii_masker = PiiMasker()
-    masked_text = pii_masker.mask(
-        _cached_saved_document_text(
-            document_id, resolve_database_path(database_path)
-        )
+    prepared, _ = prepare_for_ai(
+        _cached_saved_document_text(document_id, resolve_database_path(database_path)),
+        pii_masker,
     )
-    chunks = split_into_chunks(masked_text, CHUNK_CHARACTERS, CHUNK_OVERLAP)
+    chunks = split_into_chunks(prepared, CHUNK_CHARACTERS, CHUNK_OVERLAP)
     vectors = _document_vectors(document_id, embedding_model, database_path)
-    if len(vectors) != len(chunks):
-        # The chunking or masking rules changed since the document was
-        # embedded, so the stored vectors no longer line up with the chunks.
-        index = build_document_index(embeddings, masked_text)
+    if len(vectors) != len(chunks) or document_chunk_hashes(
+        document_id, embedding_model, database_path
+    ) != chunk_hashes(chunks):
+        # The text, the masking, the injection rules, or the chunking changed
+        # since the document was embedded: the stored vectors belong to other
+        # passages, so the document is embedded again.
+        index = build_document_index(embeddings, prepared)
         save_document_embeddings(
-            document_id, embedding_model, index.vectors, database_path
+            document_id, embedding_model, index.vectors, database_path, chunks=index.chunks
         )
     else:
         index = DocumentIndex(chunks=chunks, vectors=vectors)
-    scored = sorted(index.scored_chunks(query_vector, limit))
-    return [(index.chunks[position], score) for position, score in scored], pii_masker
+    by_meaning = index.scored_chunks(query_vector, len(index.chunks))
+    similarity = dict(by_meaning)
+    by_words = (
+        [position for _, position in keyword_matches(query, database_path, document_id)] if query else []
+    )
+    chosen = [position for position in fused_order(similarity, by_words) if position in similarity][:limit]
+    return [(index.chunks[position], similarity[position]) for position in sorted(chosen)], pii_masker
 
 
 def learn_saved_document_values(

@@ -48,7 +48,8 @@ def unlock_pdf(pdf_bytes: bytes, password: str) -> bytes:
         with pymupdf.open(stream=pdf_bytes, filetype="pdf") as document:
             if document.needs_pass and not document.authenticate(password):
                 raise PdfPasswordError("That password does not open this PDF.")
-            return document.tobytes(encryption=pymupdf.PDF_ENCRYPT_NONE)
+            # PyMuPDF's type hints leave out its constants.
+            return document.tobytes(encryption=pymupdf.PDF_ENCRYPT_NONE)  # type: ignore[attr-defined]
     except (pymupdf.FileDataError, RuntimeError, ValueError) as error:
         raise PdfDocumentError(f"Could not read this PDF: {error}") from error
 

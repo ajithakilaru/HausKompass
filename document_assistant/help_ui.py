@@ -6,15 +6,16 @@ from pathlib import Path
 import streamlit as st
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
-from openai import OpenAIError
 
 from document_assistant import database
-from document_assistant.ai_errors import show_ai_error
+from document_assistant.ai_errors import MODEL_ERRORS, show_ai_error
 from document_assistant.app_log import log_error
 from document_assistant.chat_ui import CHAT_MAX_CHARACTERS
+from document_assistant.developer_access import developer_mode
 from document_assistant.document_ai import MASKED_PII_INSTRUCTION, named
 from document_assistant.document_search import learn_saved_document_values
-from document_assistant.document_store import DATABASE_PATH
+from document_assistant.document_store import DATABASE_PATH, open_workspace_id
+from document_assistant.help_topics import grouped_sections
 from document_assistant.i18n import current_language, t
 from document_assistant.knowledge_base import (
     KnowledgeSection,
@@ -204,7 +205,7 @@ def render_guide_chat(
                 history,
                 language=current_language(),
             )
-        except OpenAIError as error:
+        except MODEL_ERRORS as error:
             log_error("guide", error)
             show_ai_error(error)
             return
@@ -284,6 +285,9 @@ def render_help_page(
     except (OSError, ValueError) as error:
         st.error(t("Could not load the guide: {error}", error=error))
         return
-    for section in sections:
-        with st.expander(section.title):
-            st.markdown(section.body)
+    # Under headings, the open workspace first; developer topics only in developer mode.
+    for group in grouped_sections(sections, open_workspace_id() is not None, developer_mode()):
+        st.markdown(f"**{t(group.name)}**")
+        for section in group.sections:
+            with st.expander(section.title):
+                st.markdown(section.body)

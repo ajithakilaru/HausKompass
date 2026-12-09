@@ -50,7 +50,7 @@ def search_library(
     if query_vector is None:
         query_vector = embed_query(embeddings, pii_masker, query)
     results = []
-    for hit in rank_saved_documents(query_vector, embedding_model, SEARCH_RESULT_DOCUMENTS, database_path):
+    for hit in rank_saved_documents(query_vector, embedding_model, SEARCH_RESULT_DOCUMENTS, database_path, query):
         document = get_document(hit.document_id, database_path)
         if document is None:
             continue
@@ -60,6 +60,7 @@ def search_library(
             hit.document_id,
             query_vector,
             database_path=database_path,
+            query=query,
         )
         results.append(
             {

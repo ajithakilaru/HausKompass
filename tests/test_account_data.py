@@ -221,6 +221,18 @@ def _your_data_page() -> None:
     render_your_data_page()
 
 
+def _your_data_page_without_deletion() -> None:
+    from document_assistant.your_data_ui import render_your_data_page
+
+    render_your_data_page("To delete your whole account, open Your data in your Personal workspace.")
+
+
+def _shared_demo_page() -> None:
+    from document_assistant.your_data_ui import render_your_data_page
+
+    render_your_data_page(shared=True)
+
+
 @slow
 class YourDataPageTests(_AccountTestCase):
     def _page(self) -> AppTest:
@@ -237,6 +249,28 @@ class YourDataPageTests(_AccountTestCase):
         self.assertIn("1 saved document(s)", text)
         self.assertIn("2 tax item(s)", text)
         self.assertEqual(len(app.get("download_button")), 1)
+
+    def test_where_the_account_cannot_be_deleted_the_page_says_why_and_offers_no_button(self) -> None:
+        self._seed()
+        app = AppTest.from_function(_your_data_page_without_deletion, default_timeout=30).run()
+        self.assertEqual(len(app.exception), 0, app.exception)
+
+        self.assertEqual([button.label for button in app.button], [])
+        self.assertEqual(len(app.checkbox), 0)
+        self.assertIn("Personal workspace", " ".join(caption.value for caption in app.caption))
+        # The download is still there.
+        self.assertEqual(len(app.get("download_button")), 1)
+
+    def test_the_shared_demo_offers_neither_the_download_nor_a_deletion(self) -> None:
+        self._seed()
+        app = AppTest.from_function(_shared_demo_page, default_timeout=30).run()
+        self.assertEqual(len(app.exception), 0, app.exception)
+
+        self.assertEqual(len(app.get("download_button")), 0)
+        self.assertEqual([button.label for button in app.button], [])
+        self.assertIn("everyone shares", app.info[0].value)
+        # What the account holds is still shown.
+        self.assertIn("1 saved document(s)", " ".join(element.value for element in app.markdown))
 
     def test_delete_needs_the_confirmation(self) -> None:
         self._seed()

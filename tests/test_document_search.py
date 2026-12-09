@@ -9,7 +9,7 @@ import pymupdf
 
 from document_assistant import document_search
 from document_assistant.document_chunks import split_into_chunks, split_into_sections
-from document_assistant.document_embeddings import DocumentIndex, build_document_index
+from document_assistant.document_embeddings import CHUNK_CHARACTERS, CHUNK_OVERLAP, DocumentIndex, build_document_index
 from document_assistant.document_search import (
     CACHED_LIBRARIES,
     embed_saved_documents,
@@ -166,6 +166,40 @@ class LibrarySearchTests(unittest.TestCase):
         read_pdf.assert_not_called()
         self.assertIn("Strom", passages[0][0])
 
+    def _passages(self, document_id: str):
+        return document_search.saved_document_passages(
+            self.embeddings, "fake-model", document_id, np.ones(len(VOCABULARY), dtype=np.float32),
+            database_path=self.database_path,
+        )[0]
+
+    def test_vectors_made_from_other_passages_are_made_again_even_with_the_same_count(self) -> None:
+        from contextlib import closing
+
+        from document_assistant.document_store import _connect, document_chunk_hashes
+        from document_assistant.pii_masking import PiiMasker
+        from document_assistant.prepared_text import chunk_hashes, prepare_for_ai
+
+        self._search("Strom")
+        # The passages were stored as every path prepares them: masked, without instructions to the AI.
+        prepared, _ = prepare_for_ai(document_search.stored_document_text("strom", self.database_path), PiiMasker())
+        expected = chunk_hashes(split_into_chunks(prepared, CHUNK_CHARACTERS, CHUNK_OVERLAP))
+        self.assertEqual(document_chunk_hashes("strom", "fake-model", self.database_path), expected)
+
+        # As if the text had been prepared differently when it was embedded: same count, other passages.
+        with closing(_connect(self.database_path)) as connection, connection:
+            connection.execute("UPDATE document_chunks SET text_hash = 'other' WHERE document_id = 'strom'")
+        self.embeddings.received.clear()
+        passages = self._passages("strom")
+
+        self.assertIn("Strom", passages[0][0])
+        # Embedded again, and the hashes fit the passages once more.
+        self.assertTrue(any("Strom Jahresabrechnung" in text for text in self.embeddings.received))
+        self.assertEqual(document_chunk_hashes("strom", "fake-model", self.database_path), expected)
+        # And the library ranking reads the new vectors, though the count stayed the same.
+        self.embeddings.received.clear()
+        self._passages("strom")
+        self.assertFalse(any("Strom Jahresabrechnung" in text for text in self.embeddings.received))
+
     def test_a_document_without_text_is_not_read_again_on_every_search(self) -> None:
         save_document(
             document_id="empty",
@@ -202,9 +236,9 @@ class LibrarySearchTests(unittest.TestCase):
         # The newer app takes the database up again and reads the PDF again.
         hits = self._search("Strom")
         self.assertEqual(hits[0].document_id, "strom")
-        self.assertIsNone(load_document_text("strom", self.database_path))
-        self.assertIn("Strom", document_search.stored_document_text("strom", self.database_path))
-        self.assertIsNotNone(load_document_text("strom", self.database_path))
+        # Going back also dropped the hashes of the passages, so the search
+        # embedded the document once more, from its text read again from the PDF.
+        self.assertIn("Strom", load_document_text("strom", self.database_path)[0])
 
     def _loads(self):
         """Count how often the vectors are read from the database."""

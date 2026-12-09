@@ -96,6 +96,8 @@ def _load_file(path: Path) -> Plugin:
     # A name of its own, so plugins cannot shadow each other or the app.
     module_name = f"hauskompass_plugin_{path.stem}"
     spec = importlib.util.spec_from_file_location(module_name, path)
+    if spec is None or spec.loader is None:
+        raise ImportError(f"{path.name} cannot be loaded as a Python module.")
     module = importlib.util.module_from_spec(spec)
     sys.modules[module_name] = module
     try:

@@ -60,8 +60,9 @@ def is_developer() -> bool:
     # An address the provider has not confirmed proves nothing.
     if st.user.get("email_verified") is False:
         return False
+    email = st.user.get("email")
     return email_matches(
-        st.user.get("email"), [entry for entry in entries if entry != DEMO_ENTRY]
+        email if isinstance(email, str) else None, [entry for entry in entries if entry != DEMO_ENTRY]
     )
 
 

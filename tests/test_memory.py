@@ -317,17 +317,20 @@ def _memory_sidebar() -> None:
     render_memory()
 
 
-def _confirmation(decision_key: str) -> None:
+def _confirmation(decision_key: str, with_entry: bool = False) -> None:
     import streamlit as st
 
     from document_assistant.chat_graph import PendingConfirmation
     from document_assistant.chat_ui import ChatSession, _render_pending_confirmation
     from document_assistant.pii_masking import PiiMasker
 
-    pending = PendingConfirmation(
-        "thread-1",
-        ['{"status": "waiting for the user", "memory": "The user rents their flat."}'],
-    )
+    suggestions = ['{"status": "waiting for the user", "memory": "The user rents their flat."}']
+    if with_entry:
+        suggestions.append(
+            '{"status": "waiting for the user", "date": "2026-11-20", "title": "Pay the rent", '
+            '"document": "Chat", "page": null, "remind_days_before": 3}'
+        )
+    pending = PendingConfirmation("thread-1", suggestions)
     decision = _render_pending_confirmation(
         pending, PiiMasker(), None, ChatSession("conversation_id", "library", "All")
     )
@@ -404,7 +407,26 @@ class MemorySidebarTests(unittest.TestCase):
 
         app.button[0].click().run()
 
-        self.assertIs(app.session_state["decision"], True)
+        self.assertEqual(app.session_state["decision"], [True])
+
+    def test_each_of_several_suggestions_can_be_left_out(self) -> None:
+        app = AppTest.from_function(_confirmation, args=("decision", True), default_timeout=30).run()
+
+        self.assertEqual(len(app.exception), 0, app.exception)
+        self.assertEqual(
+            [checkbox.label for checkbox in app.checkbox],
+            [
+                "🧠 Remember for later conversations: **The user rents their flat.**",
+                "📅 **20.11.2026** Pay the rent — Chat · reminder 3 day(s) before",
+            ],
+        )
+        self.assertTrue(all(checkbox.value for checkbox in app.checkbox))
+        self.assertEqual([button.label for button in app.button], ["Save selected", "Not now"])
+
+        app.checkbox[0].uncheck().run()
+        app.button[0].click().run()
+
+        self.assertEqual(app.session_state["decision"], [False, True])
 
 
 if __name__ == "__main__":

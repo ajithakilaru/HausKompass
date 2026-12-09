@@ -31,7 +31,7 @@ from document_assistant.business_documents import (
     review_business_document,
 )
 from document_assistant.business_profile import save_profile
-from document_assistant.contract_reading import amounts_in, covers_in, risks_in, sync_contracts
+from document_assistant.contract_reading import _COSTS, amounts_in, costs_in, covers_in, risks_in, sync_contracts
 from document_assistant.contracts import (
     ADDED,
     BUSINESS_LIABILITY,
@@ -261,6 +261,19 @@ class ReadingTests(_ContractTestCase):
         service = [*contracts_of.SERVICE_LINES, "§ 5 Die Haftung für leichte Fahrlässigkeit ist ausgeschlossen."]
         self._put("dienstleistungsvertrag.pdf", service)
         self.assertEqual(self._contract(SERVICE).of(EXCLUSION), [])
+
+    def test_a_line_with_rent_and_service_charges_gives_each_its_own_amount(self) -> None:
+        lease = _COSTS["lease"]
+        # The sum at the end is no cost; "Nebenkosten" is not the rent before it.
+        self.assertEqual(
+            costs_in(lease, "§ 3 Miete monatlich: 420,00 EUR zuzüglich 80,00 EUR Nebenkosten, zusammen 500,00 EUR."),
+            [("rent", Decimal("420.00")), ("service_charges", Decimal("80.00"))],
+        )
+        self.assertEqual(costs_in(lease, "Miete, monatlich: 1.200,00 EUR"), [("rent", Decimal("1200.00"))])
+        self.assertEqual(
+            costs_in(lease, "Nebenkosten: siehe Anlage, 80,00 EUR"), [("service_charges", Decimal("80.00"))]
+        )
+        self.assertEqual(costs_in(lease, "Zusammen: 500,00 EUR"), [])
 
     def test_amounts_risks_and_kinds_of_insurance_are_read_from_a_line(self) -> None:
         self.assertEqual(amounts_in("Deckungssumme: 5 Mio. EUR pauschal"), [Decimal("5000000.00")])
@@ -696,6 +709,49 @@ class ContractsPageTests(_ContractTestCase):
         self.assertIn("marked “Needs review”", " | ".join(warning.value for warning in app.warning))
         sources = [button for button in app.button if button.label == "Source: page 1"]
         self.assertGreaterEqual(len(sources), 30)
+
+    def test_the_contracts_and_policies_are_listed_in_a_table_each(self) -> None:
+        self._three()
+        app = self._page()
+
+        policies, others = (table.value.to_dict("records") for table in app.get("dataframe"))
+        # What stands now: the premium as the change notice set it.
+        self.assertEqual(
+            policies,
+            [
+                {
+                    "Insurance": "Business liability insurance (Betriebshaftpflicht)",
+                    "Insurer": "Muster Versicherung AG",
+                    "Policy number": "BHV-2026-4711",
+                    "Start": "01.01.2026",
+                    "End or expiry": "01.01.2027",
+                    "Period of notice": "3 Monate",
+                    "Premium": "540,00 EUR (per year)",
+                    "Documents": "versicherungsschein.pdf, nachtrag.pdf",
+                    "Needs review": False,
+                }
+            ],
+        )
+        self.assertEqual(
+            others,
+            [
+                {
+                    "Type": "Commercial rental agreement",
+                    "Contract partner": "Immobilien Muster KG",
+                    "Contract number": "GM-2026-03",
+                    "Start": "01.02.2026",
+                    "End or expiry": "",
+                    "Period of notice": "6 Monate",
+                    "Costs": "Rent: 1.200,00 EUR (per month); Service charges: 250,00 EUR (per month); "
+                    "Deposit: 3.600,00 EUR (once)",
+                    "Documents": "gewerbemietvertrag.pdf",
+                    "Needs review": True,
+                }
+            ],
+        )
+        # Each table stands under the heading of its group.
+        headings = [header.value for header in app.subheader]
+        self.assertLess(headings.index("Insurance policies"), headings.index("Other contracts"))
 
     def test_the_dashboard_sums_up_contracts_and_findings(self) -> None:
         self._three()

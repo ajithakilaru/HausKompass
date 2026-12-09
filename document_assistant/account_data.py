@@ -47,6 +47,7 @@ from document_assistant.document_store import (
     user_database_path,
     workspace_database_path,
 )
+from document_assistant.shared_connections import close_page_connections
 from document_assistant.tax_deductions import claims_csv
 from document_assistant.tax_store import ACCEPTED, list_tax_claims
 from document_assistant.workspaces import workspace_name, workspace_of_account
@@ -54,7 +55,14 @@ from document_assistant.workspaces import workspace_name, workspace_of_account
 # Search data computed from the letters, and the working state of an answer
 # that waits for a decision; they hold no fact the letters and the saved
 # conversations do not.
-_DERIVED_TABLES = {"document_chunks", "document_texts", "knowledge_embeddings", "paused_answers"}
+_DERIVED_TABLES = {
+    "document_chunks",
+    "document_texts",
+    "knowledge_embeddings",
+    "paused_answers",
+    "graph_checkpoints",
+    "graph_writes",
+}
 # Where today's AI requests of deleted accounts are kept until the day ends.
 CARRYOVER_NAME = "deleted_accounts_usage.json"
 
@@ -108,7 +116,8 @@ def _table_rows(database_path: Path) -> dict[str, list[dict]]:
             if not row[0].startswith("sqlite_")
         ]
         for name in names:
-            if name in _DERIVED_TABLES:
+            # The full-text index and the tables SQLite keeps it in.
+            if name in _DERIVED_TABLES or name.startswith("chunk_search"):
                 continue
             rows = []
             for row in connection.execute(f'SELECT * FROM "{name}"').fetchall():
@@ -137,7 +146,8 @@ def account_summary(database_path: Path = DATABASE_PATH) -> AccountSummary:
     return AccountSummary(
         documents=counts["documents"],
         conversations=counts["conversations"],
-        deadlines=counts["calendar_events"],
+        # The calendar's own deadlines and those of the Action center in a business workspace.
+        deadlines=counts["calendar_events"] + counts["business_events"],
         tax_items=counts["tax_claims"],
         memories=counts["memories"],
     )
@@ -320,6 +330,8 @@ def delete_account(
 def _remove_folder(folder: Path) -> None:
     # Letter texts read from these files stay in memory otherwise.
     _cached_saved_document_text.cache_clear()
+    # An open connection keeps a file from being deleted (on Windows).
+    close_page_connections()
     for attempt in range(5):
         try:
             shutil.rmtree(folder)

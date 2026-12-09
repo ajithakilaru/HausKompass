@@ -13,7 +13,7 @@ from streamlit.testing.v1 import AppTest
 from test_business_documents import ANNA, BEN, _InboxTestCase
 
 from document_assistant.business_documents import INCOMING, REGISTRATION, review_business_document
-from document_assistant.business_form_facts import PROFILE_SOURCE, gather_facts
+from document_assistant.business_form_facts import PROFILE_SOURCE, gather_facts, newest_registration, profile_facts
 from document_assistant.business_form_specs import (
     CLAIM,
     ELSTER,
@@ -40,6 +40,7 @@ from document_assistant.business_forms import (
     ENTERED,
     MISSING,
     PREFILLED,
+    Candidate,
     FieldState,
     FormNotReady,
     evaluate,
@@ -54,6 +55,7 @@ from document_assistant.business_profile import (
     BAD_TAX_NUMBER,
     FREELANCE,
     NEEDED,
+    UNKNOWN,
     VAT_ID_TYPO,
     YES,
     save_profile,
@@ -458,7 +460,9 @@ class OfficialPdfTests(_FormTestCase):
     def test_the_elster_questionnaire_is_a_worksheet_and_never_a_pdf(self) -> None:
         self.assertTrue(ELSTER.worksheet_only)
         self.assertFalse(ELSTER.takes_pdf)
-        self.assertEqual([form.key for form in FORMS.values() if form.takes_pdf], ["gewa1", "gewa2"])
+        self.assertEqual(
+            [form.key for form in FORMS.values() if form.takes_pdf], ["gewa1", "gewa2", "supplier", "claim"]
+        )
         save_profile(PROFILE)
         self._add("kontoauszug.pdf", samples.pdf(samples.BANK_LINES))
         entries = {
@@ -566,6 +570,32 @@ class FormsPageTests(_FormTestCase):
         self.assertEqual(
             (metrics["Missing"], metrics["Conflicting"], metrics["Awaiting confirmation"]), ("0", "0", "0")
         )
+
+
+class RegistrationRuleTests(unittest.TestCase):
+    def test_of_two_registration_documents_the_newer_one_gives_the_value(self) -> None:
+        old = Candidate("Hafenstraße 1, 20457 Hamburg", "gewerbeanmeldung.pdf", "a")
+        new = Candidate("Ringstraße 9, 20095 Hamburg", "gewerbeummeldung.pdf", "b")
+        invoice = Candidate("Ringstraße 9, 20095 Hamburg", "rechnung.pdf", "c")
+        facts = newest_registration({"address": [old, new, invoice]}, {"a": "2023-05-02", "b": "2026-03-01"})
+        # The older address is replaced, not a contradiction; other documents keep their values.
+        self.assertEqual(facts["address"], [new, invoice])
+
+    def test_a_confirmed_document_or_a_single_registration_is_kept(self) -> None:
+        old = Candidate("Hafenstraße 1, 20457 Hamburg", "gewerbeanmeldung.pdf", "a", confirmed=True)
+        new = Candidate("Ringstraße 9, 20095 Hamburg", "gewerbeummeldung.pdf", "b")
+        self.assertEqual(
+            newest_registration({"address": [old, new]}, {"a": "2023-05-02", "b": "2026-03-01"})["address"],
+            [old, new],
+        )
+        alone = Candidate("Ringstraße 9, 20095 Hamburg", "gewerbeummeldung.pdf", "b")
+        self.assertEqual(newest_registration({"address": [alone]}, {"b": "2026-03-01"})["address"], [alone])
+
+    def test_an_unknown_commercial_register_answer_fills_nothing(self) -> None:
+        facts = profile_facts(replace(PROFILE, commercial_register=UNKNOWN), date(2026, 12, 1))
+        self.assertNotIn("commercial_register", facts)
+        registered = profile_facts(replace(PROFILE, commercial_register=YES), date(2026, 12, 1))
+        self.assertEqual(registered["commercial_register"][0].value, YES)
 
 
 if __name__ == "__main__":

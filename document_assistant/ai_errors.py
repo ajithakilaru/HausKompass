@@ -8,6 +8,7 @@ and developer mode shows it too.
 """
 
 import streamlit as st
+from langchain_openai.chat_models.base import OpenAIRefusalError
 from openai import (
     APIConnectionError,
     APIStatusError,
@@ -45,11 +46,25 @@ REJECTED = (
     "please tell whoever runs the app."
 )
 FAILED = "The AI service could not answer. Please try again."
-MESSAGES = (ACCESS, CREDIT, BUSY, OFFLINE, UNAVAILABLE, REJECTED, FAILED)
+REFUSED = (
+    "The AI model declined to read this document, so nothing was taken "
+    "from it. You can still read the document yourself."
+)
+MESSAGES = (ACCESS, CREDIT, BUSY, OFFLINE, UNAVAILABLE, REJECTED, FAILED, REFUSED)
+
+# What a call of the AI service can fail with, besides a broken reply. A
+# refusal is not an OpenAIError: langchain_openai raises it as a plain
+# Exception when the model declines to give structured output.
+MODEL_ERRORS: tuple[type[Exception], ...] = (OpenAIError, OpenAIRefusalError)
+# And a reply that does not fit what was asked for (OutputParserException
+# and pydantic's ValidationError are ValueErrors).
+READ_ERRORS: tuple[type[Exception], ...] = (*MODEL_ERRORS, ValueError)
 
 
-def ai_error_text(error: OpenAIError) -> str:
+def ai_error_text(error: Exception) -> str:
     """The sentence for a failure of the AI service, untranslated."""
+    if isinstance(error, OpenAIRefusalError):
+        return REFUSED
     if isinstance(error, (AuthenticationError, PermissionDeniedError)):
         return ACCESS
     if isinstance(error, APIStatusError) and error.status_code == 402:
@@ -65,7 +80,7 @@ def ai_error_text(error: OpenAIError) -> str:
     return FAILED
 
 
-def ai_error_message(error: OpenAIError) -> str:
+def ai_error_message(error: Exception) -> str:
     """What to show: the sentence in the user's language, in developer mode
     followed by the technical detail."""
     message = t(ai_error_text(error))
@@ -74,6 +89,6 @@ def ai_error_message(error: OpenAIError) -> str:
     return message
 
 
-def show_ai_error(error: OpenAIError) -> None:
+def show_ai_error(error: Exception) -> None:
     """Show a failure of the AI service on the page."""
     st.error(ai_error_message(error), icon=":material/cloud_off:")

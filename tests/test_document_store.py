@@ -8,6 +8,8 @@ import database_key  # noqa: F401  (a key for the temporary test databases)
 
 from document_assistant import database, document_store
 from document_assistant.document_store import (
+    DERIVED_TABLES,
+    KEPT_TABLES,
     SCHEMA_VERSION,
     SchemaVersionError,
     delete_document,
@@ -114,6 +116,22 @@ class SchemaMigrationTests(unittest.TestCase):
     def _columns(self) -> list[str]:
         with self._connection() as connection:
             return [row["name"] for row in connection.execute("PRAGMA table_info(notes)")]
+
+    def test_every_table_that_names_a_document_is_deleted_with_it_or_kept_on_purpose(self) -> None:
+        # The schema has no foreign keys: delete_document deletes from
+        # DERIVED_TABLES. A new table that names a document must be added
+        # there, or to KEPT_TABLES, or its rows would outlive the document.
+        initialize_database(self.database_path)
+        with self._connection() as connection:
+            tables = [row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]
+            naming = {
+                table
+                for table in tables
+                if "document_id" in {row[1] for row in connection.execute(f"PRAGMA table_info('{table}')")}
+            }
+
+        self.assertEqual(naming - {"documents"}, set(DERIVED_TABLES) | set(KEPT_TABLES))
+        self.assertFalse(set(DERIVED_TABLES) & set(KEPT_TABLES))
 
     def test_a_new_database_gets_the_current_version(self) -> None:
         initialize_database(self.database_path)

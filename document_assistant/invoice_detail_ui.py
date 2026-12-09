@@ -42,6 +42,7 @@ from document_assistant.invoice_payments_ui import NOTICES_KEY, render_invoice_p
 from document_assistant.invoice_reading import CALCULATED, saved_einvoice
 from document_assistant.invoices import (
     AMOUNT,
+    CHANGED_MEANWHILE,
     DATE,
     DIRECTION,
     FIELD_BY_NAME,
@@ -63,6 +64,7 @@ from document_assistant.invoices import (
     InvoiceError,
     correct_invoice,
     invoice_history,
+    invoice_version,
     money,
     parse_amount,
     set_payment_status,
@@ -332,6 +334,17 @@ def _choose(name: str, current: str, identifier: str) -> str:
 def _render_correction(invoice: Invoice) -> None:
     identifier = invoice.document_id
     choices = {KIND: invoice.kind, DIRECTION: invoice.direction, VAT_TREATMENT: invoice.vat_treatment}
+    # The version of the invoice the entries of the form were made for. If it
+    # was changed elsewhere since, the entries start again from the latest
+    # values, so an entry left untouched cannot undo the other change.
+    seen_key = f"invoice_seen_{identifier}"
+    version = invoice_version(invoice)
+    seen = st.session_state.setdefault(seen_key, version)
+    stale = seen != version
+    if stale:
+        for name in (*choices, *(invoice_field.name for invoice_field in FIELDS), "note"):
+            st.session_state.pop(f"invoice_set_{name}_{identifier}", None)
+        st.session_state[seen_key] = version
     with st.expander(t("Correct values"), icon=":material/edit:"):
         st.caption(
             t(
@@ -356,10 +369,14 @@ def _render_correction(invoice: Invoice) -> None:
             note = st.text_input(t("Why (optional)"), key=f"invoice_set_note_{identifier}", max_chars=200)
             if not st.form_submit_button(t("Save corrections"), icon=":material/save:"):
                 return
-        # Only what was changed is sent: an untouched entry stays as it was read.
+        if stale:
+            st.warning(t(CHANGED_MEANWHILE))
+            return
+        # Only what was changed is sent: an untouched entry or choice stays as it is saved.
         entries = {name: value for name, value in entered.items() if value.strip() != before[name]}
+        changed_choices = {name: value for name, value in chosen.items() if value != choices[name]}
         try:
-            changed = correct_invoice(identifier, {**chosen, **entries}, note.strip())
+            changed = correct_invoice(identifier, {**changed_choices, **entries}, note.strip(), expected_version=seen)
         except InvoiceError as error:
             for _, text in _problem_texts(error):
                 st.error(text)
@@ -368,6 +385,8 @@ def _render_correction(invoice: Invoice) -> None:
             log_error("correct invoice", error)
             st.error(str(error))
             return
+        # The form now shows what was saved here.
+        st.session_state.pop(seen_key, None)
         st.session_state[NOTICES_KEY] = [
             ("success", t("Saved {count} correction(s).", count=len(changed)))
             if changed

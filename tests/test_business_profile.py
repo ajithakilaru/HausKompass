@@ -649,6 +649,12 @@ def _profile_app(user_id: str = "issuer|anna") -> None:
     render_business_profile_page(user_id)
 
 
+def _profile_and_inbox_app(user_id: str = "issuer|anna") -> None:
+    from document_assistant.business_home_ui import render_profile_and_inbox
+
+    render_profile_and_inbox(user_id, lambda: None, "test-model")
+
+
 def _dashboard_app() -> None:
     from document_assistant.business_dashboard_ui import render_business_dashboard
     from document_assistant.workspace_ui import open_workspace
@@ -676,6 +682,21 @@ class ProfilePageTests(_ProfileTestCase):
 
     def _captions(self, app: AppTest) -> str:
         return " | ".join(caption.value for caption in app.caption)
+
+    def test_the_profile_and_the_inbox_are_one_page_that_opens_on_the_profile_until_one_is_saved(self) -> None:
+        app = self._run(AppTest.from_function(_profile_and_inbox_app, default_timeout=30))
+
+        self.assertEqual([title.value for title in app.title], ["Profile & inbox"])
+        self.assertEqual([tab.label for tab in app.tabs], ["Inbox", "Business profile"])
+        # Only the open tab is drawn: the profile form, not the inbox.
+        self.assertIn("Type of business", self._labels(app))
+        self.assertNotIn("The inbox is empty.", self._captions(app))
+
+        save_profile(fictional_profile())
+        app = self._run(AppTest.from_function(_profile_and_inbox_app, default_timeout=30))
+
+        self.assertIn("The inbox is empty.", self._captions(app))
+        self.assertNotIn("Type of business", self._labels(app))
 
     def test_only_the_entries_of_the_chosen_type_are_asked(self) -> None:
         app = self._page()

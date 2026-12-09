@@ -4,6 +4,8 @@ import unittest
 from unittest import mock
 
 import httpx
+from langchain_core.exceptions import OutputParserException
+from langchain_openai.chat_models.base import OpenAIRefusalError
 from openai import (
     APIConnectionError,
     APIStatusError,
@@ -21,7 +23,10 @@ from document_assistant.ai_errors import (
     BUSY,
     CREDIT,
     FAILED,
+    MODEL_ERRORS,
     OFFLINE,
+    READ_ERRORS,
+    REFUSED,
     REJECTED,
     UNAVAILABLE,
     ai_error_message,
@@ -46,10 +51,19 @@ class AiErrorTests(unittest.TestCase):
             (_status(InternalServerError, 502), UNAVAILABLE),
             (_status(BadRequestError, 400, "model not found"), REJECTED),
             (OpenAIError("something else"), FAILED),
+            (OpenAIRefusalError("I can't help with that."), REFUSED),
         ]
         for error, expected in cases:
             with self.subTest(type(error).__name__):
                 self.assertEqual(ai_error_text(error), expected)
+
+    def test_a_refusal_and_a_broken_reply_are_caught_like_a_failure_of_the_service(self) -> None:
+        # A refusal is a plain Exception in langchain_openai, so the pages catch these tuples, not OpenAIError.
+        self.assertFalse(issubclass(OpenAIRefusalError, OpenAIError))
+        for error in (OpenAIRefusalError("no"), _status(RateLimitError, 429)):
+            self.assertIsInstance(error, MODEL_ERRORS)
+        for error in (OpenAIRefusalError("no"), OutputParserException("not JSON"), ValueError("bad")):
+            self.assertIsInstance(error, READ_ERRORS)
 
     def test_a_user_sees_no_technical_detail_and_a_developer_does(self) -> None:
         error = _status(AuthenticationError, 401, "User not found.")

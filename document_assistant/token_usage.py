@@ -126,7 +126,7 @@ class UsageTracker(BaseCallbackHandler):
             for generation in generations:
                 message = getattr(generation, "message", None)
                 usage = getattr(message, "usage_metadata", None)
-                if not usage:
+                if message is None or not usage:
                     continue
                 metadata = message.response_metadata or {}
                 cost = (metadata.get("token_usage") or {}).get("cost")

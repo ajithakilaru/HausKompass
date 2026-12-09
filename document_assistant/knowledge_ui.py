@@ -3,7 +3,7 @@ from itertools import groupby
 import streamlit as st
 
 from document_assistant.i18n import current_language, t
-from document_assistant.knowledge_base import KNOWLEDGE_NOTICE, load_knowledge_sections
+from document_assistant.knowledge_base import load_knowledge_sections
 
 
 def render_knowledge_page() -> None:
@@ -14,7 +14,11 @@ def render_knowledge_page() -> None:
             "notice periods, or options."
         )
         + " "
-        + t(KNOWLEDGE_NOTICE)
+        # Said to the reader; the chat tool sends the model the same notice about "the user".
+        + t(
+            "General information on German rules as of 2026, not legal advice. "
+            "Your contract or letter can set different terms."
+        )
     )
     if current_language() != "en":
         st.caption(

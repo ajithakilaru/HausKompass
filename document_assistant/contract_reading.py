@@ -60,8 +60,9 @@ from document_assistant.contracts import (
     read_versions,
     save_record,
 )
-from document_assistant.document_store import DATABASE_PATH, get_document
+from document_assistant.document_store import DATABASE_PATH, get_document, resolve_database_path
 from document_assistant.pdf_reader import PdfDocumentError, extract_pdf_text
+from document_assistant.sync_guard import run_when_changed
 
 _Line = tuple[int, str]
 _INSURANCE = (LIABILITY_INSURANCE, PROPERTY_INSURANCE)
@@ -180,8 +181,8 @@ _WRAPPED = 60
 _MOST_LINES_IN_A_SENTENCE = 4
 
 
-def amounts_in(line: str) -> list[Decimal]:
-    """The amounts of money a line writes: 250,00 EUR, 3.000.000 EUR, 5 Mio. EUR."""
+def _amounts_at(line: str) -> list[tuple[int, Decimal]]:
+    """(where it starts, the amount) of each amount of money a line writes."""
     found = []
     for match in _MONEY.finditer(line):
         whole, cents, scale = (match.group(1), match.group(2), match.group(3)) if match.group(1) else (
@@ -190,8 +191,45 @@ def amounts_in(line: str) -> list[Decimal]:
         amount = Decimal(f"{whole.replace('.', '')}.{cents or '0'}")
         if scale:
             amount *= 1_000_000 if scale.lower().startswith("mi") else 1_000
-        found.append(amount.quantize(Decimal("0.01")))
+        found.append((match.start(), amount.quantize(Decimal("0.01"))))
     return found
+
+
+def amounts_in(line: str) -> list[Decimal]:
+    """The amounts of money a line writes: 250,00 EUR, 3.000.000 EUR, 5 Mio. EUR."""
+    return [amount for _, amount in _amounts_at(line)]
+
+
+# Where a line that names several costs goes on to the next: "420,00 EUR zuzüglich 80,00 EUR Nebenkosten".
+# A comma only before a space: "420,00" is one amount.
+_NEXT_COST = re.compile(r",\s|;|\bzuzüglich\b|\bzzgl\.|\bplus\b|\bsowie\b|\bund\b", re.IGNORECASE)
+
+
+def costs_in(patterns: list[tuple[str, str]], line: str) -> list[tuple[str, Decimal]]:
+    """The costs a line states, as (name, amount); patterns are the names, the first preferred.
+
+    A line that names one cost gives it its first amount. In a line that
+    names several, as "Miete monatlich: 420,00 EUR zuzüglich 80,00 EUR
+    Nebenkosten, zusammen 500,00 EUR", each part of the line gives the cost
+    it names its own amount; an amount in a part that names no cost (the
+    sum) is no cost.
+    """
+    lowered = line.lower()
+    first = next((name for name, pattern in patterns if re.search(pattern, lowered)), None)
+    amounts = _amounts_at(line)
+    if first is None or not amounts:
+        return []
+    found: list[tuple[str, Decimal]] = []
+    start = 0
+    for end in [match.start() for match in _NEXT_COST.finditer(line)] + [len(line)]:
+        part = lowered[start:end]
+        named = next((name for name, pattern in patterns if re.search(pattern, part)), None)
+        in_part = [amount for position, amount in amounts if start <= position < end]
+        if named and in_part and named not in {name for name, _ in found}:
+            found.append((named, in_part[0]))
+        start = end
+    # The parts did not pair them, as in "Nebenkosten: siehe Anlage, 80,00 EUR": the line as one.
+    return found if found else [(first, amounts[0][1])]
 
 
 def _ordered(patterns: list[tuple[str, str]], lowered: str) -> list[str]:
@@ -343,14 +381,11 @@ class _Reader:
                 continue
             if self.insurance and risks_in(line):
                 continue
-            name = next((name for name, pattern in _COSTS[group] if re.search(pattern, lowered)), None)
-            amounts = amounts_in(line)
-            if name is None or not amounts:
-                continue
-            period = "once" if name == "deposit" else next(
-                (period for period, pattern in _PERIODS if re.search(pattern, lowered)), ""
-            )  # fmt: skip
-            self.add(COST, name, str(amounts[0]), page, line, period=period)
+            for name, amount in costs_in(_COSTS[group], line):
+                period = "once" if name == "deposit" else next(
+                    (period for period, pattern in _PERIODS if re.search(pattern, lowered)), ""
+                )  # fmt: skip
+                self.add(COST, name, str(amount), page, line, period=period)
 
     def cover(self) -> None:
         """What a policy insures: its kinds, limits, deductibles, and exclusions."""
@@ -426,8 +461,15 @@ def sync_contracts(database_path: Path = DATABASE_PATH) -> int:
     Documents are read when they are added. This catches the rest:
     documents added before contracts existed, documents a person has
     since set to a contract category, and everything again after the
-    rules changed (READER_VERSION).
+    rules changed (READER_VERSION). Skipped when nothing was written since
+    the last sync (sync_guard.py).
     """
+    return run_when_changed(
+        "contracts", resolve_database_path(database_path), lambda: _sync_contracts(database_path), READER_VERSION
+    )
+
+
+def _sync_contracts(database_path: Path) -> int:
     known = read_versions(database_path)
     read = 0
     for document in list_business_documents(database_path):

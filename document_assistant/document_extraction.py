@@ -326,10 +326,13 @@ def build_extraction_model(document_type: str) -> type[DocumentExtraction]:
         for name in [*_LEADING_FIELDS, *type_fields, *_TRAILING_FIELDS]
         if name not in _NOT_QUOTED_FIELDS
     ]
-    source_evidence_model = create_model(
+    # The schemas are built at run time, from the fields of each type; a
+    # type checker cannot follow that, so they are typed as Any here.
+    quotable: Any = Literal[tuple(quotable_fields)]
+    source_evidence_model: Any = create_model(
         f"{document_type.title()}SourceEvidence",
         supports=(
-            Literal[tuple(quotable_fields)],
+            quotable,
             Field(description="The extracted field this quote supports."),
         ),
         quote=(
@@ -341,26 +344,23 @@ def build_extraction_model(document_type: str) -> type[DocumentExtraction]:
         ),
         page=(int, Field(description="Page number of the quote.")),
     )
-    return create_model(
-        f"{document_type.title()}Extraction",
-        __base__=DocumentExtraction,
-        document_type=_field(
-            Literal[document_type], "Document type", f"Always '{document_type}'."
-        ),
+    fields: dict[str, Any] = {
+        "document_type": _field(Literal[document_type], "Document type", f"Always '{document_type}'."),
         **_LEADING_FIELDS,
         **type_fields,
         **_TRAILING_FIELDS,
-        source_evidence=_field(
+        "source_evidence": _field(
             list[source_evidence_model],
             "Source evidence",
-            "At least one verbatim quote for every non-null extracted field "
-            "and for each due date.",
+            "At least one verbatim quote for every non-null extracted field and for each due date.",
         ),
-    )
+    }
+    return create_model(f"{document_type.title()}Extraction", __base__=DocumentExtraction, **fields)
 
 
 class _Classification(BaseModel):
-    document_type: Literal[tuple(DOCUMENT_TYPES)] = Field(
+    # The types are listed at run time, which a type checker cannot follow.
+    document_type: Literal[tuple(DOCUMENT_TYPES)] = Field(  # type: ignore[valid-type]
         description="The kind of document. "
         + " ".join(
             f"'{key}': {document_type.description}"

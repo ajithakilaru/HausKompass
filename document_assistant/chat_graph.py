@@ -32,9 +32,10 @@ agreed.
 The graph is compiled once. What differs per question (the model, the tools
 bound to the chat's PiiMasker, how to search) is passed in as ChatContext, so
 nothing personal is kept between questions. A paused answer waits in the
-checkpointer, in memory, and is removed as soon as the answer is complete.
-So that it survives a restart, the chat also keeps a copy in the account's
-encrypted database (paused_answers.py).
+checkpointer, in the account's encrypted database (checkpoint_store.py), so
+it survives a restart and any server process can resume it. It is removed as
+soon as the answer is complete. The chat around it, the messages and the
+placeholders for personal data, is kept next to it (paused_answers.py).
 """
 
 import json
@@ -42,7 +43,8 @@ import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date
-from typing import Literal
+from pathlib import Path
+from typing import Any, Literal, cast
 
 from langchain_core.messages import (
     AIMessage,
@@ -51,14 +53,16 @@ from langchain_core.messages import (
     SystemMessage,
     ToolMessage,
 )
+from langchain_core.messages.tool import ToolCall
+from langchain_core.runnables import RunnableConfig
 from langchain_core.tools import BaseTool
 from langchain_openai import ChatOpenAI
-from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.checkpoint.serde.jsonplus import JsonPlusSerializer
 from langgraph.errors import GraphBubbleUp
-from langgraph.graph import END, START, StateGraph
+from langgraph.graph import START, StateGraph
+from langgraph.graph.state import CompiledStateGraph
 from langgraph.runtime import Runtime
-from langgraph.types import Command, interrupt
+from langgraph.types import Command, StreamMode, interrupt
 from openai import APIError
 from pydantic import ValidationError
 
@@ -70,6 +74,7 @@ from document_assistant.answer_checks import (
     revision_notes,
     unverified_dates,
 )
+from document_assistant.answer_drafts import DraftCallback, DraftFilter
 from document_assistant.app_log import log_error
 from document_assistant.calendar_suggestions import (
     CALENDAR_SUGGESTION_TOOL,
@@ -86,6 +91,7 @@ from document_assistant.chat_retrieval import (
 
 # ChatContext and Retrieved are part of this module's interface.
 from document_assistant.chat_state import ChatContext, ChatState, Retrieved
+from document_assistant.checkpoint_store import DATABASE_KEY, AccountCheckpointer
 from document_assistant.document_ai import named
 from document_assistant.memory_store import (
     ACCOUNT_STORE,
@@ -106,6 +112,7 @@ from document_assistant.scope_guard import (
     declined_reason,
     without_markers,
 )
+from document_assistant.session_threads import in_caller_session
 
 # Rounds of tool calls per question; after that the model must answer.
 MAX_TOOL_ROUNDS = 4
@@ -134,6 +141,8 @@ class PendingConfirmation:
     thread_id: str
     # The masked suggest_calendar_entry results waiting for a decision.
     suggestions: list[str]
+    # The database that keeps the paused graph; None: in memory.
+    database_path: Path | None = None
 
 
 @dataclass(frozen=True)
@@ -141,7 +150,9 @@ class Resume:
     """The user's decision, to continue a paused answer."""
 
     pending: PendingConfirmation
-    approved: bool
+    # True or False for all suggestions, or one decision per suggestion,
+    # in the order of PendingConfirmation.suggestions.
+    approved: bool | Sequence[bool]
 
 
 def _prompt(state: ChatState) -> list[BaseMessage]:
@@ -163,8 +174,13 @@ def _call_model(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     return {"messages": [model.invoke(_prompt(state))], "path": ["model"]}
 
 
+def _tool_calls(message: BaseMessage) -> list[ToolCall]:
+    """The tools a message of the model asks for; none for any other message."""
+    return message.tool_calls if isinstance(message, AIMessage) else []
+
+
 def _after_model(state: ChatState) -> Literal["tools", "check"]:
-    return "tools" if state["messages"][-1].tool_calls else "check"
+    return "tools" if _tool_calls(state["messages"][-1]) else "check"
 
 
 def _run_tools(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
@@ -172,7 +188,7 @@ def _run_tools(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     context = runtime.context
     tools_by_name = {chat_tool.name: chat_tool for chat_tool in context.tools}
     records, messages, pending, removed_instructions = [], [], [], 0
-    for call in state["messages"][-1].tool_calls:
+    for call in _tool_calls(state["messages"][-1]):
         chat_tool = tools_by_name.get(call["name"])
         failed = False
         try:
@@ -258,8 +274,12 @@ def _remember(result: str, approved: bool, runtime: Runtime[ChatContext]) -> tup
             "The user chose not to have it remembered. They can add it "
             "themselves under Memory in the sidebar."
         )
+    masker, suggestion = runtime.context.memory_masker, parse_memory_suggestion(result)
+    if masker is None or suggestion is None or runtime.store is None:
+        # Only offered with the memory switched on; nothing to keep otherwise.
+        return "not remembered", "The memory is switched off."
     # The model wrote with placeholders; the real values are stored.
-    text = runtime.context.memory_masker.unmask(parse_memory_suggestion(result))
+    text = masker.unmask(suggestion)
     try:
         added = add_memory(text, runtime.store)
     except (MemoryRejected, database.Error) as error:
@@ -272,6 +292,18 @@ def _remember(result: str, approved: bool, runtime: Runtime[ChatContext]) -> tup
     )
 
 
+def _decisions(decision: object, count: int) -> list[bool]:
+    """One decision per suggestion from what the answer was resumed with.
+
+    One True or False decides all of them; a list decides each in turn,
+    and a suggestion it leaves out is not saved.
+    """
+    if isinstance(decision, list | tuple):
+        given = [bool(value) for value in decision[:count]]
+        return given + [False] * (count - len(given))
+    return [bool(decision)] * count
+
+
 def _confirm(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     """Wait for the user's decision, then save what the model suggested:
     calendar entries and things to remember.
@@ -280,19 +312,20 @@ def _confirm(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     when the answer is resumed, so nothing may be saved before that line.
     """
     pending = state["pending_suggestions"]
-    approved = interrupt([item["result"] for item in pending])
+    decision = interrupt([item["result"] for item in pending])
     messages = []
-    for item in pending:
+    for item, approved in zip(pending, _decisions(decision, len(pending)), strict=True):
+        save_entry = runtime.context.add_calendar_entry
         if item["tool"] == MEMORY_TOOL:
             status, note = _remember(item["result"], approved, runtime)
-        elif not approved:
+        elif not approved or save_entry is None:
             status, note = "not added", (
                 "The user chose not to add it now. They can still add it with "
                 "the 'Add to calendar' button below your answer."
             )
         else:
             try:
-                added = runtime.context.add_calendar_entry(item["result"])
+                added = save_entry(item["result"])
             except database.Error as error:
                 log_error("calendar entry", error)
                 status, note = "not added", (
@@ -335,9 +368,9 @@ def _token_usage(messages: Sequence[BaseMessage]) -> tuple[int, int, float | Non
     for message in messages:
         if not isinstance(message, AIMessage):
             continue
-        usage = message.usage_metadata or {}
-        input_tokens += usage.get("input_tokens", 0)
-        output_tokens += usage.get("output_tokens", 0)
+        if usage := message.usage_metadata:
+            input_tokens += usage.get("input_tokens", 0)
+            output_tokens += usage.get("output_tokens", 0)
         cost = (message.response_metadata.get("token_usage") or {}).get("cost")
         if isinstance(cost, (int, float)):
             costs.append(cost)
@@ -447,7 +480,7 @@ def _after_check(state: ChatState) -> Literal["revise", "__end__"]:
         state["tool_rounds"] < MAX_TOOL_ROUNDS
         or state["revision_notes"] == [REFUSAL_NOTE]
     )
-    return "revise" if state["revision_notes"] and can_revise else END
+    return "revise" if state["revision_notes"] and can_revise else "__end__"
 
 
 def _revise(state: ChatState) -> dict:
@@ -470,11 +503,11 @@ def _revise(state: ChatState) -> dict:
     }
 
 
-# Holds an answer only while it waits for the user's decision. It lives in
-# memory; paused_answers.py copies a paused thread into the account's
-# encrypted database and back, so masked letter text is never written to
-# disk outside that database.
-CHECKPOINTER = InMemorySaver(
+# Holds an answer only while it waits for the user's decision: in the
+# database the question names (ChatContext.checkpoint_database), the
+# account's encrypted one, so masked letter text is never written to disk
+# outside it; without one, in memory.
+CHECKPOINTER = AccountCheckpointer(
     serde=JsonPlusSerializer(
         # Named by the classes themselves, so a class that moves to
         # another file is still allowed.
@@ -486,17 +519,19 @@ CHECKPOINTER = InMemorySaver(
 )
 
 
-def build_chat_graph():
+def build_chat_graph() -> CompiledStateGraph[ChatState, ChatContext, ChatState, ChatState]:
     graph = StateGraph(ChatState, context_schema=ChatContext)
-    graph.add_node("retrieve", retrieve)
-    graph.add_node("grade", grade)
-    graph.add_node("search_again", search_again)
-    graph.add_node("model", _call_model)
-    graph.add_node("tools", _run_tools)
-    graph.add_node("confirm", _confirm)
-    graph.add_node("final_answer", _final_answer)
-    graph.add_node("check", _check_answer)
-    graph.add_node("revise", _revise)
+    # Each step may run on a worker thread while the answer streams; it runs
+    # in the session of the page that asked (session_threads.py).
+    graph.add_node("retrieve", in_caller_session(retrieve))
+    graph.add_node("grade", in_caller_session(grade))
+    graph.add_node("search_again", in_caller_session(search_again))
+    graph.add_node("model", in_caller_session(_call_model))
+    graph.add_node("tools", in_caller_session(_run_tools))
+    graph.add_node("confirm", in_caller_session(_confirm))
+    graph.add_node("final_answer", in_caller_session(_final_answer))
+    graph.add_node("check", in_caller_session(_check_answer))
+    graph.add_node("revise", in_caller_session(_revise))
     graph.add_edge(START, "retrieve")
     graph.add_conditional_edges("retrieve", route_after_retrieve)
     graph.add_conditional_edges("grade", route_after_grade)
@@ -517,7 +552,10 @@ CHAT_GRAPH = build_chat_graph()
 
 def discard_pending(pending: PendingConfirmation) -> None:
     """Forget a paused answer that will not be resumed."""
-    CHECKPOINTER.delete_thread(pending.thread_id)
+    if pending.database_path is None:
+        CHECKPOINTER.delete_thread(pending.thread_id)
+    else:
+        CHECKPOINTER.delete_thread_in(pending.thread_id, pending.database_path)
 
 
 def answer_question(
@@ -526,6 +564,7 @@ def answer_question(
     on_step: StepCallback | None = None,
     resume: Resume | None = None,
     run_config: dict | None = None,
+    on_draft: DraftCallback | None = None,
 ) -> ChatAnswer | PendingConfirmation:
     """Answer the latest question in history by running the graph.
 
@@ -536,48 +575,78 @@ def answer_question(
     and context.add_calendar_entry is set: call this again with the user's
     decision as resume (history is not needed then) to get the answer.
     on_step is told each step as it finishes, and which tools the model
-    asked for, so a chat can show progress.
+    asked for, so a chat can show progress. on_draft is told the answer
+    while the model writes it, in checked sentences (answer_drafts.py); the
+    model then streams its reply.
     """
+    graph_input: ChatState | Command
     if resume is None:
         thread_id = uuid.uuid4().hex
-        graph_input = {
-            "messages": list(history),
-            "history_messages": len(history),
-            "tool_calls": [],
-            "removed_instructions": 0,
-            "searches": 0,
-            "grading": [],
-            "tool_rounds": 0,
-            "revisions": 0,
-            "path": [],
-        }
+        database_path = context.checkpoint_database
+        # The start of the state; the nodes add the rest.
+        graph_input = cast(
+            ChatState,
+            {
+                "messages": list(history),
+                "history_messages": len(history),
+                "tool_calls": [],
+                "removed_instructions": 0,
+                "searches": 0,
+                "grading": [],
+                "tool_rounds": 0,
+                "revisions": 0,
+                "path": [],
+            },
+        )
     else:
         thread_id = resume.pending.thread_id
-        graph_input = Command(resume=resume.approved)
-    config = {**(run_config or {}), "configurable": {"thread_id": thread_id}}
+        database_path = resume.pending.database_path
+        approved = resume.approved
+        graph_input = Command(resume=approved if isinstance(approved, bool) else list(approved))
+    configurable: dict = {"thread_id": thread_id}
+    if database_path is not None:
+        configurable[DATABASE_KEY] = database_path
+    config = cast(RunnableConfig, {**(run_config or {}), "configurable": configurable})
     if resume is not None and CHECKPOINTER.get_tuple(config) is None:
         # For example after the app was restarted.
         raise PausedAnswerLostError(
             "The answer that was waiting for your decision is no longer available."
         )
-    answer = pending = None
+    drafts = None
+    if on_draft is not None:
+        # A resumed answer has its instructions in the paused state.
+        drafts = DraftFilter(on_draft, CHAT_GRAPH.get_state(config).values if resume else None)
+    answer: ChatAnswer | None = None
+    pending: PendingConfirmation | None = None
     try:
-        for update in CHAT_GRAPH.stream(
-            graph_input, config, context=context, stream_mode="updates"
-        ):
-            for node, change in update.items():
+        # Only the last checkpoint is needed, to resume: written once, when
+        # the run pauses or ends, not after every step.
+        modes: list[StreamMode] = ["updates", "messages"] if drafts else ["updates"]
+        for mode, data in CHAT_GRAPH.stream(graph_input, config, context=context, stream_mode=modes, durability="exit"):
+            if mode == "messages":
+                if drafts is not None:
+                    drafts.note_chunk(*data)
+                continue
+            # In "updates" mode, what each node wrote, by node.
+            for node, change in cast(dict[str, Any], data).items():
+                if drafts is not None:
+                    drafts.note_update(change)
                 if node == "__interrupt__":
-                    pending = PendingConfirmation(thread_id, list(change[0].value))
+                    pending = PendingConfirmation(thread_id, list(change[0].value), database_path)
                     continue
                 if node == "check":
                     answer = change["answer"]
                 if on_step is not None:
-                    calls = change["messages"][-1].tool_calls if node == "model" else []
+                    calls = _tool_calls(change["messages"][-1]) if node == "model" else []
                     on_step(node, [call["name"] for call in calls])
     finally:
         if pending is None:
-            CHECKPOINTER.delete_thread(thread_id)
-    return pending or answer
+            discard_pending(PendingConfirmation(thread_id, [], database_path))
+    if pending is not None:
+        return pending
+    if answer is None:
+        raise RuntimeError("The answer graph ended without an answer.")
+    return answer
 
 
 def answer_with_tools(
@@ -595,7 +664,7 @@ def answer_with_tools(
     Calendar entries are only suggested, so the answer never waits for the
     user. Returns the answer with the tool calls made and the excerpts used.
     """
-    return answer_question(
+    answer = answer_question(
         ChatContext(
             model,
             tools,
@@ -607,6 +676,9 @@ def answer_with_tools(
         ),
         history,
     )
+    if not isinstance(answer, ChatAnswer):
+        raise RuntimeError("An answer without a calendar to save to cannot wait for a decision.")
+    return answer
 
 
 if __name__ == "__main__":

@@ -90,6 +90,8 @@ class CalendarEvent:
     repeats: str = ONCE
     first_date: date | None = None
     done_through: date | None = None
+    # When it, or its latest date, was marked done (UTC); None for one marked before this was kept.
+    done_at: str | None = None
 
     def dates_between(self, start: date, end: date) -> Iterator[date]:
         """The dates of this deadline from start to end, both included."""
@@ -183,7 +185,7 @@ def list_calendar_events(
         rows = connection.execute(
             """
             SELECT event_id, document_id, filename, due_date, title, page,
-                remind_days_before, done, repeats, done_through
+                remind_days_before, done, repeats, done_through, done_at
             FROM calendar_events
             WHERE ? IS NULL OR document_id = ?
             """,
@@ -196,6 +198,10 @@ def list_calendar_events(
     )
 
 
+def _now() -> str:
+    return datetime.now(UTC).isoformat(timespec="seconds")
+
+
 def set_calendar_event_done(
     event_id: int,
     done: bool,
@@ -204,8 +210,8 @@ def set_calendar_event_done(
     initialize_database(database_path)
     with closing(_connect(database_path)) as connection, connection:
         connection.execute(
-            "UPDATE calendar_events SET done = ? WHERE event_id = ?",
-            (int(done), event_id),
+            "UPDATE calendar_events SET done = ?, done_at = ? WHERE event_id = ?",
+            (int(done), _now() if done else None, event_id),
         )
 
 
@@ -218,8 +224,8 @@ def set_repetition_done(
     initialize_database(database_path)
     with closing(_connect(database_path)) as connection, connection:
         connection.execute(
-            "UPDATE calendar_events SET done_through = ? WHERE event_id = ? AND repeats != ''",
-            (day.isoformat(), event_id),
+            "UPDATE calendar_events SET done_through = ?, done_at = ? WHERE event_id = ? AND repeats != ''",
+            (day.isoformat(), _now(), event_id),
         )
 
 

@@ -1,12 +1,14 @@
 """The inbox of a business workspace: add documents, filter, search, and check them.
 
-Every document shows what it was classified as and how sure that is, the
+The documents are listed by category, under a heading
+"Category: ..." each. Every document shows what it was classified as and how sure that is, the
 values read from it with a link to the place in the document, and lets a
 person correct category and direction. Nothing on this page asks the AI
 model anything; only the search by meaning sends the (masked) question
 and text to be embedded, as the library search always did.
 """
 
+from datetime import date
 from functools import partial
 from pathlib import Path
 
@@ -20,6 +22,7 @@ from document_assistant.business_documents import (
     CATEGORY_LABELS,
     DIRECTION_LABELS,
     NEEDS_REVIEW,
+    OUTGOING,
     REVIEW_LABELS,
     BusinessDocument,
     SourcedValue,
@@ -266,14 +269,45 @@ def _delete(document_id: str) -> None:
     st.session_state.pop(_SEARCH_CACHE_KEY, None)
 
 
-def _render_document(document: BusinessDocument, database_path: Path) -> None:
+def _by_category(documents: list[BusinessDocument]) -> list[tuple[str, list[BusinessDocument]]]:
+    """The documents grouped by category, in the order of the categories."""
+    order = list(CATEGORY_LABELS)
+    categories = sorted({document.category for document in documents}, key=order.index)
+    return [
+        (category, [document for document in documents if document.category == category]) for category in categories
+    ]
+
+
+# Long names are cut, so a title fits on one line.
+MOST_PARTNER_CHARACTERS = 40
+
+
+def _entry_title(document: BusinessDocument) -> str:
+    """File name, direction, the business partner, and the first date the document states.
+
+    The category is the heading of the group the document stands in. The
+    partner is who sent an incoming document and who an outgoing one is for.
+    """
     metadata = document.metadata
     mark = ":material/flag: " if document.review_status == NEEDS_REVIEW else ""
-    title = (
-        f"{mark}{document.filename} · {t(CATEGORY_LABELS[document.category])} · "
-        f"{t(DIRECTION_LABELS[document.direction])}"
-    )
-    with st.expander(title):
+    partner = metadata.recipient if document.direction == OUTGOING else metadata.sender
+    # The name only: an address read with it follows a comma.
+    name = partner.value.split(",")[0].strip() if partner else ""
+    if len(name) > MOST_PARTNER_CHARACTERS:
+        name = name[: MOST_PARTNER_CHARACTERS - 1].rstrip() + "…"
+    day = ""
+    if metadata.dates:
+        try:
+            day = f"{date.fromisoformat(metadata.dates[0].value):%d.%m.%Y}"
+        except ValueError:
+            day = metadata.dates[0].value
+    parts = (document.filename, t(DIRECTION_LABELS[document.direction]), name, day)
+    return mark + " · ".join(part for part in parts if part)
+
+
+def _render_document(document: BusinessDocument, database_path: Path) -> None:
+    metadata = document.metadata
+    with st.expander(_entry_title(document)):
         st.markdown(
             f"**{t(REVIEW_LABELS[document.review_status])}** · "
             + t("Confidence: {percent} %", percent=round(document.confidence * 100))
@@ -346,8 +380,10 @@ def _render_document(document: BusinessDocument, database_path: Path) -> None:
         )
 
 
-def render_business_inbox(embeddings: OpenAIEmbeddings | None, embedding_model: str) -> None:
-    st.title(t("Inbox"))
+def render_business_inbox(embeddings: OpenAIEmbeddings | None, embedding_model: str, title: bool = True) -> None:
+    """title is False where the inbox is a tab of a page with its own title (business_home_ui.py)."""
+    if title:
+        st.title(t("Inbox"))
     st.caption(
         t(
             "Add the documents of your business. Each is sorted into a "
@@ -377,5 +413,7 @@ def render_business_inbox(embeddings: OpenAIEmbeddings | None, embedding_model: 
     shown = _filtered(documents, embeddings, embedding_model)
     st.caption(t("{shown} of {total} document(s)", shown=len(shown), total=len(documents)))
     database_path = resolve_database_path(DATABASE_PATH)
-    for document in shown:
-        _render_document(document, database_path)
+    for category, documents_of_category in _by_category(shown):
+        st.subheader(t("Category: {category}", category=t(CATEGORY_LABELS[category])))
+        for document in documents_of_category:
+            _render_document(document, database_path)

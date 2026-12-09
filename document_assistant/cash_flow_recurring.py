@@ -54,7 +54,7 @@ from document_assistant.cash_flow import (
     clean_date,
     cleaned_entries,
 )
-from document_assistant.document_store import DATABASE_PATH, _connect, initialize_database
+from document_assistant.document_store import DATABASE_PATH, _connect, initialize_database, write_transaction
 from document_assistant.invoices import CENT
 
 ONCE = "once"
@@ -254,7 +254,7 @@ def add_recurrence(entries: dict[str, object], database_path: Path = DATABASE_PA
         except CashFlowError as error:
             problems.update(error.problems)
     now = _now()
-    with closing(_connect(database_path)) as connection, connection:
+    with write_transaction(database_path) as connection:
         try:
             values = cleaned_entries(
                 {name: entries.get(name, "") for name in SHARED_FIELDS}

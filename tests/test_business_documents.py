@@ -4,6 +4,7 @@ import io
 import tempfile
 import unittest
 import zipfile
+from contextlib import closing
 from decimal import Decimal
 from pathlib import Path
 from unittest import mock
@@ -423,6 +424,11 @@ class ClassifierTests(unittest.TestCase):
         self.assertEqual(find_dates(text), [])
         self.assertEqual(find_references(text), [])
         self.assertEqual(find_parties("[Page 1]\nRahmenvertrag\nzwischen A und B"), (None, None))
+        # A contract's parties: the joining word is not part of the name.
+        sender, _ = find_parties(
+            "[Page 1]\nGewerbemietvertrag\nzwischen Immobilien Muster KG, Hafenstraße 3, 20457 Hamburg (Vermieter)"
+        )
+        self.assertEqual(sender.value, "Immobilien Muster KG")
 
 
 class StoreTests(_InboxTestCase):
@@ -468,6 +474,37 @@ class StoreTests(_InboxTestCase):
 
         self.assertEqual(list_business_documents(), [])
         self.assertIsNone(original_file(document_id))
+
+    def test_a_library_delete_takes_everything_read_from_the_document_and_old_leftovers(self) -> None:
+        from datetime import date
+
+        from document_assistant.business_event_detection import sync_business_events
+        from document_assistant.document_store import DATABASE_PATH, DERIVED_TABLES, _connect
+        from document_assistant.invoice_reading import sync_invoices
+
+        added = self._add("lieferantenrechnung.pdf", samples.pdf(samples.SUPPLIER_INVOICE_LINES))
+        document_id = added.document.document_id
+        sync_invoices()
+        sync_business_events(samples.PROFILE.owner_name, date(2026, 12, 1))
+        with closing(_connect(DATABASE_PATH)) as connection, connection:
+            # Left behind by an earlier version that deleted only the PDF and its passages.
+            connection.execute("INSERT INTO document_texts (document_id, text) VALUES ('gone', 'old text')")
+
+        def rows() -> dict[str, int]:
+            with closing(_connect(DATABASE_PATH)) as connection:
+                return {
+                    table: connection.execute(f"SELECT COUNT(*) FROM {table}").fetchone()[0]
+                    for table in (*DERIVED_TABLES, "business_event_changes")
+                }
+
+        before = rows()
+        self.assertGreater(before["invoices"], 0)
+        self.assertGreater(before["business_events"], 0)
+
+        # The Documents page deletes with delete_document, as the inbox does.
+        self.assertTrue(delete_document(document_id))
+
+        self.assertEqual({table: count for table, count in rows().items() if count}, {})
 
     def test_files_that_cannot_be_read_are_refused_and_nothing_is_stored(self) -> None:
         for filename, data in (
@@ -572,8 +609,14 @@ class InboxPageTests(_InboxTestCase):
 
         titles = self._titles(app)
         self.assertEqual(len(titles), 12)
-        self.assertIn("kundenrechnung.pdf · Customer invoice · Outgoing", titles)
-        self.assertIn("xrechnung.xml · E-invoice (XRechnung, ZUGFeRD) · Outgoing", titles)
+        # Each names its business partner and its first date, so it is found without opening it.
+        self.assertIn("kundenrechnung.pdf · Outgoing · Kurierdienst Flink GmbH · 12.11.2026", titles)
+        self.assertIn("xrechnung.xml · Outgoing · Stadt Beispielstadt · 20.11.2026", titles)
+        self.assertIn("mahnung.pdf · Incoming · Radteile Muster GmbH · 30.11.2026", titles)
+        # A long name is cut.
+        self.assertIn(
+            "ihk-beitragsbescheid.eml · Incoming · Industrie- und Handelskammer Beispielst… · 01.12.2026", titles
+        )
         # What needs a look is flagged in the list itself.
         flagged = [title for title in titles if title.startswith(":material/flag:")]
         self.assertEqual(len(flagged), 2)
@@ -588,6 +631,43 @@ class InboxPageTests(_InboxTestCase):
         self.assertGreater(len(sources), 40)
         self.assertEqual(app.caption[1].value, "12 of 12 document(s)")
         self.assertEqual(len(app.info), 0)
+
+    def _groups(self, app: AppTest) -> dict[str, list[str]]:
+        """Each "Category: ..." heading with the documents listed under it, in page order."""
+        groups: dict[str, list[str]] = {}
+        heading = ""
+        for node in app.main:
+            if getattr(node, "type", "") == "subheader":
+                heading = node.value
+                groups[heading] = []
+            elif getattr(node, "type", "") == "expander":
+                groups[heading].append(node.label.removeprefix(":material/flag: ").split(" · ")[0])
+        return groups
+
+    def test_the_documents_are_listed_under_a_heading_for_their_category(self) -> None:
+        app = self._page()
+
+        groups = self._groups(app)
+        self.assertTrue(all(heading.startswith("Category: ") for heading in groups), list(groups))
+        self.assertEqual(sum(len(names) for names in groups.values()), 12)
+        self.assertEqual(groups["Category: Customer invoice"], ["kundenrechnung.pdf"])
+        # Every document stands under the heading of its own category.
+        for heading, names in groups.items():
+            for name in names:
+                category = get_business_document(self.ids[name]).category
+                self.assertEqual(heading, f"Category: {CATEGORY_LABELS[category]}")
+        # The categories keep their usual order.
+        labels = [f"Category: {label}" for label in CATEGORY_LABELS.values()]
+        self.assertEqual(list(groups), sorted(groups, key=labels.index))
+
+        app.selectbox(key="inbox_direction").select(OUTGOING)
+        self.assertEqual(
+            self._groups(self._run(app)),
+            {
+                "Category: Customer invoice": ["kundenrechnung.pdf"],
+                "Category: E-invoice (XRechnung, ZUGFeRD)": ["xrechnung.xml"],
+            },
+        )
 
     def test_filters_and_search_narrow_the_list(self) -> None:
         app = self._page()
@@ -626,7 +706,7 @@ class InboxPageTests(_InboxTestCase):
 
         saved = get_business_document(document_id)
         self.assertEqual((saved.direction, saved.review_status), (OUTGOING, CONFIRMED))
-        self.assertIn("rahmenvertrag.pdf · Supplier or customer contract · Outgoing", self._titles(app))
+        self.assertTrue(any(title.startswith("rahmenvertrag.pdf · Outgoing") for title in self._titles(app)))
 
     def test_a_document_is_deleted_only_after_confirmation(self) -> None:
         document_id = self.ids["mahnung.pdf"]

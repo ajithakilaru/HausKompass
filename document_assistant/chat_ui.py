@@ -10,12 +10,12 @@ from pathlib import Path
 
 import streamlit as st
 from langchain_core.messages import AIMessage, BaseMessage, HumanMessage
-from openai import OpenAIError
 from streamlit.delta_generator import DeltaGenerator
 
 from document_assistant import database
-from document_assistant.ai_errors import ai_error_message
+from document_assistant.ai_errors import MODEL_ERRORS, ai_error_message
 from document_assistant.ai_events import ANSWER_FAILED, note_event
+from document_assistant.answer_drafts import DraftCallback
 from document_assistant.app_log import log_error
 from document_assistant.calendar_store import NewCalendarEvent, add_calendar_events
 from document_assistant.calendar_suggestions import (
@@ -60,6 +60,7 @@ from document_assistant.paused_answers import (
 from document_assistant.pdf_reader import PdfDocumentError
 from document_assistant.pii_masking import PiiMasker
 from document_assistant.prompt_injection import BLOCKED_QUESTION_MESSAGE, find_injection
+from document_assistant.session_threads import carry_session
 from document_assistant.usage_limit import use_ai_requests
 
 # Long enough for a detailed question; longer pastes belong in an upload.
@@ -82,9 +83,10 @@ CHAT_HISTORY_MESSAGES = 12
 # Answers a question from the masked history and the retrieval query, and
 # reports the tools the model calls while it works. The answer may pause for
 # the user's decision about a calendar entry; the decision is passed back as
-# the last argument to continue it.
+# the fourth argument to continue it. The last is told the draft of the
+# answer while the model writes it (answer_drafts.py).
 AnswerFunction = Callable[
-    [list[BaseMessage], str, StepCallback, Resume | None],
+    [list[BaseMessage], str, StepCallback, Resume | None, DraftCallback],
     ChatAnswer | PendingConfirmation,
 ]
 
@@ -144,27 +146,49 @@ def calendar_entry_saver(
     return save
 
 
+def _suggestion_label(
+    result: str, current_document: CurrentDocument | None, session: "ChatSession"
+) -> str | None:
+    """How a suggestion of a paused answer is shown; None for one that cannot be read."""
+    if memory := parse_memory_suggestion(result):
+        return "🧠 " + t("Remember for later conversations: **{memory}**", memory=memory)
+    suggestion = parse_calendar_suggestion(result)
+    if suggestion is None:
+        return None
+    try:
+        _, filename = find_calendar_document(
+            suggestion.document, current_document, session.database_path
+        ) or (CHAT_DOCUMENT_ID, CHAT_DOCUMENT_NAME)
+    except database.Error:
+        filename = suggestion.document or CHAT_DOCUMENT_NAME
+    return f"📅 {suggestion_text(suggestion, filename)}"
+
+
 def _render_pending_confirmation(
     pending: PendingConfirmation,
     pii_masker: PiiMasker,
     current_document: CurrentDocument | None,
     session: "ChatSession",
-) -> bool | None:
+) -> list[bool] | None:
     """Ask the user about what a paused answer wants to save: calendar
     entries and things to remember.
 
-    Returns True to save them, False to skip them, None while undecided.
+    Returns one decision per suggestion, in their order (True: save it),
+    or None while undecided. With more than one, each can be left out.
     """
     results = [pii_masker.unmask(result) for result in pending.suggestions]
-    memories = [
-        memory for result in results if (memory := parse_memory_suggestion(result))
-    ]
-    entries = len(results) - len(memories)
+    labels = [_suggestion_label(result, current_document, session) for result in results]
+    memories = sum(1 for result in results if parse_memory_suggestion(result))
+    entries = len(results) - memories
+    shown = [(index, label) for index, label in enumerate(labels) if label is not None]
+    choose = len(shown) > 1
+    chosen = [True] * len(results)
     with st.chat_message("assistant"):
-        for memory in memories:
-            st.markdown(
-                "🧠 " + t("Remember for later conversations: **{memory}**", memory=memory)
-            )
+        for index, label in shown:
+            if choose:
+                chosen[index] = st.checkbox(label, value=True, key=f"{session.conversation_key}_confirm_item_{index}")
+            else:
+                st.markdown(label)
         if memories:
             st.caption(
                 t(
@@ -172,40 +196,29 @@ def _render_pending_confirmation(
                     "You can delete it under “Memory” in the sidebar."
                 )
             )
-        for result in results:
-            suggestion = parse_calendar_suggestion(result)
-            if suggestion is None:
-                continue
-            try:
-                _, filename = find_calendar_document(
-                    suggestion.document, current_document, session.database_path
-                ) or (CHAT_DOCUMENT_ID, CHAT_DOCUMENT_NAME)
-            except database.Error:
-                filename = suggestion.document or CHAT_DOCUMENT_NAME
-            st.markdown(f"📅 {suggestion_text(suggestion, filename)}")
-        st.caption(
-            t(
-                "Check the date. The assistant finishes its answer after you "
-                "decide."
+        if choose:
+            st.caption(
+                t("Clear what should not be saved. The assistant finishes its answer after you decide.")
             )
-            if entries
-            else t("The assistant finishes its answer after you decide.")
-        )
+        elif entries:
+            st.caption(t("Check the date. The assistant finishes its answer after you decide."))
+        else:
+            st.caption(t("The assistant finishes its answer after you decide."))
         add_column, skip_column = st.columns(2)
         if add_column.button(
-            t("Add to calendar")
-            if not memories
-            else t("Remember") if not entries else t("Save both"),
+            t("Save selected")
+            if choose
+            else t("Remember") if not entries else t("Add to calendar"),
             key=f"{session.conversation_key}_confirm_add",
             type="primary",
             icon=":material/event_available:" if entries else ":material/psychology:",
             width="stretch",
         ):
-            return True
+            return chosen
         if skip_column.button(
             t("Not now"), key=f"{session.conversation_key}_confirm_skip", width="stretch"
         ):
-            return False
+            return [False] * len(results)
     return None
 
 
@@ -408,7 +421,7 @@ def _render_conversation_actions(messages: list[dict], session: ChatSession) -> 
 
 
 def _chat_error_message(error: Exception) -> str:
-    if isinstance(error, OpenAIError):
+    if isinstance(error, MODEL_ERRORS):
         return ai_error_message(error)
     if isinstance(error, database.Error):
         return t("Could not read your saved documents or calendar: {error}", error=error)
@@ -424,9 +437,9 @@ def _chat_error_message(error: Exception) -> str:
 def _word_by_word(text: str) -> Iterator[str]:
     """The finished answer in words, for it to be written out as it is read.
 
-    Only an answer that has passed its checks is written. The model's own
-    words are not shown while it writes, because a draft can still be sent
-    back or withheld.
+    Used when no draft was shown while the model wrote (a model that does
+    not stream). The draft is shown only in checked sentences and is marked
+    as unchecked, because it can still be sent back or withheld.
     """
     words = re.findall(r"\S+\s*", text)
     pause = min(WORD_SECONDS, ANSWER_SECONDS / max(len(words), 1))
@@ -622,6 +635,19 @@ def render_chat_column(
         live_path.append(node)
         show_path(live_path)
 
+    drafted = False
+
+    def show_draft(draft: str) -> None:
+        nonlocal drafted
+        if not draft:
+            # Taken back: it failed a check.
+            progress.empty()
+            return
+        drafted = True
+        with progress.container(), st.chat_message("assistant"):
+            st.caption(t("Draft, still being checked …"))
+            st.markdown(pii_masker.unmask_for_display(draft))
+
     with chat_window, st.spinner(t("Looking through your documents...")):
         try:
             prepare_masker()
@@ -640,7 +666,9 @@ def render_chat_column(
                 },
                 tags=["chat"],
             ) as trace:
-                result = answer(history, retrieval_query, show_step, resume)
+                # The graph's steps run on worker threads, in this session.
+                with carry_session():
+                    result = answer(history, retrieval_query, show_step, resume, show_draft)
                 _finish_trace(trace, result)
         # Any failure is shown as a message, never as a traceback.
         except Exception as error:  # noqa: BLE001
@@ -666,13 +694,14 @@ def render_chat_column(
     st.session_state.pop(_path_key(session), None)
     if resume is not None:
         _forget_paused(session)
+    # A declined request gets the app's own text, translated.
+    final_text = t(result.text) if result.declined else pii_masker.unmask_for_display(result.text)
     with chat_window, st.chat_message("assistant"):
-        st.write_stream(
-            _word_by_word(
-                # A declined request gets the app's own text, translated.
-                t(result.text) if result.declined else pii_masker.unmask_for_display(result.text)
-            )
-        )
+        if drafted:
+            # The checked answer takes the place of the draft at once.
+            st.markdown(final_text)
+        else:
+            st.write_stream(_word_by_word(final_text))
     messages.append(
         {
             "role": "assistant",

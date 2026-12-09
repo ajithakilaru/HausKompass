@@ -26,8 +26,10 @@ from document_assistant.business_classifier import (
     file_references,
 )
 from document_assistant.business_documents import (
+    CONFIRMED,
     CUSTOMER_INVOICE,
     INCOMING,
+    OTHER,
     OUTGOING,
     PAYMENT_RECORD,
     SUPPLIER_INVOICE,
@@ -39,7 +41,11 @@ from document_assistant.cash_flow_queries import find_transactions
 from document_assistant.document_store import _connect
 from document_assistant.invoice_cash_ui import (
     DONE_NOTE,
+    FILE_ICON,
     NOT_DONE_NOTE,
+    OPEN_SOURCE_KEY,
+    REMOVE,
+    UNKNOWN_CHOICES,
     CashRow,
     cash_rows,
     difference,
@@ -47,6 +53,9 @@ from document_assistant.invoice_cash_ui import (
     mark_done,
     mark_not_done,
     open_totals,
+    remove_from_invoices,
+    row_fields,
+    row_marks,
     set_direction,
     suggested_direction,
 )
@@ -54,6 +63,7 @@ from document_assistant.invoice_payments import NO_DIRECTION, balances, list_set
 from document_assistant.invoice_reading import (
     directions_from_file_names,
     reread_incomplete_invoices,
+    sync_invoices,
     values_below_labels,
 )
 from document_assistant.invoices import (
@@ -72,6 +82,7 @@ from document_assistant.invoices import (
     list_invoices,
     set_payment_status,
 )
+from document_assistant.sync_guard import forget_syncs
 
 D = Decimal
 TODAY = date(2026, 12, 1)
@@ -241,6 +252,21 @@ class DoneAndNotDoneTests(_PaymentTestCase):
 
         self.assertEqual([found.invoice.document_id for found in _rows()[PAYABLE]], [invoice.document_id])
         self.assertEqual(_rows()[""], [])
+
+    def test_without_a_direction_an_invoice_can_be_outgoing_incoming_or_removed(self) -> None:
+        self.assertEqual(list(UNKNOWN_CHOICES), [OUTGOING, INCOMING, REMOVE])
+        invoice = self._five_hundred()
+        correct_invoice(invoice.document_id, {DIRECTION: UNKNOWN_DIRECTION})
+
+        remove_from_invoices(_rows()[""][0].invoice)
+
+        self.assertEqual(list_invoices(), [])
+        # Still in the inbox, as a person decided: the rules and the sync leave it there.
+        document = get_business_document(invoice.document_id)
+        self.assertEqual((document.category, document.review_status), (OTHER, CONFIRMED))
+        forget_syncs()
+        self.assertEqual(sync_invoices(), 0)
+        self.assertEqual(list_invoices(), [])
 
     def test_an_invoice_the_business_wrote_is_suggested_as_outgoing(self) -> None:
         ids = self._five()
@@ -438,6 +464,25 @@ def _tick_app() -> None:
     render_cash_table(list_invoices(), None, date(2026, 12, 1))
 
 
+def _choose_app() -> None:
+    """The callback of the table of invoices without a direction, as a choice in its first row calls it."""
+    from datetime import date
+
+    import streamlit as st
+
+    from document_assistant.i18n import t
+    from document_assistant.invoice_cash_ui import _apply, cash_rows, render_cash_table
+    from document_assistant.invoice_payments import balances
+    from document_assistant.invoices import list_invoices
+
+    invoices = list_invoices()
+    rows = cash_rows(invoices, balances(invoices))[""]
+    if st.button("Choose", key="choose"):
+        st.session_state["edits"] = {"edited_rows": {0: {"direction": t(st.session_state["choice"])}}}
+        _apply("edits", rows, date(2026, 12, 1))
+    render_cash_table(list_invoices(), None, date(2026, 12, 1))
+
+
 @slow
 class PageTests(_PaymentTestCase):
     def _run(self, target) -> AppTest:
@@ -497,6 +542,119 @@ class PageTests(_PaymentTestCase):
         self.assertEqual([found.value for found in app.success], ["1 direction(s) saved."])
         self.assertEqual(get_invoice(invoice.document_id).direction, INCOMING)
         self.assertEqual(self._metrics(app)["Cash to go out"], "500,00 EUR")
+
+
+    def test_a_choice_in_the_table_sets_the_direction_or_removes_the_invoice(self) -> None:
+        invoice = self._five_hundred()
+        correct_invoice(invoice.document_id, {DIRECTION: UNKNOWN_DIRECTION})
+        app = self._run(AppTest.from_function(_choose_app, default_timeout=60))
+
+        app.session_state["choice"] = "Outgoing"
+        app = self._run(app.button(key="choose").click())
+
+        self.assertEqual([found.value for found in app.success], ["Invoice RT-2026-0900: direction saved."])
+        self.assertEqual(get_invoice(invoice.document_id).direction, OUTGOING)
+
+        correct_invoice(invoice.document_id, {DIRECTION: UNKNOWN_DIRECTION})
+        app.session_state["choice"] = "Remove"
+        app = self._run(app.button(key="choose").click())
+
+        self.assertEqual(
+            [found.value for found in app.success],
+            [
+                "Invoice RT-2026-0900: removed from the invoices. It stays in the inbox as "
+                "“Other business document”, where its category can be changed back."
+            ],
+        )
+        self.assertEqual(list_invoices(), [])
+        self.assertEqual(get_business_document(invoice.document_id).category, OTHER)
+
+
+class RowMarksTests(_PaymentTestCase):
+    def test_the_lines_of_the_values_in_the_row_are_marked(self) -> None:
+        invoice = self._one("lieferantenrechnung.pdf", invoices_of.SUPPLIER_LINES)
+        self.assertEqual(invoice.direction, INCOMING)
+
+        self.assertEqual(row_fields(invoice)[:3], ["number", "supplier", "due_date"])
+        marks = row_marks(invoice)
+
+        quotes = [quote for lines in marks.values() for quote in lines]
+        for name in row_fields(invoice):
+            source = invoice.sources.get(name)
+            if source is not None and source.page:
+                self.assertIn(source.quote, marks[source.page], name)
+        self.assertGreaterEqual(len(quotes), 3)
+        self.assertEqual(len(quotes), len(set(quotes)))
+
+    def test_a_corrected_value_is_not_marked(self) -> None:
+        invoice = self._one("lieferantenrechnung.pdf", invoices_of.SUPPLIER_LINES)
+        number = invoice.sources["number"].quote
+
+        correct_invoice(invoice.document_id, {"number": "RT-0000"})
+
+        quotes = [quote for lines in row_marks(get_invoice(invoice.document_id)).values() for quote in lines]
+        self.assertNotIn(number, quotes)
+
+
+def _file_click_app() -> None:
+    """The callback of the File column, as a click on the file name in the first row calls it."""
+    from datetime import date
+
+    import streamlit as st
+
+    from document_assistant.invoice_cash_ui import _request_source, cash_rows
+    from document_assistant.invoice_payments import balances
+    from document_assistant.invoices import PAYABLE, list_invoices
+    from document_assistant.invoices_ui import render_invoices_page
+
+    if st.button("Click the file name", key="click"):
+        invoices = list_invoices()
+        st.session_state["file_click"] = {"row": 0, "label": "the file name"}
+        _request_source("file_click", cash_rows(invoices, balances(invoices))[PAYABLE])
+    render_invoices_page(date(2026, 12, 1))
+
+
+@slow
+class FileButtonPageTests(_PaymentTestCase):
+    def _run(self, app: AppTest) -> AppTest:
+        app.run()
+        self.assertEqual(len(app.exception), 0, app.exception)
+        return app
+
+    def _headings(self, app: AppTest) -> list[str]:
+        return [header.value for header in app.subheader]
+
+    def test_the_file_column_shows_each_file_name_as_a_button(self) -> None:
+        self._one("lieferantenrechnung.pdf", invoices_of.SUPPLIER_LINES)
+
+        app = self._run(AppTest.from_function(_file_click_app, default_timeout=60))
+
+        table = app.get("dataframe")[0].value
+        self.assertEqual(list(table["file"]), [f"{FILE_ICON} lieferantenrechnung.pdf"])
+        self.assertNotIn("lieferantenrechnung.pdf", self._headings(app))
+
+    def test_a_click_opens_the_document_with_the_values_of_its_row_marked_once(self) -> None:
+        self._one("lieferantenrechnung.pdf", invoices_of.SUPPLIER_LINES)
+        app = self._run(AppTest.from_function(_file_click_app, default_timeout=60))
+
+        app.button(key="click").click()
+        app = self._run(app)
+
+        self.assertIn("lieferantenrechnung.pdf", self._headings(app))
+        captions = [caption.value for caption in app.caption]
+        self.assertIn(
+            "Highlighted are the lines its values in the cash table were read from: "
+            "Invoice number, Supplier, Due date, Total amount.",
+            captions,
+        )
+        # The lines were found on the page and marked.
+        self.assertEqual(len(app.info), 0)
+        pages = [found.caption for image in app.get("image") for found in image.proto.imgs]
+        self.assertIn("▶ page 1", pages)
+        self.assertNotIn(OPEN_SOURCE_KEY, app.session_state)
+
+        app = self._run(app)
+        self.assertNotIn("lieferantenrechnung.pdf", self._headings(app))
 
 
 if __name__ == "__main__":

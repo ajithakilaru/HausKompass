@@ -21,25 +21,40 @@ Files that look like the same invoice (invoice_checks.possible_duplicates),
 such as a PDF and its XRechnung, are counted once: the one added first,
 as on the dashboard and for the assistant. Nothing here asks the AI model
 anything.
+
+The file name in the last column of each table is a button (a
+ButtonColumn): a click opens the document in a pop-up on the same page,
+with the lines highlighted that the values of its row were read from:
+number, other party, due date, and amount (row_marks).
 """
 
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
+from functools import partial
 from pathlib import Path
+from typing import Any
 
 import streamlit as st
 
 from document_assistant import database
 from document_assistant.app_log import log_error
 from document_assistant.business_classifier import is_own
-from document_assistant.business_documents import DIRECTION_LABELS, INCOMING, OUTGOING, UNKNOWN_DIRECTION
+from document_assistant.business_documents import (
+    DIRECTION_LABELS,
+    INCOMING,
+    OTHER,
+    OUTGOING,
+    UNKNOWN_DIRECTION,
+    review_business_document,
+)
+from document_assistant.business_events import complete_payment_events, reopen_payment_events
 from document_assistant.business_profile import BusinessProfile
 from document_assistant.cash_flow import CashFlowError
 from document_assistant.document_store import DATABASE_PATH
 from document_assistant.i18n import t
-from document_assistant.invoice_checks import possible_duplicates
+from document_assistant.invoice_checks import follow_ups, original_of, possible_duplicates
 from document_assistant.invoice_detail_ui import invoice_title
 from document_assistant.invoice_matching import (
     REASON_LABELS,
@@ -60,6 +75,8 @@ from document_assistant.invoice_payments import (
 )
 from document_assistant.invoices import (
     DIRECTION,
+    FIELD_BY_NAME,
+    INVOICE,
     OPEN,
     PAID,
     PARTLY_PAID,
@@ -74,6 +91,7 @@ from document_assistant.invoices import (
     money,
     set_payment_status,
 )
+from document_assistant.source_preview import render_marked_document
 
 NOTICES_KEY = "invoice_cash_notices"
 # Bumped after every change, so the tables start from what is saved.
@@ -84,6 +102,10 @@ NOT_DONE_NOTE = "Marked not done in the cash table of the Invoices page."
 DIRECTION_NOTE = "Direction set in the cash table of the Invoices page."
 MATCH_NOTE = "Found in the cash flow and confirmed on the Invoices page."
 MATCHES_KEY = "invoice_cash_matches"
+# The document whose file name was clicked in a table, to open in a pop-up.
+OPEN_SOURCE_KEY = "invoice_cash_open_source"
+# What a cell of the File column shows before the file name: it is a button.
+FILE_ICON = ":material/description:"
 
 
 @dataclass(frozen=True)
@@ -266,6 +288,33 @@ def mark_done(row: CashRow, paid_on: date, note: str = DONE_NOTE, database_path:
     )
 
 
+def _with_reminders(invoice: Invoice, invoices: Sequence[Invoice]) -> set[str]:
+    """The invoice and its reminders: the documents its payment events may come from."""
+    return {invoice.document_id, *(other.document_id for other in follow_ups(invoice, invoices))}
+
+
+def mark_invoice_done(
+    document_id: str, today: date, note: str = DONE_NOTE, database_path: Path = DATABASE_PATH
+) -> Invoice | None:
+    """Done for an invoice, wherever it or its due date is shown; None when there is no invoice to pay.
+
+    As a tick of "Done" in the cash table: what is still open is recorded
+    as paid today (mark_done). The payment events of the invoice are
+    completed at once, so the Action center shows when it was paid. A
+    reminder stands for the invoice it is about.
+    """
+    invoices = list_invoices(database_path)
+    invoice = next((found for found in invoices if found.document_id == document_id), None)
+    if invoice is not None and invoice.kind == REMINDER:
+        invoice = original_of(invoice, invoices)
+    if invoice is None or invoice.kind != INVOICE:
+        return None
+    row = CashRow(invoice, balances(invoices, database_path).get(invoice.document_id))
+    mark_done(row, today, note, database_path)
+    complete_payment_events(_with_reminders(invoice, invoices), database_path=database_path)
+    return invoice
+
+
 def mark_not_done(row: CashRow, note: str = NOT_DONE_NOTE, database_path: Path = DATABASE_PATH) -> None:
     """Reverse the payments of the invoice, with the note as their reason; open it again if none were recorded.
 
@@ -289,6 +338,76 @@ def set_direction(
     correct_invoice(invoice.document_id, {DIRECTION: direction}, note, database_path)
 
 
+# The choices for an invoice whose direction is not known, in this order.
+# Remove is for a document that is not an invoice: it is set to "Other
+# business document" as a person's decision, so the rules do not make it an
+# invoice again. It stays in the inbox, where its category can be changed back.
+REMOVE = "Remove"
+UNKNOWN_CHOICES = {OUTGOING: DIRECTION_LABELS[OUTGOING], INCOMING: DIRECTION_LABELS[INCOMING], REMOVE: REMOVE}
+
+
+def remove_from_invoices(invoice: Invoice, database_path: Path = DATABASE_PATH) -> None:
+    """Stop treating a document as an invoice; it stays in the inbox as another business document."""
+    review_business_document(invoice.document_id, OTHER, UNKNOWN_DIRECTION, database_path)
+
+
+def row_fields(invoice: Invoice) -> list[str]:
+    """The fields whose values a row of the cash table shows: number, the other party, due date, and amount."""
+    if invoice.direction == OUTGOING:
+        parties = ["customer"]
+    elif invoice.direction == INCOMING:
+        parties = ["supplier"]
+    else:
+        parties = ["supplier", "customer"]
+    amount = "amount_due" if invoice.amount("amount_due") is not None else "gross"
+    return ["number", *parties, "due_date", amount]
+
+
+def row_marks(invoice: Invoice) -> dict[int, list[str]]:
+    """The lines of the document to highlight, by page: where the values of its row were read.
+
+    A value corrected by hand is not marked: the line no longer says it.
+    """
+    marks: dict[int, list[str]] = {}
+    for name in row_fields(invoice):
+        source = invoice.sources.get(name)
+        if name in invoice.corrected or source is None or not source.page or not source.quote:
+            continue
+        if source.quote not in marks.get(source.page, []):
+            marks.setdefault(source.page, []).append(source.quote)
+    return marks
+
+
+def _show_row_source(invoice: Invoice) -> None:
+    marked = [
+        t(FIELD_BY_NAME[name].label)
+        for name in row_fields(invoice)
+        if name not in invoice.corrected and (source := invoice.sources.get(name)) and source.page and source.quote
+    ]
+    note = (
+        t("Highlighted are the lines its values in the cash table were read from: {values}.", values=", ".join(marked))
+        if marked
+        else t("No value of this invoice in the cash table was read from a line of the document, so nothing is marked.")
+    )
+    render_marked_document(invoice.document_id, note, f"invoice_cash_source_{invoice.document_id}", row_marks(invoice))
+
+
+def _request_source(click_key: str, rows: list[CashRow]) -> None:
+    """Remember the document of the file name clicked in a table; the click itself lasts one run."""
+    click = st.session_state.get(click_key)
+    if click is not None:
+        st.session_state[OPEN_SOURCE_KEY] = rows[int(click["row"])].invoice.document_id
+
+
+def open_clicked_document(invoices: Sequence[Invoice]) -> None:
+    """Open the document whose file name was clicked in a table, in a pop-up, once."""
+    document_id = st.session_state.pop(OPEN_SOURCE_KEY, None)
+    invoice = next((invoice for invoice in invoices if invoice.document_id == document_id), None)
+    if invoice is not None:
+        # Made here, so the title is in the user's language.
+        st.dialog(t("Source document"), width="large")(partial(_show_row_source, invoice))()
+
+
 def _problem_text(error: Exception) -> str:
     if isinstance(error, CashFlowError | InvoiceError):
         return " ".join(t(problem) for problem in error.problems.values())
@@ -296,24 +415,41 @@ def _problem_text(error: Exception) -> str:
 
 
 def _apply(key: str, rows: list[CashRow], today: date) -> None:
-    """Save what was changed in a table: ticks of "Done", and directions."""
+    """Save what was changed in a table: ticks of "Done", and directions, or Remove."""
     edited = st.session_state.get(key, {}).get("edited_rows", {})
     labels = {t(label): direction for direction, label in DIRECTION_LABELS.items()}
+    labels[t(REMOVE)] = REMOVE
     notices: list[tuple[str, str]] = []
     for index, changes in edited.items():
         row = rows[int(index)]
         name = invoice_title(row.invoice)
         try:
-            if "direction" in changes:
+            if "direction" in changes and labels.get(str(changes["direction"])) == REMOVE:
+                remove_from_invoices(row.invoice)
+                notices.append(
+                    (
+                        "success",
+                        t(
+                            "{invoice}: removed from the invoices. It stays in the inbox as "
+                            "“Other business document”, where its category can be changed back.",
+                            invoice=name,
+                        ),
+                    )
+                )
+            elif "direction" in changes:
                 direction = labels.get(str(changes["direction"]), UNKNOWN_DIRECTION)
                 set_direction(row.invoice, direction, t(DIRECTION_NOTE))
                 notices.append(("success", t("{invoice}: direction saved.", invoice=name)))
             elif "done" in changes and bool(changes["done"]) != row.done:
+                # Its payment events follow: completed now, or open again.
+                documents = _with_reminders(row.invoice, list_invoices())
                 if changes["done"]:
                     mark_done(row, today, t(DONE_NOTE))
+                    complete_payment_events(documents)
                     notices.append(("success", t("{invoice}: marked done.", invoice=name)))
                 else:
                     mark_not_done(row, t(NOT_DONE_NOTE))
+                    reopen_payment_events(documents, t(NOT_DONE_NOTE))
                     notices.append(("success", t("{invoice}: marked not done.", invoice=name)))
         except (CashFlowError, InvoiceError, database.Error) as error:
             if isinstance(error, database.Error):
@@ -417,7 +553,7 @@ def _record(row: CashRow, with_direction: bool) -> dict[str, object]:
             "settled": _amount(row.settled, invoice.currency) if row.total is not None else "—",
             "open": _amount(row.open, invoice.currency),
             "status": t(STATUS_LABELS[invoice.payment_status]),
-            "file": invoice.filename,
+            "file": f"{FILE_ICON} {invoice.filename}",
         }
     )
     return record
@@ -425,13 +561,14 @@ def _record(row: CashRow, with_direction: bool) -> dict[str, object]:
 
 def _render_table(name: str, rows: list[CashRow], today: date, with_direction: bool = False) -> None:
     key = f"invoice_cash_{name}_{st.session_state.get(VERSION_KEY, 0)}"
-    columns = {
+    # Column settings and a button column with its callback: different types to Streamlit.
+    columns: dict[str, Any] = {
         "done": st.column_config.CheckboxColumn(t("Done"), help=t("Tick when the rest of it was paid today.")),
         "direction": st.column_config.SelectboxColumn(
             t("Direction"),
-            options=[t(label) for label in DIRECTION_LABELS.values()],
+            options=[t(label) for label in UNKNOWN_CHOICES.values()],
             required=True,
-            help=t("Whether the invoice came in or went out."),
+            help=t("Whether the invoice came in or went out; Remove if the document is not an invoice."),
         ),
         "invoice": st.column_config.TextColumn(t("Invoice")),
         "party": st.column_config.TextColumn(t("Customer or supplier")),
@@ -440,7 +577,15 @@ def _render_table(name: str, rows: list[CashRow], today: date, with_direction: b
         "settled": st.column_config.TextColumn(t("Settled")),
         "open": st.column_config.TextColumn(t("Still open")),
         "status": st.column_config.TextColumn(t("Payment status")),
-        "file": st.column_config.TextColumn(t("File")),
+        "file": st.column_config.ButtonColumn(
+            t("File"),
+            type="tertiary",
+            alignment="left",
+            help=t("Click a file name to open the document, with the values of its row highlighted."),
+            on_click=_request_source,
+            args=(f"invoice_cash_file_{name}", rows),
+            key=f"invoice_cash_file_{name}",
+        ),
     }
     editable = "direction" if with_direction else "done"
     st.data_editor(
@@ -471,14 +616,15 @@ def render_cash_table(invoices: list[Invoice], profile: BusinessProfile | None, 
     st.subheader(t("Cash in and out"), anchor=False)
     st.caption(
         t(
-            "Every invoice counts as not settled until it is marked done, whatever status it has: "
-            "its open amount is what is not paid yet. Tick Done when an invoice was paid; that "
-            "records the payment of what is open, dated today, in the cash flow. Untick it to "
-            "reverse that payment."
+            "Here an invoice counts as paid only when a payment for it is recorded. Tick **Done** when "
+            "an invoice was paid: the payment of what is still open is recorded with today's date and "
+            "entered in the cash flow, and the invoice's payment status becomes “Paid”. Untick it to "
+            "undo that. An invoice you only gave the status “Paid”, without a payment, is still open here."
         )
     )
     for kind, message in st.session_state.pop(NOTICES_KEY, []):
         (st.success if kind == "success" else st.error)(message)
+    open_clicked_document(invoices)
     found = balances(invoices)
     sides = cash_rows(invoices, found)
     coming_in, going_out = open_totals(sides[RECEIVABLE]), open_totals(sides[PAYABLE])
@@ -525,7 +671,8 @@ def render_cash_table(invoices: list[Invoice], profile: BusinessProfile | None, 
     st.caption(
         t(
             "These invoices are in neither side, because it is not known whether they came in "
-            "or went out. Choose the direction in the table to add them."
+            "or went out. Choose the direction in the table to add them, or Remove for a document "
+            "that is not an invoice: it stays in the inbox."
         )
     )
     suggestions = [

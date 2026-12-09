@@ -2,9 +2,9 @@
 
 import streamlit as st
 from langchain_openai import ChatOpenAI
-from openai import OpenAIError
 
 from document_assistant import database
+from document_assistant.ai_errors import READ_ERRORS
 from document_assistant.document_store import get_document, list_documents
 from document_assistant.i18n import current_language, t
 from document_assistant.pdf_reader import PdfDocumentError
@@ -55,7 +55,7 @@ def _scan(model: ChatOpenAI, documents: list) -> None:
                 scanned = scan_saved_document(model, document, current_language())
             except PdfDocumentError:
                 unreadable.append(record.filename)
-            except (OpenAIError, ValueError) as error:
+            except READ_ERRORS as error:
                 failed.append(f"{record.filename} ({error})")
             else:
                 added += save_tax_scan(

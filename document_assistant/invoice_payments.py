@@ -71,7 +71,7 @@ from document_assistant.cash_flow import (
     settled_by,
 )
 from document_assistant.cash_flow import _log as log_transaction
-from document_assistant.document_store import DATABASE_PATH, _connect, initialize_database
+from document_assistant.document_store import DATABASE_PATH, _connect, initialize_database, write_transaction
 from document_assistant.invoices import (
     CREDIT_NOTE,
     INVOICE,
@@ -512,7 +512,9 @@ def record_split_payment(
     now = _now()
     first = invoices[0]
     saved_ids: list[int] = []
-    with closing(_connect(database_path)) as connection, connection:
+    # What is still open is read under the write lock: a payment saved meanwhile
+    # in another tab counts, so an invoice is never paid twice or beyond its total.
+    with write_transaction(database_path) as connection:
         for invoice, amount in zip(invoices, amounts, strict=True):
             total = _total(invoice)
             assert total is not None
@@ -615,7 +617,7 @@ def set_off_credit_note(
         raise CashFlowError({"invoice_id": OTHER_CURRENCY})
     value = Decimal(clean_amount(amount))
     now = _now()
-    with closing(_connect(database_path)) as connection, connection:
+    with write_transaction(database_path) as connection:
         for document, problem in ((invoice, MORE_THAN_OPEN), (credit_note, CREDIT_EXCEEDS)):
             total = _total(document)
             assert total is not None
@@ -677,11 +679,14 @@ def reverse_settlement(settlement_id: int, note: str, database_path: Path = DATA
     if found.credit_note_id:
         touched.append(get_invoice(found.credit_note_id, database_path))
     now = _now()
-    with closing(_connect(database_path)) as connection, connection:
-        connection.execute(
-            "UPDATE invoice_settlements SET reversed_at = ?, reversal_note = ? WHERE settlement_id = ?",
+    with write_transaction(database_path) as connection:
+        # Reversed only once, also when two tabs reverse it at the same time.
+        if not connection.execute(
+            "UPDATE invoice_settlements SET reversed_at = ?, reversal_note = ? "
+            "WHERE settlement_id = ? AND reversed_at IS NULL",
             (now, reason, settlement_id),
-        )
+        ).rowcount:
+            raise CashFlowError({"": ALREADY_REVERSED})
         text = f"{found.amount} {found.currency} {found.settled_on.isoformat()}"
         for invoice in touched:
             if invoice is None:

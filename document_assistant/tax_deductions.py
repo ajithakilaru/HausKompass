@@ -84,7 +84,8 @@ def _legal_insurance_only(category: str, document: str) -> bool:
 
 
 class TaxItem(BaseModel):
-    category: Literal[_CATEGORIES] = Field(
+    # The categories are listed at run time, which a type checker cannot follow.
+    category: Literal[_CATEGORIES] = Field(  # type: ignore[valid-type]
         description="The deduction category of the cost, or 'not_deductible'."
     )
     description: str = Field(
@@ -126,7 +127,7 @@ class TaxScanResult(BaseModel):
         description="Every cost in the document that falls into a category, "
         "and costs that are clearly not deductible. Empty if there are none."
     )
-    unstated_categories: list[Literal[tuple(TAX_RULES)]] = Field(
+    unstated_categories: list[Literal[tuple(TAX_RULES)]] = Field(  # type: ignore[valid-type]
         description="Only when the document itself is a bill, premium notice, "
         "or statement for costs of a category but does not state the "
         "deductible amount, e.g. a service charge statement that only gives "

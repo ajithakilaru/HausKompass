@@ -30,7 +30,7 @@ the server (the EU cloud by default).
 import hashlib
 import json
 import os
-from collections.abc import Callable, Iterator
+from collections.abc import Callable, Iterator, Mapping
 from contextlib import ExitStack, contextmanager
 from functools import lru_cache, wraps
 from typing import Any
@@ -282,7 +282,7 @@ class WorkTrace:
         except Exception as error:  # noqa: BLE001
             log_error("tracing", error)
 
-    def score(self, scores: dict[str, float | bool | None]) -> None:
+    def score(self, scores: Mapping[str, float | bool | None]) -> None:
         """Attach scores to the trace; a value of None is left out."""
         if self._span is None:
             return

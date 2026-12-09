@@ -1,0 +1,44 @@
+name: Quality
+
+# The quality of the answers, which the tests cannot measure: the RAG
+# evaluation (document_assistant/rag_evaluation.py) asks its 40 questions
+# about the synthetic letters with real models, scores the answers, and fails
+# when an average falls below its floor in evaluation/quality_floors.json.
+#
+# It costs model calls, so it runs once a week and when started by hand
+# (Actions > Quality > Run workflow), and only in a repository that has the
+# OPENROUTER_API_KEY secret. Without it, the run says so and spends nothing.
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: false
+
+jobs:
+  answers:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+    steps:
+      - if: env.OPENROUTER_API_KEY == ''
+        run: echo "::notice::The OPENROUTER_API_KEY secret is not set, so the answer quality was not measured."
+      - if: env.OPENROUTER_API_KEY != ''
+        uses: actions/checkout@v4
+      - if: env.OPENROUTER_API_KEY != ''
+        uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - if: env.OPENROUTER_API_KEY != ''
+        run: uv sync --locked
+      # The run's databases live only on this runner: a new key each time.
+      - if: env.OPENROUTER_API_KEY != ''
+        run: echo "HAUSKOMPASS_DATABASE_KEY=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - if: env.OPENROUTER_API_KEY != ''
+        run: uv run python -m document_assistant.rag_evaluation --check-floors

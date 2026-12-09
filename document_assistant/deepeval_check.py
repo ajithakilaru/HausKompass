@@ -23,6 +23,7 @@ from collections.abc import Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import date
+from typing import Any
 
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_openai import ChatOpenAI
@@ -107,11 +108,11 @@ def _judge_class():
             self.chat_model = chat_model
             super().__init__(getattr(chat_model, "model_name", "judge"))
 
-        def load_model(self) -> ChatOpenAI:
+        def load_model(self, *args: Any, **kwargs: Any) -> Any:
             return self.chat_model
 
         def get_model_name(self) -> str:
-            return self.name
+            return self.name or "judge"
 
         def generate(self, prompt: str, schema=None):
             messages = [SystemMessage(content=_JUDGE_SYSTEM), HumanMessage(content=prompt)]
@@ -139,8 +140,12 @@ def build_deepeval_judge(chat_model: ChatOpenAI) -> CrossJudge:
         GEval,
     )
     from deepeval.test_case import LLMTestCase, SingleTurnParams
+    from deepeval.test_case.llm_test_case import RetrievedContextData
 
     common = {"model": judge, "async_mode": False, "include_reason": False, "eval_mode": "llm"}
+
+    def _context(passages: Sequence[str]) -> list[str | RetrievedContextData] | None:
+        return list(passages) or None
 
     def score(judged: JudgeInput) -> dict[str, float | None]:
         # A metric is new for each case: DeepEval keeps its state on the metric.
@@ -148,7 +153,7 @@ def build_deepeval_judge(chat_model: ChatOpenAI) -> CrossJudge:
             input=judged.question,
             actual_output=judged.answer,
             expected_output=judged.reference_answer,
-            retrieval_context=judged.context or None,
+            retrieval_context=_context(judged.context),
         )
         measures = {
             "answer_relevancy": (AnswerRelevancyMetric(**common), answer_case),
@@ -177,7 +182,7 @@ def build_deepeval_judge(chat_model: ChatOpenAI) -> CrossJudge:
                     input=judged.question,
                     actual_output=judged.answer,
                     expected_output=judged.reference_answer,
-                    retrieval_context=judged.passages,
+                    retrieval_context=_context(judged.passages),
                 ),
             )
         if judged.retrieval_scored and judged.context:

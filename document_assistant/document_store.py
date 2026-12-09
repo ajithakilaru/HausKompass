@@ -1,14 +1,17 @@
 import hashlib
 import re
-from collections.abc import Callable, Sequence
-from contextlib import closing
+from collections.abc import Callable, Iterator, Sequence
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from typing import cast
 
 import numpy as np
 
 from document_assistant import database
+from document_assistant.keyword_index import keyword_ranking, replace_passages
+from document_assistant.prepared_text import chunk_hashes
 from document_assistant.schema_steps import (
     add_business_documents as _add_business_documents,
 )
@@ -51,6 +54,13 @@ from document_assistant.schema_steps import (
 from document_assistant.schema_steps import (
     create_tables as _create_tables,
 )
+from document_assistant.schema_steps_more import (
+    add_calendar_done_times,
+    add_chunk_hashes,
+    add_graph_checkpoints,
+    add_keyword_index,
+)
+from document_assistant.shared_connections import tracked_connection
 
 # The default location. In the web app it is not opened itself: every account
 # gets its own database file, and every business workspace of an account
@@ -210,10 +220,30 @@ def account_databases(database_path: Path) -> list[Path]:
 
 def _connect(database_path: Path) -> database.Connection:
     database_path = resolve_database_path(database_path)
-    database_path.parent.mkdir(parents=True, exist_ok=True)
-    # Encrypted at rest, an account's database with the account's own key.
-    # Databases from earlier versions are converted on first open.
-    return database.connect(database_path, key_name_of(database_path))
+
+    def open_connection() -> database.Connection:
+        database_path.parent.mkdir(parents=True, exist_ok=True)
+        # Encrypted at rest, an account's database with the account's own key.
+        # Databases from earlier versions are converted on first open.
+        return database.connect(database_path, key_name_of(database_path))
+
+    # Within a page run, one connection per database (shared_connections.py).
+    return cast(database.Connection, tracked_connection(database_path, open_connection))
+
+
+@contextmanager
+def write_transaction(database_path: Path) -> Iterator[database.Connection]:
+    """A connection in a transaction that holds the write lock from its first read.
+
+    For a change that reads before it writes: a check (is it still open,
+    is there enough left, is it not deleted) or the values it changes. No
+    other session can write between the read and the write, so two tabs, or
+    two people in a shared workspace, never both act on the same state.
+    Commits at the end of the block, or rolls back when it raises.
+    """
+    with closing(_connect(database_path)) as connection, connection:
+        connection.execute("BEGIN IMMEDIATE")
+        yield connection
 
 
 class SchemaVersionError(database.Error):
@@ -244,6 +274,10 @@ _MIGRATIONS: tuple[Callable[[database.Connection], None], ...] = (
     _add_document_texts,
     _add_calendar_repeats,
     _add_cash_flow_accounts,
+    add_chunk_hashes,
+    add_graph_checkpoints,
+    add_keyword_index,
+    add_calendar_done_times,
 )
 SCHEMA_VERSION = len(_MIGRATIONS)
 
@@ -390,18 +424,60 @@ def list_saved_extractions(
     return [tuple(row) for row in rows]
 
 
+# What was read or worked out from a saved document, by its document_id.
+# It goes with the document. What a person made of it stays: their calendar
+# deadlines, their accepted tax items, and the transactions and payments of
+# the cash flow, which are records of money that moved.
+DERIVED_TABLES = (
+    "document_chunks",
+    "chunk_search",
+    "document_texts",
+    "tax_scans",
+    "business_documents",
+    "business_profile_documents",
+    "invoices",
+    "invoice_changes",
+    "business_event_scans",
+    "contract_records",
+    # Last: the history of an event is found through it.
+    "business_events",
+)
+# The tables that name a document and keep their rows when it is deleted.
+# Every table with a document_id column is in one of the two lists; a test
+# holds new tables to that (test_document_store.py).
+KEPT_TABLES = ("calendar_events", "tax_claims", "cash_flow_transactions")
+
+
+def _delete_derived(connection: database.Connection, condition: str, parameters: tuple) -> None:
+    """Delete the rows of DERIVED_TABLES whose document_id meets condition."""
+    connection.execute(
+        "DELETE FROM business_event_changes WHERE event_id IN "
+        f"(SELECT event_id FROM business_events WHERE {condition})",
+        parameters,
+    )
+    for table in DERIVED_TABLES:
+        connection.execute(f"DELETE FROM {table} WHERE {condition}", parameters)
+
+
 def delete_document(
     document_id: str,
     database_path: Path = DATABASE_PATH,
 ) -> bool:
+    """Delete a saved document with everything read from it, in one transaction.
+
+    The one way a document is deleted, from the library and from the inbox
+    of a business workspace alike, so nothing of it is left to be searched,
+    shown, or exported. Rows that an earlier version of the app left behind
+    when it deleted less are removed with it.
+    """
     initialize_database(database_path)
     with closing(_connect(database_path)) as connection, connection:
-        for derived in ("document_chunks", "document_texts"):
-            connection.execute(f"DELETE FROM {derived} WHERE document_id = ?", (document_id,))
+        _delete_derived(connection, "document_id = ?", (document_id,))
         cursor = connection.execute(
             "DELETE FROM documents WHERE document_id = ?",
             (document_id,),
         )
+        _delete_derived(connection, "document_id NOT IN (SELECT document_id FROM documents)", ())
     return cursor.rowcount == 1
 
 
@@ -440,8 +516,20 @@ def save_document_embeddings(
     embedding_model: str,
     vectors: np.ndarray,
     database_path: Path = DATABASE_PATH,
+    *,
+    chunks: Sequence[str] = (),
 ) -> None:
-    """Replace a document's chunk embeddings with ones from embedding_model."""
+    """Replace a document's chunk embeddings with ones from embedding_model.
+
+    chunks are the passages the vectors were made from, in the same order;
+    a hash of each is stored, so a search can tell that its passages still
+    match the vectors (prepared_text.py), and they are put in the full-text
+    index (keyword_index.py). Without them the vectors count as of unknown
+    origin and are made again on the next search.
+    """
+    hashes = chunk_hashes(chunks) if chunks else [""] * len(vectors)
+    if len(hashes) != len(vectors):
+        raise ValueError("Every vector needs the passage it was made from.")
     initialize_database(database_path)
     with closing(_connect(database_path)) as connection, connection:
         connection.execute(
@@ -450,21 +538,52 @@ def save_document_embeddings(
         )
         connection.executemany(
             """
-            INSERT INTO document_chunks (document_id, embedding_model, embedding)
-            VALUES (?, ?, ?)
+            INSERT INTO document_chunks (document_id, embedding_model, embedding, text_hash)
+            VALUES (?, ?, ?, ?)
             """,
             [
-                (document_id, embedding_model, vector.astype(np.float32).tobytes())
-                for vector in vectors
+                (document_id, embedding_model, vector.astype(np.float32).tobytes(), text_hash)
+                for vector, text_hash in zip(vectors, hashes, strict=True)
             ],
         )
+        replace_passages(connection, document_id, chunks)
+
+
+def save_keyword_passages(document_id: str, chunks: Sequence[str], database_path: Path = DATABASE_PATH) -> None:
+    """Put a document's passages in the full-text index, in place of the ones before."""
+    initialize_database(database_path)
+    with closing(_connect(database_path)) as connection, connection:
+        replace_passages(connection, document_id, chunks)
+
+
+def list_unindexed_document_ids(database_path: Path = DATABASE_PATH) -> list[str]:
+    """Documents whose vectors have their passages' hashes but whose passages are not in the full-text index."""
+    initialize_database(database_path)
+    with closing(_connect(database_path)) as connection:
+        rows = connection.execute(
+            """
+            SELECT DISTINCT document_id FROM document_chunks WHERE text_hash != ''
+            EXCEPT SELECT DISTINCT document_id FROM chunk_search
+            """
+        ).fetchall()
+    return [row[0] for row in rows]
+
+
+def keyword_matches(
+    query: str, database_path: Path = DATABASE_PATH, document_id: str | None = None
+) -> list[tuple[str, int]]:
+    """(document_id, chunk_index) of the passages with words of query, best first."""
+    initialize_database(database_path)
+    with closing(_connect(database_path)) as connection:
+        return keyword_ranking(connection, query, document_id)
 
 
 def list_unembedded_document_ids(
     embedding_model: str,
     database_path: Path = DATABASE_PATH,
 ) -> list[str]:
-    """Saved documents that have no embeddings from embedding_model yet."""
+    """Saved documents that have no embeddings from embedding_model yet,
+    or only ones stored without the hashes of their passages."""
     initialize_database(database_path)
     with closing(_connect(database_path)) as connection:
         rows = connection.execute(
@@ -472,7 +591,7 @@ def list_unembedded_document_ids(
             SELECT document_id FROM documents
             WHERE document_id NOT IN (
                 SELECT document_id FROM document_chunks
-                WHERE embedding_model = ?
+                WHERE embedding_model = ? AND text_hash != ''
             )
             """,
             (embedding_model,),
@@ -483,24 +602,43 @@ def list_unembedded_document_ids(
 def document_chunk_counts(
     embedding_model: str,
     database_path: Path = DATABASE_PATH,
-) -> tuple[tuple[str, int], ...]:
+) -> tuple[tuple[str, int, int], ...]:
     """Which documents have embeddings from embedding_model, and how many.
 
-    Read from an index alone, so it is cheap. A document's ID is a hash of
-    its content, so two libraries with the same counts hold the same
-    vectors: this tells whether vectors loaded earlier are still current.
+    Read from an index alone, so it is cheap. With each count comes the
+    highest row number of the document's vectors: embedding a document
+    again writes new rows, so vectors loaded earlier are known to be out of
+    date even when the number of passages stayed the same.
     """
     initialize_database(database_path)
     with closing(_connect(database_path)) as connection:
         rows = connection.execute(
             """
-            SELECT document_id, count(*) FROM document_chunks
+            SELECT document_id, count(*), max(rowid) FROM document_chunks
             WHERE embedding_model = ?
             GROUP BY document_id ORDER BY document_id
             """,
             (embedding_model,),
         ).fetchall()
-    return tuple((row[0], row[1]) for row in rows)
+    return tuple((row[0], row[1], row[2]) for row in rows)
+
+
+def document_chunk_hashes(
+    document_id: str,
+    embedding_model: str,
+    database_path: Path = DATABASE_PATH,
+) -> list[str]:
+    """The hashes of the passages of a document's vectors, in their order."""
+    initialize_database(database_path)
+    with closing(_connect(database_path)) as connection:
+        rows = connection.execute(
+            """
+            SELECT text_hash FROM document_chunks
+            WHERE document_id = ? AND embedding_model = ? ORDER BY rowid
+            """,
+            (document_id, embedding_model),
+        ).fetchall()
+    return [row[0] for row in rows]
 
 
 def load_document_embeddings(

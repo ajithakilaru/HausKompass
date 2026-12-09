@@ -65,6 +65,16 @@ def requests_today(database_path: Path = DATABASE_PATH, today: date | None = Non
     return used + carried_over_requests(account_of(resolved), today)
 
 
+def _record(connection: database.Connection, kind: str, count: int, today: date | None) -> None:
+    connection.execute(
+        """
+        INSERT INTO ai_usage (day, kind, requests) VALUES (?, ?, ?)
+        ON CONFLICT (day, kind) DO UPDATE SET requests = requests + excluded.requests
+        """,
+        ((today or date.today()).isoformat(), kind, count),
+    )
+
+
 def record_requests(
     kind: str,
     count: int = 1,
@@ -73,13 +83,36 @@ def record_requests(
 ) -> None:
     initialize_database(database_path)
     with closing(_connect(database_path)) as connection, connection:
-        connection.execute(
-            """
-            INSERT INTO ai_usage (day, kind, requests) VALUES (?, ?, ?)
-            ON CONFLICT (day, kind) DO UPDATE SET requests = requests + excluded.requests
-            """,
-            ((today or date.today()).isoformat(), kind, count),
-        )
+        _record(connection, kind, count, today)
+
+
+def claim_requests(
+    kind: str,
+    count: int,
+    limit: int | None,
+    database_path: Path = DATABASE_PATH,
+    today: date | None = None,
+) -> bool:
+    """Count requests if the day's limit allows them; False, counting nothing, if not.
+
+    Checking and counting are one step for the whole account: the write
+    lock of the account's Personal database is held from the count to the
+    record, so two sessions (two tabs, or two people in the demo) cannot
+    both see room for one more request and both make it.
+    """
+    resolved = resolve_database_path(database_path)
+    personal = account_databases(resolved)[0]
+    initialize_database(personal)
+    initialize_database(resolved)
+    with closing(_connect(personal)) as lock, lock:
+        lock.execute("BEGIN IMMEDIATE")
+        if limit is not None and requests_today(resolved, today) + count > limit:
+            return False
+        if resolved == personal:
+            _record(lock, kind, count, today)
+        else:
+            record_requests(kind, count, resolved, today)
+    return True
 
 
 def use_ai_requests(
@@ -93,7 +126,7 @@ def use_ai_requests(
     """
     limit = daily_limit()
     try:
-        if limit is not None and requests_today(database_path) + count > limit:
+        if not claim_requests(kind, count, limit, database_path):
             note_event(LIMIT_HIT, database_path=database_path, kind=kind, limit=limit)
             st.warning(
                 t(
@@ -105,7 +138,6 @@ def use_ai_requests(
                 icon=":material/hourglass_disabled:",
             )
             return False
-        record_requests(kind, count, database_path)
         # The tokens of the model calls that follow are counted as this work.
         usage_tracker().kind = kind
     except database.Error as error:

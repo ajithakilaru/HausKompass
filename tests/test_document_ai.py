@@ -1,12 +1,16 @@
+import json
 import unittest
 from unittest import mock
 
-from langchain_core.messages import AIMessage
+import httpx
+from langchain_core.messages import AIMessage, HumanMessage
+from pydantic import SecretStr
 
 from document_assistant import document_ai
 from document_assistant.document_ai import (
     REQUEST_RETRIES,
     REQUEST_TIMEOUT_SECONDS,
+    OpenRouterChat,
     create_chat_model,
     suggest_document_category,
     summarize_document,
@@ -85,6 +89,49 @@ class ModelSetupTests(unittest.TestCase):
         self.assertIn("openrouter.ai", str(chat.openai_api_base))
         self.assertEqual(embeddings.request_timeout, EMBEDDING_TIMEOUT_SECONDS)
         self.assertEqual(embeddings.max_retries, EMBEDDING_RETRIES)
+
+
+def _streamed_reply(request: httpx.Request) -> httpx.Response:
+    """OpenRouter's stream of a reply: the text, then a last chunk with the tokens and the cost."""
+    assert json.loads(request.content)["stream_options"] == {"include_usage": True}
+    head = {"id": "1", "object": "chat.completion.chunk", "created": 1, "model": "openai/gpt-4o-mini"}
+    chunks = [
+        {**head, "choices": [{"index": 0, "delta": {"role": "assistant", "content": "Hallo"}, "finish_reason": None}]},
+        {**head, "choices": [{"index": 0, "delta": {}, "finish_reason": "stop"}]},
+        {
+            **head,
+            "choices": [],
+            "usage": {"prompt_tokens": 10, "completion_tokens": 2, "total_tokens": 12, "cost": 0.00042},
+        },
+    ]
+    body = "".join(f"data: {json.dumps(chunk)}\n\n" for chunk in chunks) + "data: [DONE]\n\n"
+    return httpx.Response(200, text=body, headers={"content-type": "text/event-stream"})
+
+
+class StreamedCostTests(unittest.TestCase):
+    """OpenRouterChat overrides a method of LangChain's that is not public; this notices when it changes."""
+
+    def test_a_streamed_answer_keeps_its_tokens_and_its_cost(self) -> None:
+        from document_assistant.token_usage import UsageTracker
+
+        self.assertIsInstance(create_chat_model("test-key", "openai/gpt-4o-mini"), OpenRouterChat)
+        tracker = UsageTracker()
+        model = OpenRouterChat(
+            model="openai/gpt-4o-mini",
+            api_key=SecretStr("test-key"),
+            base_url="https://openrouter.ai/api/v1",
+            stream_usage=True,
+            max_retries=0,
+            callbacks=[tracker],
+            http_client=httpx.Client(transport=httpx.MockTransport(_streamed_reply)),
+        )
+
+        chunks = list(model.stream([HumanMessage("Hallo?")]))
+
+        self.assertEqual("".join(str(chunk.content) for chunk in chunks), "Hallo")
+        [call] = tracker.take()
+        self.assertEqual((call.input_tokens, call.output_tokens, call.cost), (10, 2, 0.00042))
+        self.assertEqual(call.model, "openai/gpt-4o-mini")
 
 
 if __name__ == "__main__":

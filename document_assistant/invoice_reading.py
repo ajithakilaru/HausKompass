@@ -44,7 +44,13 @@ from document_assistant.business_documents import (
     list_business_documents,
     set_found_category,
 )
-from document_assistant.document_store import DATABASE_PATH, _connect, get_document, initialize_database
+from document_assistant.document_store import (
+    DATABASE_PATH,
+    _connect,
+    get_document,
+    initialize_database,
+    resolve_database_path,
+)
 from document_assistant.einvoice import EInvoice, EInvoiceError, invoice_lines, parse_einvoice
 from document_assistant.invoices import (
     CREDIT_NOTE,
@@ -66,6 +72,7 @@ from document_assistant.invoices import (
     written_dates,
 )
 from document_assistant.pdf_reader import PdfDocumentError, extract_pdf_text
+from document_assistant.sync_guard import run_when_changed
 
 # The label of a source whose value was calculated from the line, not read from it.
 CALCULATED = "Calculated"
@@ -480,8 +487,13 @@ def sync_invoices(database_path: Path = DATABASE_PATH) -> int:
     Documents are read as invoices when they are added. This catches the
     rest: documents added before invoices existed, and documents a person
     has since set to an invoice category. They are read from what is
-    saved: the XML, or the text of the saved PDF.
+    saved: the XML, or the text of the saved PDF. Skipped when nothing was
+    written since the last sync (sync_guard.py).
     """
+    return run_when_changed("invoices", resolve_database_path(database_path), lambda: _sync_invoices(database_path))
+
+
+def _sync_invoices(database_path: Path) -> int:
     known = invoice_ids(database_path)
     added = 0
     for document in list_business_documents(database_path):

@@ -7,12 +7,17 @@ requires-python = ">=3.11"
 dependencies = [
     "altair>=5.0",
     "de-core-news-md",
-    "langchain>=1.0",
-    "langchain-openai>=1.0",
-    "langfuse>=5.2.0",
-    "langgraph>=1.0",
+    # The AI libraries up to their next major version, which may change what
+    # the app builds on: the checkpointer's interface (checkpoint_store.py),
+    # the streamed chunks (document_ai.OpenRouterChat), and the refusal error
+    # (ai_errors.py). Tests notice changes within a major version.
+    "langchain>=1.0,<2",
+    "langchain-openai>=1.7,<2",
+    "langfuse>=5.2.0,<6",
+    "langgraph>=1.2,<2",
+    "langgraph-checkpoint>=4.3,<5",
     "numpy>=1.26",
-    "openai>=1.0",
+    "openai>=1.0,<4",
     "pandas>=2.0",
     "pillow>=10.0",
     "pymupdf>=1.24",
@@ -75,34 +80,3 @@ ignore_missing_imports = true
 warn_unused_ignores = true
 warn_redundant_casts = true
 
-# The files that had type errors when the check was introduced
-# (the number behind each is how many). They are not checked yet; every other
-# file is, and so is every new one. To take a file off this list, run
-# `uv run mypy`, fix what it reports for the file, and delete its line.
-[[tool.mypy.overrides]]
-module = [
-    "document_assistant.answer_checks",  # 3
-    "document_assistant.chat_graph",  # 12
-    "document_assistant.chat_message_ui",  # 1
-    "document_assistant.chat_retrieval",  # 3
-    "document_assistant.chat_ui",  # 1
-    "document_assistant.deepeval_check",  # 4
-    "document_assistant.developer_access",  # 1
-    "document_assistant.document_ai",  # 1
-    "document_assistant.document_embeddings",  # 2
-    "document_assistant.document_extraction",  # 4
-    "document_assistant.form_filling",  # 3
-    "document_assistant.form_ui",  # 2
-    "document_assistant.holiday_api",  # 1
-    "document_assistant.image_reader",  # 3
-    "document_assistant.insurance_review",  # 5
-    "document_assistant.key_data_ui",  # 1
-    "document_assistant.pdf_reader",  # 1
-    "document_assistant.pii_masking",  # 4
-    "document_assistant.plugins",  # 3
-    "document_assistant.tax_deductions",  # 2
-    "document_assistant.token_usage",  # 1
-    "document_assistant.tool_visuals",  # 9
-    "document_assistant.ui",  # 1
-]
-ignore_errors = true

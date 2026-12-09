@@ -88,6 +88,7 @@ from document_assistant.invoices import (
     Invoice,
     list_invoices,
 )
+from document_assistant.overlap_reviews import split_verified
 from document_assistant.pdf_reader import PdfDocumentError, extract_pdf_text
 from document_assistant.pii_masking import PiiMasker
 
@@ -463,7 +464,7 @@ def contract_overview(database_path: Path = DATABASE_PATH) -> dict:
     """The contracts and policies, what changed between their versions, and the coverage findings."""
     sync_contracts(database_path)
     contracts = list_contracts(database_path)
-    findings = coverage_findings(contracts, load_profile(database_path))
+    findings, verified = split_verified(coverage_findings(contracts, load_profile(database_path)), database_path)
     return {
         "note": (
             "General information, not insurance or legal advice. Only what the documents of this "
@@ -482,6 +483,8 @@ def contract_overview(database_path: Path = DATABASE_PATH) -> dict:
             }
             for finding in findings
         ],
+        # Possible overlaps the person compared and marked as verified on the Contracts & insurance page.
+        "overlaps_verified_by_the_user": [" ".join(describe(finding)) for finding in verified],
     }
 
 

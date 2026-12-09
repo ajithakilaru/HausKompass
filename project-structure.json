@@ -8,6 +8,9 @@
         "workflows": {
           "type": "directory",
           "children": {
+            "quality.yml": {
+              "type": "file"
+            },
             "tests.yml": {
               "type": "file"
             }
@@ -480,6 +483,12 @@
         "scope_guard.py": {
           "type": "file"
         },
+        "session_threads.py": {
+          "type": "file"
+        },
+        "shown_time.py": {
+          "type": "file"
+        },
         "source_preview.py": {
           "type": "file"
         },
@@ -529,6 +538,54 @@
           "type": "file"
         },
         "your_data_ui.py": {
+          "type": "file"
+        },
+        "answer_drafts.py": {
+          "type": "file"
+        },
+        "business_form_pdf.py": {
+          "type": "file"
+        },
+        "business_home_ui.py": {
+          "type": "file"
+        },
+        "cash_flow_documents.py": {
+          "type": "file"
+        },
+        "cash_flow_opening.py": {
+          "type": "file"
+        },
+        "checkpoint_store.py": {
+          "type": "file"
+        },
+        "demo_samples.py": {
+          "type": "file"
+        },
+        "help_topics.py": {
+          "type": "file"
+        },
+        "invoice_cash_ui.py": {
+          "type": "file"
+        },
+        "invoice_matching.py": {
+          "type": "file"
+        },
+        "keyword_index.py": {
+          "type": "file"
+        },
+        "overlap_reviews.py": {
+          "type": "file"
+        },
+        "prepared_text.py": {
+          "type": "file"
+        },
+        "schema_steps_more.py": {
+          "type": "file"
+        },
+        "shared_connections.py": {
+          "type": "file"
+        },
+        "sync_guard.py": {
           "type": "file"
         }
       }
@@ -598,6 +655,9 @@
           "type": "file"
         },
         "library_details.json": {
+          "type": "file"
+        },
+        "quality_floors.json": {
           "type": "file"
         },
         "rag_questions.json": {
@@ -812,6 +872,9 @@
         "test_document_store.py": {
           "type": "file"
         },
+        "test_done_times.py": {
+          "type": "file"
+        },
         "test_feature_evaluation.py": {
           "type": "file"
         },
@@ -905,6 +968,9 @@
         "test_scope_guard.py": {
           "type": "file"
         },
+        "test_session_threads.py": {
+          "type": "file"
+        },
         "test_source_preview.py": {
           "type": "file"
         },
@@ -921,6 +987,57 @@
           "type": "file"
         },
         "test_workspaces.py": {
+          "type": "file"
+        },
+        "developer_mode.py": {
+          "type": "file"
+        },
+        "test_accounts.py": {
+          "type": "file"
+        },
+        "test_answer_drafts.py": {
+          "type": "file"
+        },
+        "test_business_form_pdf.py": {
+          "type": "file"
+        },
+        "test_cash_flow_accounts.py": {
+          "type": "file"
+        },
+        "test_cash_flow_documents.py": {
+          "type": "file"
+        },
+        "test_concurrent_writes.py": {
+          "type": "file"
+        },
+        "test_demo_samples.py": {
+          "type": "file"
+        },
+        "test_document_requests.py": {
+          "type": "file"
+        },
+        "test_help_topics.py": {
+          "type": "file"
+        },
+        "test_invoice_cash.py": {
+          "type": "file"
+        },
+        "test_invoice_matching.py": {
+          "type": "file"
+        },
+        "test_keyword_search.py": {
+          "type": "file"
+        },
+        "test_navigation.py": {
+          "type": "file"
+        },
+        "test_overlap_reviews.py": {
+          "type": "file"
+        },
+        "test_payment_records.py": {
+          "type": "file"
+        },
+        "test_shared_connections.py": {
           "type": "file"
         }
       }

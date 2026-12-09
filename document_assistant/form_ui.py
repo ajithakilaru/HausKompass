@@ -18,7 +18,7 @@ from langchain_openai import ChatOpenAI, OpenAIEmbeddings
 from openai import OpenAIError
 
 from document_assistant import database
-from document_assistant.ai_errors import show_ai_error
+from document_assistant.ai_errors import READ_ERRORS, show_ai_error
 from document_assistant.app_log import log_error
 from document_assistant.chat_records import CurrentDocument
 from document_assistant.document_chat_ui import render_form_chat
@@ -47,7 +47,7 @@ from document_assistant.key_data_ui import PersonKeyData, group_by_person
 from document_assistant.pdf_reader import PdfDocumentError, extract_pdf_text
 from document_assistant.pdf_unlock_ui import unlocked_pdf
 from document_assistant.pii_masking import PiiMasker
-from document_assistant.prompt_injection import neutralize_injection
+from document_assistant.prepared_text import prepare_for_ai
 from document_assistant.usage_limit import use_ai_requests
 
 # Width of the form and of the chat to its right.
@@ -70,7 +70,7 @@ def _read_form_text(form_bytes: bytes, is_image: bool) -> str:
 
 
 def _masked(text: str, pii_masker: PiiMasker) -> str:
-    return neutralize_injection(pii_masker.mask(text))[0]
+    return prepare_for_ai(text, pii_masker)[0]
 
 
 def _people() -> list[PersonKeyData]:
@@ -167,7 +167,7 @@ def _render_fields(
     seen: Counter = Counter()
     filled = []
     for number, field in enumerate(form.fields):
-        pdf_field = by_id.get(field.field_id)
+        pdf_field = by_id.get(field.field_id) if field.field_id else None
         label = _field_label(field.label, field.translation)
         # The rows of a table have the same labels; number them.
         row = (pdf_field.page if pdf_field else 0, label)
@@ -324,8 +324,8 @@ def render_form_page(
             st.error(str(error))
             return
         # The model and the embeddings receive only the masked form text.
-        pii_masker = PiiMasker()
-        masked_text, _ = neutralize_injection(pii_masker.mask(form_text))
+        form_masker = PiiMasker()
+        masked_text, _ = prepare_for_ai(form_text, form_masker)
         with st.spinner(t("Indexing the document for questions...")):
             try:
                 form_index = build_document_index(embeddings, masked_text)
@@ -336,7 +336,7 @@ def render_form_page(
         st.session_state.form_id = form_id
         st.session_state.form_text = masked_text
         st.session_state.form_index = form_index
-        st.session_state.form_masker = pii_masker
+        st.session_state.form_masker = form_masker
         st.session_state.form_pdf_fields = (
             [] if is_image else pdf_form_fields(form_bytes)
         )
@@ -370,7 +370,7 @@ def render_form_page(
                     ],
                     language,
                 )
-            except (OpenAIError, ValueError) as error:
+            except READ_ERRORS as error:
                 log_error("form fields", error)
                 st.error(t("Could not read the fields of this form: {error}", error=error))
                 return

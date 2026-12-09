@@ -45,7 +45,7 @@ from pathlib import Path
 
 from document_assistant import database
 from document_assistant.business_events import workspace_id_of
-from document_assistant.document_store import DATABASE_PATH, _connect, initialize_database
+from document_assistant.document_store import DATABASE_PATH, _connect, initialize_database, write_transaction
 from document_assistant.invoices import CENT, parse_amount, written_dates
 
 OPERATING_INCOME = "operating_income"
@@ -610,13 +610,16 @@ def get_transaction(transaction_id: int, database_path: Path = DATABASE_PATH) ->
     """A transaction of the open workspace, deleted or not; None if it has none with this ID."""
     initialize_database(database_path)
     with closing(_connect(database_path)) as connection:
-        row = connection.execute(f"{SELECT} WHERE cash.transaction_id = ?", (transaction_id,)).fetchone()
+        return _read(connection, transaction_id)
+
+
+def _read(connection: database.Connection, transaction_id: int) -> Transaction | None:
+    row = connection.execute(f"{SELECT} WHERE cash.transaction_id = ?", (transaction_id,)).fetchone()
     return record(row) if row else None
 
 
-def _existing(transaction_id: int, database_path: Path) -> Transaction:
-    business_workspace_id(database_path)
-    found = get_transaction(transaction_id, database_path)
+def _existing(transaction_id: int, connection: database.Connection) -> Transaction:
+    found = _read(connection, transaction_id)
     if found is None:
         raise CashFlowError({"": NOT_SAVED})
     return found
@@ -635,15 +638,19 @@ def update_transaction(
     the old one is refused. Raises CashFlowError and saves nothing if it
     is not well-formed, is deleted, or is not in this workspace.
     """
-    before = _existing(transaction_id, database_path)
-    if before.deleted:
-        raise CashFlowError({"": IS_DELETED})
+    business_workspace_id(database_path)
     unknown = [name for name in entries if name not in FIELDS]
     if unknown:
         raise ValueError(f"A transaction has no field {unknown[0]}.")
-    merged: dict[str, object] = {name: before.stored(name) for name in FIELDS} | dict(entries)
+    initialize_database(database_path)
     now = _now()
-    with closing(_connect(database_path)) as connection, connection:
+    # Read under the write lock: what another tab saved meanwhile is what
+    # this change starts from, and only the fields changed here are written.
+    with write_transaction(database_path) as connection:
+        before = _existing(transaction_id, connection)
+        if before.deleted:
+            raise CashFlowError({"": IS_DELETED})
+        merged: dict[str, object] = {name: before.stored(name) for name in FIELDS} | dict(entries)
         values = cleaned_entries(merged, connection, before.category)
         changed = [name for name in FIELDS if values[name] != before.stored(name)]
         if not changed:
@@ -667,11 +674,12 @@ def update_transaction(
 
 
 def _set_deleted(transaction_id: int, deleted: bool, note: str, database_path: Path) -> None:
-    before = _existing(transaction_id, database_path)
-    if before.deleted == deleted:
-        raise CashFlowError({"": IS_DELETED if deleted else NOT_DELETED})
+    business_workspace_id(database_path)
+    initialize_database(database_path)
     now = _now()
-    with closing(_connect(database_path)) as connection, connection:
+    with write_transaction(database_path) as connection:
+        if _existing(transaction_id, connection).deleted == deleted:
+            raise CashFlowError({"": IS_DELETED if deleted else NOT_DELETED})
         if deleted and settled_by(connection, transaction_id):
             raise CashFlowError({"": PAYS_INVOICE})
         connection.execute(

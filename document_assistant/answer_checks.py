@@ -238,19 +238,19 @@ def cite_sources(
         )
         if source:
             citations.append((at, source))
-    for at, wanted in _amounts_at(text):
+    for at, amounts in _amounts_at(text):
         source = next(
             (
                 _source_of(excerpt, position)
                 for excerpt, letter in zip(excerpts, letters, strict=True)
                 for position, values in _amounts_at(letter)
-                if values & wanted
+                if values & amounts
             ),
             None,
         )
         if source:
             citations.append((at, source))
-        elif not wanted & tool_numbers:
+        elif not amounts & tool_numbers:
             from_nowhere = True
     ordered = list(dict.fromkeys(citation for _, citation in sorted(citations) if citation))
     if ordered:

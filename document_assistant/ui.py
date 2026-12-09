@@ -13,16 +13,16 @@ from document_assistant.app_settings import chat_model_id, load_settings
 from document_assistant.business_actions_ui import calendar_entries, render_action_center
 from document_assistant.business_dashboard_ui import render_business_dashboard
 from document_assistant.business_forms_ui import render_business_forms_page
-from document_assistant.business_inbox_ui import render_business_inbox
+from document_assistant.business_home_ui import render_profile_and_inbox
 from document_assistant.business_intake import classify_saved_documents
 from document_assistant.business_profile import load_profile
-from document_assistant.business_profile_ui import render_business_profile_page
 from document_assistant.calendar_ui import (
     render_calendar_page,
 )
 from document_assistant.cash_flow_ui import render_cash_flow_page
 from document_assistant.contracts_ui import render_contracts_page
 from document_assistant.conversations_ui import render_conversations_page
+from document_assistant.demo_samples import render_sample_letters
 from document_assistant.developer_access import (
     account_entries,
     developer_mode,
@@ -60,6 +60,7 @@ from document_assistant.observability import (
     tracing_configured,
     tracing_scope,
 )
+from document_assistant.shared_connections import page_connections
 from document_assistant.tax_ui import render_tax_page
 from document_assistant.tools_ui import render_tools_page
 from document_assistant.usage_ui import (
@@ -154,7 +155,8 @@ def _account_is_allowed() -> bool:
     # An address the provider has not confirmed proves nothing.
     if st.user.get("email_verified") is False:
         return False
-    return email_is_allowed(st.user.get("email"), allowed)
+    email = st.user.get("email")
+    return email_is_allowed(email if isinstance(email, str) else None, allowed)
 
 
 def _sign_in_is_configured() -> bool:
@@ -222,10 +224,12 @@ def _require_privacy_setup() -> None:
         st.stop()
 
 
-def _render_account() -> None:
+def _render_account(business: bool = False) -> None:
     if not st.user.get("is_logged_in", False):
         st.sidebar.caption(t("Demo mode: no sign-in, one local account on this computer."))
         st.sidebar.button(t("Leave the demo"), on_click=_leave_demo, icon=":material/logout:")
+        # The sign-in page asks for sample letters only: here they are, for the workspace that is open.
+        render_sample_letters(business)
         return
     st.sidebar.caption(
         t(
@@ -237,6 +241,12 @@ def _render_account() -> None:
 
 
 def run_app() -> None:
+    # One connection per database for everything this run does (shared_connections.py).
+    with page_connections():
+        _run_app()
+
+
+def _run_app() -> None:
     st.set_page_config(
         page_title="HausKompass - Your personal document assistant",
         page_icon=str(ASSETS_DIRECTORY / "icon.svg"),
@@ -266,7 +276,7 @@ def run_app() -> None:
     keep = (DEMO_SESSION_KEY,)
     render_onboarding(user_id, keep)
     workspace = open_workspace(user_id)
-    _render_account()
+    _render_account(workspace.is_business)
     render_workspace_switch(user_id, workspace, keep)
     if tracing_configured():
         # Said to everyone, not only to developers.
@@ -280,17 +290,23 @@ def run_app() -> None:
     render_mode_switch()
     if workspace.is_business:
         _classify_saved_documents(workspace)
-    pages = _business_pages(user_id, workspace) if workspace.is_business else _personal_pages()
+    sections = _business_pages(user_id, workspace) if workspace.is_business else _personal_pages()
     in_developer_mode = developer_mode()
     if in_developer_mode:
         # What explains and tunes the machine is for whoever runs the app;
         # in user mode there are no such pages and no such menus.
-        pages += _developer_pages()
-    # A top bar stays visible when the sidebar is collapsed, as on phones.
-    page = st.navigation(pages, position="top")
+        sections[t("Developer")] = _developer_pages()
+    # In the top bar the sections are menus, so every page fits on a laptop's
+    # screen; on a phone the pages move into the sidebar.
+    page = st.navigation(sections, position="top")
+    pages = [listed for section in sections.values() for listed in section]
     if st.session_state.pop(SWITCHED_KEY, False) and page.url_path:
         # The page that was open may not exist in the other workspace.
         st.switch_page(pages[0])
+    # Help is in the sidebar too: a narrow window puts the last menus under "more".
+    st.sidebar.page_link(
+        next(listed for listed in pages if listed.url_path == "help"), label=t("Help"), icon=":material/help:"
+    )
     # With tracing on, traces name the account by a hash, never by its
     # e-mail address.
     account = account_label(_signed_in_user_id())
@@ -309,9 +325,25 @@ def run_app() -> None:
             _show_usage(usage_panel, in_developer_mode)
 
 
-def _personal_pages() -> list:
-    """The pages of the Personal workspace: the app as it always was."""
-    return [
+def _in_shared_demo() -> bool:
+    """The demo is one account that everyone uses; its data is not taken away or deleted by one visitor."""
+    return bool(st.session_state.get(DEMO_SESSION_KEY))
+
+
+def _account_deletion_elsewhere(business: bool) -> str:
+    """Why the Your data page offers no account deletion, or "" where it does.
+
+    In a business workspace the page deletes that workspace; the whole
+    account, with every workspace, is deleted from the Personal one.
+    """
+    if business:
+        return t("To delete your whole account with every workspace, open Your data in your Personal workspace.")
+    return ""
+
+
+def _personal_pages() -> dict[str, list]:
+    """The pages of the Personal workspace, by section of the top bar; "" are the pages shown on their own."""
+    pages = [
         st.Page(
             _render_documents_page,
             title=t("Documents"),
@@ -346,13 +378,19 @@ def _personal_pages() -> list:
             url_path="reference-notes",
         ),
         st.Page(
-            render_your_data_page,
+            lambda: render_your_data_page(_account_deletion_elsewhere(business=False), shared=_in_shared_demo()),
             title=t("Your data"),
             icon=":material/shield_person:",
             url_path="your-data",
         ),
         st.Page(_render_help_page, title=t("Help"), icon=":material/help:", url_path="help"),
     ]
+    documents, calendar, key_data, forms, tax, conversations, notes, your_data, help_page = pages
+    return {
+        "": [documents, calendar, conversations],
+        t("Forms & tax"): [key_data, forms, tax],
+        t("More"): [notes, your_data, help_page],
+    }
 
 
 def _classify_saved_documents(workspace: Workspace) -> None:
@@ -374,8 +412,8 @@ def _classify_saved_documents(workspace: Workspace) -> None:
     st.session_state[done_key] = True
 
 
-def _business_pages(user_id: str, workspace: Workspace) -> list:
-    """The pages of a business workspace, all on that workspace's own data."""
+def _business_pages(user_id: str, workspace: Workspace) -> dict[str, list]:
+    """The pages of a business workspace, all on that workspace's own data, by section of the top bar."""
 
     documents_page = st.Page(
         _render_documents_page,
@@ -388,13 +426,14 @@ def _business_pages(user_id: str, workspace: Workspace) -> list:
         # A question typed on the dashboard is asked in the chat of the Documents page.
         render_business_dashboard(workspace, user_id, ask=lambda _: st.switch_page(documents_page))
 
-    def profile() -> None:
-        render_business_profile_page(user_id)
-
-    def inbox() -> None:
+    def profile_and_inbox() -> None:
         api_key = _openrouter_api_key()
         embedding_model = _embedding_model()
-        render_business_inbox(create_embeddings_model(api_key, embedding_model) if api_key else None, embedding_model)
+        render_profile_and_inbox(
+            user_id,
+            lambda: create_embeddings_model(api_key, embedding_model) if api_key else None,
+            embedding_model,
+        )
 
     def calendar() -> None:
         try:
@@ -404,10 +443,12 @@ def _business_pages(user_id: str, workspace: Workspace) -> list:
         render_calendar_page(entries)
 
     def your_data() -> None:
-        render_your_data_page()
-        render_delete_workspace(user_id, workspace, (DEMO_SESSION_KEY,))
+        shared = _in_shared_demo()
+        render_your_data_page(_account_deletion_elsewhere(business=True), shared=shared)
+        if not shared:
+            render_delete_workspace(user_id, workspace, (DEMO_SESSION_KEY,))
 
-    return [
+    pages = [
         st.Page(
             dashboard,
             title=t("Dashboard"),
@@ -415,13 +456,7 @@ def _business_pages(user_id: str, workspace: Workspace) -> list:
             url_path="dashboard",
             default=True,
         ),
-        st.Page(
-            profile,
-            title=t("Business profile"),
-            icon=":material/badge:",
-            url_path="profile",
-        ),
-        st.Page(inbox, title=t("Inbox"), icon=":material/inbox:", url_path="inbox"),
+        st.Page(profile_and_inbox, title=t("Profile & inbox"), icon=":material/inbox:", url_path="inbox"),
         st.Page(
             render_invoices_page,
             title=t("Invoices"),
@@ -468,6 +503,14 @@ def _business_pages(user_id: str, workspace: Workspace) -> list:
         ),
         st.Page(_render_help_page, title=t("Help"), icon=":material/help:", url_path="help"),
     ]
+    dashboard_page, inbox, invoices, cash_flow, actions, contracts, forms = pages[:7]
+    calendar_page, chats, data, help_page = pages[8:]
+    return {
+        "": [dashboard_page, actions, calendar_page],
+        t("Money"): [invoices, cash_flow],
+        t("Documents & contracts"): [inbox, documents_page, contracts, forms],
+        t("More"): [chats, data, help_page],
+    }
 
 
 def _developer_pages() -> list:

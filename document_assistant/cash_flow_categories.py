@@ -41,7 +41,7 @@ from document_assistant.cash_flow import (
     Transaction,
     business_workspace_id,
 )
-from document_assistant.document_store import DATABASE_PATH, _connect, initialize_database
+from document_assistant.document_store import DATABASE_PATH, _connect, initialize_database, write_transaction
 
 # In English; translated where they are shown.
 KIND_LABELS = {INCOME: "Income", EXPENSE: "Expense"}
@@ -214,7 +214,7 @@ def add_category(kind: str, name: object, database_path: Path = DATABASE_PATH) -
     initialize_database(database_path)
     now = _now()
     category_id = f"custom-{secrets.token_hex(6)}"
-    with closing(_connect(database_path)) as connection, connection:
+    with write_transaction(database_path) as connection:
         cleaned = _clean_name(name, kind, connection)
         _store(connection, Category(category_id, kind, cleaned, False), cleaned, None, now)
         _log(connection, category_id, ADDED, "", cleaned, now)
@@ -226,7 +226,7 @@ def rename_category(category_id: str, name: object, database_path: Path = DATABA
     business_workspace_id(database_path)
     initialize_database(database_path)
     now = _now()
-    with closing(_connect(database_path)) as connection, connection:
+    with write_transaction(database_path) as connection:
         before = _existing(category_id, connection)
         cleaned = _clean_name(name, before.kind, connection, category_id)
         if cleaned != before.name:
@@ -244,7 +244,7 @@ def _set_archived(category_id: str, archived: bool, database_path: Path) -> Cate
     business_workspace_id(database_path)
     initialize_database(database_path)
     now = _now()
-    with closing(_connect(database_path)) as connection, connection:
+    with write_transaction(database_path) as connection:
         before = _existing(category_id, connection)
         if before.archived == archived:
             raise CashFlowError({"": IS_ARCHIVED if archived else NOT_ARCHIVED})
@@ -270,7 +270,7 @@ def delete_category(category_id: str, database_path: Path = DATABASE_PATH) -> No
     business_workspace_id(database_path)
     initialize_database(database_path)
     now = _now()
-    with closing(_connect(database_path)) as connection, connection:
+    with write_transaction(database_path) as connection:
         before = _existing(category_id, connection)
         if before.is_default:
             raise CashFlowError({"": DEFAULT_NOT_DELETED})

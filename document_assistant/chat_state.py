@@ -9,6 +9,7 @@ import operator
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
+from pathlib import Path
 from typing import Annotated, NotRequired, TypedDict
 
 from langchain_core.messages import BaseMessage
@@ -69,6 +70,9 @@ class ChatContext:
     # used. search_again runs a search for a query the grader wrote.
     grader: Grader | None = None
     search_again: Callable[[str], Retrieved] | None = None
+    # The encrypted database that keeps an answer while it waits for the
+    # user's decision (checkpoint_store.py); None keeps it in memory.
+    checkpoint_database: Path | None = None
 
 
 class ChatState(TypedDict):

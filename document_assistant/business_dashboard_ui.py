@@ -20,9 +20,16 @@ import pandas as pd
 import streamlit as st
 
 from document_assistant import database
-from document_assistant.business_actions_ui import event_title, render_action_summary
+from document_assistant.business_actions_ui import (
+    completed_text,
+    done_button,
+    event_title,
+    load_events,
+    render_action_summary,
+    show_notice,
+)
 from document_assistant.business_documents import CATEGORY_LABELS, REVIEW_LABELS, BusinessDocument
-from document_assistant.business_events import TO_DO, BusinessEvent, list_events
+from document_assistant.business_events import COMPLETED, SNOOZED, TO_DO, BusinessEvent, EventChange, completions
 from document_assistant.business_export_ui import render_export
 from document_assistant.business_insights import (
     ALL_TIME,
@@ -41,8 +48,13 @@ from document_assistant.business_profile import (
     load_profile,
 )
 from document_assistant.business_profile_ui import render_profile_form
-from document_assistant.calendar_store import list_calendar_events
-from document_assistant.calendar_ui import when_due
+from document_assistant.calendar_store import (
+    CalendarEvent,
+    list_calendar_events,
+    set_calendar_event_done,
+    set_repetition_done,
+)
+from document_assistant.calendar_ui import done_text, when_due
 from document_assistant.contracts import COST_LABELS, PERIOD_LABELS
 from document_assistant.contracts_ui import contract_title, load_contracts, render_contract_summary
 from document_assistant.conversation_store import list_conversations
@@ -55,6 +67,8 @@ from document_assistant.workspaces import Workspace
 
 # The deadlines listed; the calendar page shows all of them.
 NEXT_DEADLINES = 5
+# The latest things done that the dashboard lists; the Action center and the calendar have all.
+MOST_COMPLETED = 20
 NOT_ACCOUNTING = (
     "An overview of the documents you uploaded and of what you marked as paid. "
     "It is not bookkeeping, not a tax return, and not a cash-flow statement: "
@@ -266,12 +280,60 @@ def _render_events(title: str, events: list[BusinessEvent], today: date, empty: 
     if not events:
         st.caption(empty)
     for number, event in enumerate(events[:NEXT_DEADLINES]):
-        text, link = st.columns([5, 1])
+        text, done, link = st.columns([5, 1, 1], vertical_alignment="center")
         text.markdown(_event_line(event, today))
+        if event.status_on(today) == TO_DO:
+            with done:
+                done_button(event, today, f"{key}_done_{event.event_id}")
         with link:
             _document_link(event.document_id, f"{key}_{number}")
     if len(events) > NEXT_DEADLINES:
         st.caption(t("{count} more on the Action center page.", count=len(events) - NEXT_DEADLINES))
+
+
+def _calendar_done(event: CalendarEvent) -> None:
+    # A repeating deadline is done for its date shown; its next date stays open.
+    if event.repeats:
+        set_repetition_done(event.event_id, event.due_date)
+    else:
+        set_calendar_event_done(event.event_id, True)
+
+
+def _render_next_deadlines(deadlines: list[CalendarEvent], today: date) -> None:
+    """The deadlines added to the calendar from a letter, each with Done."""
+    st.subheader(t("Next deadlines"), anchor=False)
+    for event in sorted(deadlines, key=lambda event: event.due_date)[:NEXT_DEADLINES]:
+        text, done = st.columns([6, 1], vertical_alignment="center")
+        text.markdown(
+            f"**{event.due_date:%d.%m.%Y}** ({when_due(event.days_until(today))}) · {event.title} · 📄 {event.filename}"
+        )
+        done.button(
+            t("Done"),
+            key=f"dashboard_deadline_done_{event.event_id}",
+            on_click=_calendar_done,
+            args=(event,),
+            help=t("You have dealt with it. It moves to Completed, with the date and time."),
+        )
+
+
+def _render_completed(
+    events: list[BusinessEvent], done: dict[int, EventChange], deadlines: list[CalendarEvent], today: date
+) -> None:
+    """What was done, the latest first, with the date and time it was done."""
+    lines = [
+        (done[event.event_id].changed_at, f"{completed_text(done[event.event_id])} · {_event_line(event, today)}")
+        for event in events
+        if event.status_on(today) == COMPLETED and event.event_id in done
+    ] + [
+        (deadline.done_at or "", f"✅ {done_text(deadline)} · {deadline.title} · 📄 {deadline.filename}")
+        for deadline in deadlines
+        if deadline.done or deadline.done_at
+    ]
+    if not lines:
+        return
+    with st.expander(t("Completed ({count})").format(count=len(lines))):
+        for _, line in sorted(lines, key=lambda found: found[0], reverse=True)[:MOST_COMPLETED]:
+            st.markdown(line)
 
 
 def _render_recurring(dashboard: Dashboard) -> None:
@@ -324,6 +386,8 @@ def render_business_dashboard(
 ) -> None:
     """The dashboard. ask opens the chat with a question typed here; without it, the page says where to go."""
     today = today or date.today()
+    # Wide, so the tables and the figures side by side fit without being cut off.
+    st.set_page_config(layout="wide")
     st.title(workspace.name)
     try:
         profile = load_profile()
@@ -344,14 +408,20 @@ def render_business_dashboard(
     )
     try:
         documents = list_documents()
-        open_deadlines = [event for event in list_calendar_events() if not event.done]
+        deadlines = list_calendar_events()
+        open_deadlines = [event for event in deadlines if not event.done]
+        # Brought up to date with the documents first, so the count is right on the first visit too.
+        events = load_events(today)
+        done = completions()
         conversations = list_conversations()
     except database.Error as error:
         st.error(t("Could not read your data: {error}", error=error))
         return
     first, second, third = st.columns(3)
     first.metric(t("Saved documents"), len(documents))
-    second.metric(t("Open deadlines"), len(open_deadlines))
+    # The calendar's own deadlines and the Action center's that are not done or dismissed.
+    open_actions = [event for event in events if event.status_on(today) in (TO_DO, SNOOZED)]
+    second.metric(t("Open deadlines"), len(open_deadlines) + len(open_actions))
     third.metric(t("Conversations"), len(conversations))
     if not documents:
         st.info(
@@ -364,7 +434,6 @@ def render_business_dashboard(
     start, end, categories = _render_filters(today)
     try:
         dashboard = build_dashboard(today, start, end, categories)
-        events = list_events()
         contracts, findings = load_contracts()
     except database.Error as error:
         st.error(t("Could not read your data: {error}", error=error))
@@ -379,55 +448,67 @@ def render_business_dashboard(
         )
     )
 
-    if dashboard.has_invoices:
-        st.subheader(t("Invoices"), anchor=False)
-        render_invoice_summary(dashboard.invoices)
-        if dashboard.undated:
-            st.caption(
-                t(
-                    "{count} invoice(s) state no invoice date and are in no dated figure: {names}",
-                    count=len(dashboard.undated),
-                    names=", ".join(invoice.filename for invoice in dashboard.undated),
-                )
-            )
-        _render_invoiced_and_paid(dashboard.incoming, dashboard.outgoing)
-        _render_vat(dashboard)
-        _render_comparisons(dashboard)
-        _render_invoice_table(dashboard.invoices)
-
-    to_do = [event for event in events if event.status_on(today) == TO_DO]
-    if to_do:
-        st.subheader(t("Action center"), anchor=False)
-        render_action_summary(events, today)
-    _render_events(
-        t("Upcoming deadlines"), dashboard.upcoming, today, t("Nothing is due in the next 30 days."), "dashboard_due"
+    # One tab for each kind of figure, so the page is not one long column; what is due comes first.
+    due, invoice_tab, contract_tab, document_tab = st.tabs(
+        [t("What is due"), t("Invoices"), t("Contracts & costs"), t("Documents")]
     )
-    _render_events(
-        t("Contract renewals"),
-        dashboard.renewals,
-        today,
-        t("No contract here states an end, a renewal, or a last day to cancel."),
-        "dashboard_renewal",
-    )
-    _render_recurring(dashboard)
-    if contracts:
-        st.subheader(t("Contracts & insurance"), anchor=False)
-        render_contract_summary(contracts, findings)
-    _render_documents(
-        t("Documents requiring review"),
-        dashboard.needs_review,
-        t("No document is waiting for your review."),
-        "dashboard_review",
-    )
-    _render_documents(t("Recent document activity"), dashboard.recent, "", "dashboard_recent")
-
-    st.subheader(t("Next deadlines"), anchor=False)
-    if open_deadlines:
-        for event in sorted(open_deadlines, key=lambda event: event.due_date)[:NEXT_DEADLINES]:
-            st.markdown(
-                f"**{event.due_date:%d.%m.%Y}** ({when_due(event.days_until(today))}) · "
-                f"{event.title} · 📄 {event.filename}"
-            )
-    else:
-        st.caption(t("No open deadlines. Deadlines you confirm from a letter appear here."))
+    with due:
+        show_notice()
+        to_do = [event for event in events if event.status_on(today) == TO_DO]
+        if to_do:
+            st.subheader(t("Action center"), anchor=False)
+            render_action_summary(events, today)
+        _render_events(
+            t("Upcoming deadlines"),
+            dashboard.upcoming,
+            today,
+            t("Nothing is due in the next 30 days."),
+            "dashboard_due",
+        )
+        # Deadlines added to the calendar from a letter; those of the Action center are listed above.
+        if open_deadlines:
+            _render_next_deadlines(open_deadlines, today)
+        _render_completed(events, done, deadlines, today)
+    with invoice_tab:
+        _render_invoices(dashboard)
+    with contract_tab:
+        _render_events(
+            t("Contract renewals"),
+            dashboard.renewals,
+            today,
+            t("No contract here states an end, a renewal, or a last day to cancel."),
+            "dashboard_renewal",
+        )
+        _render_recurring(dashboard)
+        if contracts:
+            st.subheader(t("Contracts & insurance"), anchor=False)
+            render_contract_summary(contracts, findings)
+    with document_tab:
+        _render_documents(
+            t("Documents requiring review"),
+            dashboard.needs_review,
+            t("No document is waiting for your review."),
+            "dashboard_review",
+        )
+        _render_documents(t("Recent document activity"), dashboard.recent, "", "dashboard_recent")
     render_export(start, end, categories)
+
+
+def _render_invoices(dashboard: Dashboard) -> None:
+    if not dashboard.has_invoices:
+        st.caption(t("No invoice is saved in this workspace yet."))
+        return
+    st.subheader(t("Invoices"), anchor=False)
+    render_invoice_summary(dashboard.invoices)
+    if dashboard.undated:
+        st.caption(
+            t(
+                "{count} invoice(s) state no invoice date and are in no dated figure: {names}",
+                count=len(dashboard.undated),
+                names=", ".join(invoice.filename for invoice in dashboard.undated),
+            )
+        )
+    _render_invoiced_and_paid(dashboard.incoming, dashboard.outgoing)
+    _render_vat(dashboard)
+    _render_comparisons(dashboard)
+    _render_invoice_table(dashboard.invoices)

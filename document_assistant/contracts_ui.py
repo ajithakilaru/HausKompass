@@ -1,9 +1,15 @@
 """The Contracts & insurance page of a business workspace.
 
 It shows what the workspace's policies, leases, and other contracts
-state, each value with the line it was read from, what changed from one
+state: a table per group (policies, other contracts) with one row per
+contract, and below it each contract with every value and the line it
+was read from, what changed from one
 version of a contract to the next, and what the comparison of insurance
 clauses with the policies found (coverage_checks.py).
+
+A possible overlap that a person has compared can be marked as verified
+(overlap_reviews.py): it then leaves the findings and their count, and is
+listed under "Verified overlaps", from where it can be shown again.
 
 Nothing here asks the AI model anything, and nothing here is advice:
 the page says what documents state and where, and what it could not
@@ -17,6 +23,7 @@ from functools import partial
 import streamlit as st
 
 from document_assistant import database
+from document_assistant.app_log import log_error
 from document_assistant.business_profile import load_profile
 from document_assistant.contract_reading import sync_contracts
 from document_assistant.contracts import (
@@ -63,6 +70,7 @@ from document_assistant.coverage_checks import (
 )
 from document_assistant.i18n import t
 from document_assistant.invoices import money, parse_amount
+from document_assistant.overlap_reviews import mark_verified, overlap_id, show_again, split_verified
 from document_assistant.source_preview import render_document_preview, source_link
 
 _COLOURS = {
@@ -80,11 +88,25 @@ NOT_ADVICE = (
 )
 
 
-def load_contracts() -> tuple[list[Contract], list[Finding]]:
-    """The contracts of the open workspace, read where they were not yet, and what the comparison found."""
+# Session state: what the last click on "Mark as verified" or "Show again" did.
+OVERLAP_NOTICE_KEY = "contracts_overlap_notice"
+
+
+def _load() -> tuple[list[Contract], list[Finding], list[Finding]]:
+    """The contracts, the findings to show, and the possible overlaps marked as verified."""
     sync_contracts()
     contracts = list_contracts()
-    return contracts, coverage_findings(contracts, load_profile())
+    shown, verified = split_verified(coverage_findings(contracts, load_profile()))
+    return contracts, shown, verified
+
+
+def load_contracts() -> tuple[list[Contract], list[Finding]]:
+    """The contracts of the open workspace, read where they were not yet, and what the comparison found.
+
+    Possible overlaps marked as verified are left out.
+    """
+    contracts, shown, _ = _load()
+    return contracts, shown
 
 
 def _amount(value: str) -> str:
@@ -182,6 +204,51 @@ def contract_title(contract: Contract) -> str:
     return " · ".join(part for part in parts if part)
 
 
+def _value(held: Stated | None) -> str:
+    return fact_text(held.fact)[1] if held else ""
+
+
+def contract_row(contract: Contract) -> dict[str, object]:
+    """The row of a contract in the table of its group: what stands now, as of its last document."""
+    number = contract.number
+    if contract.is_insurance:
+        row: dict[str, object] = {
+            t("Insurance"): ", ".join(t(COVER_LABELS[cover]) for cover in contract.covers),
+            t("Insurer"): contract.other_party,
+            t("Policy number"): number.fact.value if number else "",
+        }
+    else:
+        row = {
+            t("Type"): t(CONTRACT_TYPE_LABELS[contract.contract_type]),
+            t("Contract partner"): contract.other_party,
+            t("Contract number"): number.fact.value if number else "",
+        }
+    row[t("Start")] = _value(contract.first(DATE, "start"))
+    row[t("End or expiry")] = _value(contract.first(DATE, "end"))
+    row[t("Period of notice")] = _value(contract.first(TERM, "notice_period"))
+    if contract.is_insurance:
+        row[t("Premium")] = _value(contract.first(COST, "premium"))
+    else:
+        row[t("Costs")] = "; ".join(": ".join(fact_text(held.fact)) for held in contract.of(COST))
+    row[t("Documents")] = ", ".join(version.filename for version in contract.versions)
+    row[t("Needs review")] = any(version.needs_review for version in contract.versions)
+    return row
+
+
+def _render_table(contracts: list[Contract], key: str) -> None:
+    st.dataframe(
+        [contract_row(contract) for contract in contracts],
+        hide_index=True,
+        width="stretch",
+        key=key,
+        column_config={
+            t("Needs review"): st.column_config.CheckboxColumn(
+                help=t("A document of the contract is marked “Needs review” in the inbox.")
+            ),
+        },
+    )
+
+
 def _render_contract(contract: Contract, position: int) -> None:
     key = f"contract_{position}"
     with st.expander(contract_title(contract)):
@@ -195,7 +262,7 @@ def _render_contract(contract: Contract, position: int) -> None:
             st.caption(" · ".join(part for part in parts if part))
         if any(version.needs_review for version in contract.versions):
             st.warning(
-                t("A document of this contract is marked “Needs review”. Check its category on the Inbox page."),
+                t("A document of this contract is marked “Needs review”. Check its category under Profile & inbox."),
                 icon=":material/help:",
             )
         if contract.only_notices:
@@ -234,6 +301,29 @@ def _render_citation(citation: Citation, key: str) -> None:
     _render_source(citation.document_id, citation.filename, citation.page, citation.quote, key)
 
 
+def _mark_verified(finding: Finding) -> None:
+    try:
+        mark_verified(finding)
+    except database.Error as error:
+        log_error("mark an overlap as verified", error)
+        st.session_state[OVERLAP_NOTICE_KEY] = ("error", t("Could not save: {error}", error=error))
+        return
+    st.session_state[OVERLAP_NOTICE_KEY] = (
+        "success",
+        t("Marked as verified. The overlap is no longer shown among the findings."),
+    )
+
+
+def _show_again(identifier: str) -> None:
+    try:
+        show_again(identifier)
+    except database.Error as error:
+        log_error("show a verified overlap again", error)
+        st.session_state[OVERLAP_NOTICE_KEY] = ("error", t("Could not save: {error}", error=error))
+        return
+    st.session_state[OVERLAP_NOTICE_KEY] = ("success", t("The overlap is shown among the findings again."))
+
+
 def _render_finding(finding: Finding, position: int) -> None:
     with st.container(border=True):
         st.markdown(f":{_COLOURS[finding.status]}[**{t(STATUS_LABELS[finding.status])}**]")
@@ -242,6 +332,36 @@ def _render_finding(finding: Finding, position: int) -> None:
         st.caption(t(NOTES[finding.status]))
         for number, citation in enumerate(finding.citations):
             _render_citation(citation, f"finding_{position}_{number}")
+        if finding.status == POSSIBLE_OVERLAP:
+            st.button(
+                t("Mark as verified"),
+                key=f"overlap_verified_{overlap_id(finding)}",
+                icon=":material/check_circle:",
+                help=t(
+                    "Click when you have compared the two policies. The overlap is then no longer "
+                    "shown here; you can show it again under “Verified overlaps”."
+                ),
+                on_click=_mark_verified,
+                args=(finding,),
+            )
+
+
+def _render_verified(verified: list[Finding]) -> None:
+    """The possible overlaps marked as verified, each with a button to show it again."""
+    if not verified:
+        return
+    with st.expander(t("Verified overlaps ({count})", count=len(verified)), icon=":material/check_circle:"):
+        for finding in verified:
+            identifier = overlap_id(finding)
+            st.markdown(" ".join(describe(finding, t)))
+            st.caption(" · ".join(f"📄 {citation.filename}" for citation in finding.citations))
+            st.button(
+                t("Show again"),
+                key=f"overlap_show_again_{identifier}",
+                icon=":material/undo:",
+                on_click=_show_again,
+                args=(identifier,),
+            )
 
 
 def render_contract_summary(contracts: list[Contract], findings: list[Finding]) -> None:
@@ -259,10 +379,12 @@ def render_contract_summary(contracts: list[Contract], findings: list[Finding]) 
 
 
 def render_contracts_page() -> None:
+    # Wide, so the tables and the figures side by side fit without being cut off.
+    st.set_page_config(layout="wide")
     st.title(t("Contracts & insurance"))
     st.caption(t(NOT_ADVICE))
     try:
-        contracts, findings = load_contracts()
+        contracts, findings, verified = _load()
     except database.Error as error:
         st.error(t("Could not read your data: {error}", error=error))
         return
@@ -270,14 +392,19 @@ def render_contracts_page() -> None:
         st.info(
             t(
                 "No contracts or policies yet. They appear here when you add a policy, "
-                "a lease, or another contract on the Inbox page."
+                "a lease, or another contract under Profile & inbox."
             ),
             icon=":material/inbox:",
         )
         return
     render_contract_summary(contracts, findings)
     st.subheader(t("Findings"), anchor=False)
-    if not findings:
+    notice = st.session_state.pop(OVERLAP_NOTICE_KEY, None)
+    if notice:
+        (st.success if notice[0] == "success" else st.error)(notice[1])
+    if not findings and verified:
+        st.caption(t("No finding is left to check: you marked the possible overlaps as verified."))
+    elif not findings:
         st.caption(
             t(
                 "Nothing to compare: no contract here states an insurance requirement, "
@@ -286,12 +413,15 @@ def render_contracts_page() -> None:
         )
     for position, finding in enumerate(findings):
         _render_finding(finding, position)
+    _render_verified(verified)
     policies = [contract for contract in contracts if contract.is_insurance]
     others = [contract for contract in contracts if not contract.is_insurance]
     position = 0
-    for title, group in ((t("Insurance policies"), policies), (t("Other contracts"), others)):
+    groups = ((t("Insurance policies"), policies, "policies"), (t("Other contracts"), others, "others"))
+    for title, group, name in groups:
         if group:
             st.subheader(title, anchor=False)
+            _render_table(group, f"contracts_table_{name}")
         for contract in group:
             _render_contract(contract, position)
             position += 1

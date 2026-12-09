@@ -335,6 +335,9 @@ def is_own(name: str, profile: BusinessProfile | None) -> bool:
     return _same(name, profile.owner_name) or _same(name, profile.business_name)
 
 
+_JOINING_WORD = re.compile(r"^(?:zwischen|und|sowie|between|and)\s+", re.IGNORECASE)
+
+
 def find_parties(text: str) -> tuple[SourcedValue | None, SourcedValue | None]:
     """(sender, recipient) of a letter, read from the top of its first page.
 
@@ -356,6 +359,8 @@ def find_parties(text: str) -> tuple[SourcedValue | None, SourcedValue | None]:
                 blocks.append((lines[name_index], lines[name_index], True))
         elif _POSTAL_INSIDE.search(line):
             name = re.split(r"\s*[·•|,]\s*|\s+-\s+", line)[0]
+            # A contract names its parties as "zwischen Immobilien Muster KG, ... (Vermieter)": not part of the name.
+            name = _JOINING_WORD.sub("", name)
             if name and not re.search(r"\d{5}", name):
                 blocks.append((name, line, False))
     recipient = next((block for block in reversed(blocks) if block[2]), None)

@@ -13,6 +13,7 @@ import re
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
+from typing import Any
 
 from document_assistant.document_extraction import DocumentExtraction, load_extraction
 from document_assistant.document_store import (
@@ -196,8 +197,10 @@ def reference_key(reference_number: str | None) -> str | None:
 
 
 def _policy_from(
-    filename: str, saved_on: str, extraction: DocumentExtraction, today: date
+    filename: str, saved_on: str, document_extraction: DocumentExtraction, today: date
 ) -> dict:
+    # The insurance schema is built at run time (build_extraction_model).
+    extraction: Any = document_extraction
     cover = cover_type_of(extraction.insurance_type)
     premium = extraction.premium
     deadlines = []

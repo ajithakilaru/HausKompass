@@ -383,7 +383,7 @@ def _render_documents() -> None:
         st.info(
             t(
                 "No document in this workspace lists bookings to import. Add a bank statement or a cash "
-                "report (PDF) on the Inbox page."
+                "report (PDF) under Profile & inbox."
             ),
             icon=":material/description:",
         )

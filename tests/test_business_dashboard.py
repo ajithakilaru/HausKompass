@@ -27,6 +27,7 @@ from document_assistant.business_documents import (
     SUPPLIER_INVOICE,
     TAX_OFFICE,
 )
+from document_assistant.business_events import SNOOZED, TO_DO, list_events
 from document_assistant.business_export import (
     CSV_COLUMNS,
     DEFAULT_CATEGORIES,
@@ -396,9 +397,19 @@ class DashboardPageTests(_DashboardTestCase):
             "Export for your tax adviser",
         ):
             self.assertIn(title, headers)
+        # The figures are in tabs, so the page is not one long column; what is due comes first.
+        self.assertEqual(
+            [tab.label for tab in app.tabs], ["What is due", "Invoices", "Contracts & costs", "Documents"]
+        )
         metrics = {metric.label: metric.value for metric in app.metric}
         self.assertEqual(metrics["Saved documents"], str(len(DOCUMENTS)))
-        self.assertEqual((metrics["Incoming invoices"], metrics["Outgoing invoices"]), ("4", "1"))
+        # The Action center's open deadlines count; there are none in the calendar, so no list of them.
+        still_open = [event for event in list_events() if event.status_on(date(2026, 12, 1)) in (TO_DO, SNOOZED)]
+        self.assertTrue(still_open)
+        self.assertEqual(metrics["Open deadlines"], str(len(still_open)))
+        self.assertNotIn("Next deadlines", headers)
+        # The XRechnung and its PDF view are one invoice.
+        self.assertEqual((metrics["Incoming invoices"], metrics["Outgoing invoices"]), ("3", "1"))
         self.assertEqual(metrics["Customer invoices (revenue invoiced)"], "642,60 EUR")
         self.assertEqual(metrics["Marked as received by you"], "0,00 EUR")
         self.assertEqual(metrics["Supplier invoices (costs invoiced)"], "666,40 EUR")

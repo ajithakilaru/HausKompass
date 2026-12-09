@@ -110,7 +110,7 @@ from document_assistant.cash_flow_csv import (
     sha256_of,
 )
 from document_assistant.cash_flow_queries import Filter, find_transactions
-from document_assistant.document_store import DATABASE_PATH, _connect, initialize_database
+from document_assistant.document_store import DATABASE_PATH, _connect, initialize_database, write_transaction
 
 # A saved transaction this many days apart, with the same type, amount, and counterparty, may be the same one.
 DUPLICATE_DAYS = 3
@@ -670,7 +670,12 @@ def rollback_import(batch_id: str, note: str, database_path: Path = DATABASE_PAT
     now = now_text()
     taken_back = 0
     linked = [transaction_id for _, transaction_id in imported_rows(batch_id, database_path)]
-    with closing(_connect(database_path)) as connection, connection:
+    with write_transaction(database_path) as connection:
+        # Checked again under the write lock: another tab may have rolled it back,
+        # or linked one of its transactions to an invoice, since the checks above.
+        rolled_back = connection.execute("SELECT rolled_back_at FROM cash_flow_imports WHERE batch_id = ?", (batch_id,))
+        if rolled_back.fetchone()[0]:
+            raise CashFlowError({"": ALREADY_ROLLED_BACK})
         if any(settled_by(connection, transaction_id) for transaction_id in linked):
             raise CashFlowError({"": IMPORT_PAYS_INVOICE})
         for transaction_id in linked:

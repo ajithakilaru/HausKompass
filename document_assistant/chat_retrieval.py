@@ -11,6 +11,7 @@ the model, the tools, and the checks is in chat_graph.py.
 """
 
 from collections.abc import Callable
+from functools import partial
 from typing import Literal
 
 from langchain_core.documents import Document
@@ -21,6 +22,7 @@ from openai import OpenAIError
 from pydantic import ConfigDict, Field, ValidationError
 
 from document_assistant import database
+from document_assistant.ai_errors import MODEL_ERRORS
 from document_assistant.ai_events import GRADER_FALLBACK, note_event
 from document_assistant.app_log import log_error
 from document_assistant.chat_prompt import chat_instructions, context_message
@@ -28,7 +30,7 @@ from document_assistant.chat_state import ChatContext, ChatState, Retrieved
 from document_assistant.memory_store import list_memories
 from document_assistant.passage_grading import MAX_SEARCHES, GradeRequest
 from document_assistant.pdf_reader import PdfDocumentError
-from document_assistant.prompt_injection import neutralize_injection, new_canary
+from document_assistant.prompt_injection import neutralize_excerpt, new_canary
 
 
 class _PassageSearch(BaseRetriever):
@@ -76,7 +78,7 @@ def retrieve(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     removed_instructions = 0
     excerpts = []
     for excerpt in retrieved.excerpts:
-        cleaned, removed = neutralize_injection(excerpt)
+        cleaned, removed = neutralize_excerpt(excerpt)
         excerpts.append(cleaned)
         removed_instructions += removed
     # Long-term memory: read from the graph's store, masked for the model.
@@ -143,6 +145,9 @@ def grade(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     context = runtime.context
     excerpts = state["excerpts"]
     questions = _questions(state)
+    if context.grader is None:
+        # Only reached with a grader; without one everything found is used.
+        return {"search_query": "", "path": ["grade"]}
     try:
         grade = context.grader(
             GradeRequest(
@@ -153,7 +158,7 @@ def grade(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
                 context.search_again is not None and state["searches"] < MAX_SEARCHES,
             )
         )
-    except (OpenAIError, ValidationError, ValueError) as error:
+    except MODEL_ERRORS + (ValidationError, ValueError) as error:
         # Without a grade the answer is made from everything found.
         log_error("passage grading", error, node="grade")
         note_event(GRADER_FALLBACK, node="grade", error_type=type(error).__name__)
@@ -195,16 +200,20 @@ def search_again(state: ChatState, runtime: Runtime[ChatContext]) -> dict:
     yearly_deadlines = dict(state.get("yearly_deadlines", {}))
     removed_instructions = 0
     # One query per letter the first search missed, one per line.
+    search = context.search_again
     for query in state["search_query"].splitlines():
+        if search is None:
+            # Only reached when the grader could ask for a second search.
+            break
         try:
-            retrieved = _search(lambda query=query: context.search_again(query), query)
+            retrieved = _search(partial(search, query), query)
         except (OpenAIError, PdfDocumentError, ValueError, database.Error) as error:
             # What was found so far still stands.
             log_error("second search", error)
             continue
         yearly_deadlines |= retrieved.yearly_deadlines
         for excerpt in retrieved.excerpts:
-            cleaned, removed = neutralize_injection(excerpt)
+            cleaned, removed = neutralize_excerpt(excerpt)
             removed_instructions += removed
             if cleaned not in excerpts:
                 excerpts.append(cleaned)

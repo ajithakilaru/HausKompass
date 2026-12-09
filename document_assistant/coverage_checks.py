@@ -142,6 +142,8 @@ class Finding:
     from_requirement: bool = False
     party_unsure: bool = False
     citations: tuple[Citation, ...] = ()
+    # The keys of the contracts an overlap is between (Contract.key); empty for other findings.
+    contracts: tuple[str, ...] = ()
 
 
 Translate = Callable[..., str]
@@ -303,7 +305,15 @@ def _overlap_findings(policies: Sequence[Contract]) -> list[Finding]:
                 for policy in (first, second)
                 if (held := policy.first(COVER, shared[0]) or policy.number or policy.first(PARTY))
             ]
-            findings.append(Finding(POSSIBLE_OVERLAP, OVERLAP, cover=shared[0], citations=tuple(cited)))
+            findings.append(
+                Finding(
+                    POSSIBLE_OVERLAP,
+                    OVERLAP,
+                    cover=shared[0],
+                    citations=tuple(cited),
+                    contracts=(first.key, second.key),
+                )
+            )
     return findings
 
 

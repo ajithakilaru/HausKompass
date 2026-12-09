@@ -86,7 +86,7 @@ from document_assistant.document_store import (
     user_database_path,
     workspace_database_path,
 )
-from document_assistant.invoices import PAID, correct_invoice, set_payment_status
+from document_assistant.invoices import PAID, PARTLY_PAID, correct_invoice, set_payment_status
 from document_assistant.pdf_reader import extract_pdf_text
 from document_assistant.schema_rollback import rollback_database, schema_version
 from document_assistant.workspaces import create_business_workspace
@@ -188,6 +188,27 @@ class InvoiceDeadlineTests(_EventTestCase):
         self.assertIn("30.11.2026", event.passage)
         self.assertEqual(len(list_events()), 1)
         self.assertEqual(event_history(event.event_id)[-1].new_value, "2026-11-30")
+
+    def test_the_event_names_what_is_still_to_pay(self) -> None:
+        document_id = self._put("lieferantenrechnung.pdf", invoices_of.SUPPLIER_LINES)
+        # A reminder that asks for the invoice and its fee.
+        reminder = invoices_of.letter(
+            *invoices_of.SUPPLIER,
+            invoices_of.US,
+            [
+                "Mahnung",
+                "Unsere Rechnung RT-2026-0815 ist noch nicht beglichen.",
+                "Zu zahlender Betrag: 481,00 EUR",
+                "Bitte zahlen Sie spätestens bis zum 30.11.2026.",
+            ],
+        )
+        self._put("mahnung.pdf", reminder)
+        self.assertEqual(self._of(INVOICE_PAYMENT).subject, "RT-2026-0815 · Radteile Muster GmbH · 481,00 EUR")
+
+        # Part of it is paid: what is left, as the Invoices page counts it.
+        set_payment_status(document_id, PARTLY_PAID, confirmed_by_user=True, paid_amount="300.00")
+
+        self.assertEqual(self._of(INVOICE_PAYMENT).subject, "RT-2026-0815 · Radteile Muster GmbH · 176,00 EUR")
 
     def test_a_reminder_for_an_invoice_that_is_not_here_is_the_event(self) -> None:
         self._put("mahnung.pdf", samples.REMINDER_LINES)
@@ -640,6 +661,8 @@ class ActionCenterPageTests(_EventTestCase):
         self.assertIn("Legal rule: § 355 Abs. 1, § 122 Abs. 2 Nr. 1, § 108 Abs. 3 AO (rule version 2025-01", captions)
         self.assertIn("Date calculated from terms in the document · Medium priority · Confidence: 70 %", captions)
         self.assertIn("Counted from 02.11.2026", captions)
+        # A last day to cancel lies before the renewal it is counted from.
+        self.assertIn("Counted back from", captions)
         self.assertIn("bescheid.pdf: “Fällig am 10.12.2026”", captions)
         warnings = " | ".join(warning.value for warning in app.warning)
         self.assertIn("The day you received the notice is not known.", warnings)
@@ -650,6 +673,19 @@ class ActionCenterPageTests(_EventTestCase):
         )
         self.assertIn("**10.12.2026** · **Due** · Payment to the tax office: Finanzamt Beispielstadt", text)
         self.assertGreaterEqual(len([button for button in app.button if button.label == "Source: page 1"]), 8)
+
+    def test_the_list_can_be_narrowed_to_overdue_soon_or_unsure_events(self) -> None:
+        app = self._page()
+
+        def listed() -> int:
+            return len([button for button in app.button if button.label == "Done"])
+
+        every = listed()
+        self.assertGreater(every, 3)
+        for option, count in (("Overdue", 1), ("Due within {count} days", 1), ("To check", 3), ("All", every)):
+            app.segmented_control(key="action_filter").set_value(option)
+            self._run(app)
+            self.assertEqual(listed(), count, option)
 
     def test_done_snooze_dismiss_and_reschedule_work_from_the_page(self) -> None:
         invoice = self._id(INVOICE_PAYMENT, "lieferantenrechnung.pdf")
@@ -698,6 +734,22 @@ class ActionCenterPageTests(_EventTestCase):
         app = self._run(app)
 
         self.assertTrue(app.checkbox(key="action_calendar_confirmed").value)
+
+    def test_overdue_events_are_listed_and_the_calendar_is_not_called_empty(self) -> None:
+        from document_assistant.business_actions_ui import calendar_entries
+
+        app = self._page(_calendar_app)
+
+        overdue = [
+            entry for entry in calendar_entries(TODAY) if not entry.done and entry.days_until(date.today()) < 0
+        ]
+        # The supplier invoice was due in November 2026.
+        self.assertTrue(overdue)
+        self.assertIn("Overdue", [header.value for header in app.subheader])
+        text = self._text(app)
+        for entry in overdue:
+            self.assertIn(entry.title, text)
+        self.assertFalse(any("Your calendar is empty" in info.value for info in app.info))
 
     def test_the_calendar_shows_the_events_in_its_month_view(self) -> None:
         app = self._page(_calendar_app)

@@ -9,6 +9,7 @@ from document_assistant.conversation_store import (
     list_conversations,
     local_time,
 )
+from document_assistant.document_store import open_workspace_id
 from document_assistant.i18n import t
 from document_assistant.pii_masking import PiiMasker
 
@@ -39,8 +40,14 @@ def render_conversations_page() -> None:
         st.error(t("Could not load your conversations: {error}", error=error))
         return
     if not conversations:
+        # A business workspace takes questions on its Dashboard too.
         st.info(
             t(
+                "No conversations yet. Ask a question on the Dashboard or on the Documents page "
+                "and it will appear here."
+            )
+            if open_workspace_id()
+            else t(
                 "No conversations yet. Ask a question on the Documents page and "
                 "it will appear here."
             )

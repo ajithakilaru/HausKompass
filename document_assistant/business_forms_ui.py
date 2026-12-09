@@ -4,9 +4,11 @@ The fields of each form are fixed in code (business_forms.py) and filled
 from the business profile and the workspace's documents
 (business_form_facts.py). Every field shows where its value comes from
 and whether it is prefilled, missing, conflicting, or waiting for the
-person. No AI model is asked, and nothing is sent anywhere: the person
-downloads a worksheet or a filled-in copy of a PDF they uploaded, after
-saying they reviewed it, and hands the form in themselves.
+person. No AI model is asked, and nothing is sent anywhere. The person
+may upload the blank form they were given (fillable, or with lines to
+write on); after saying they reviewed the values, they download a
+worksheet, a PDF of the form made by the app, or the uploaded form filled
+in (business_form_pdf.py), and hand it in themselves.
 """
 
 from datetime import date
@@ -14,9 +16,11 @@ from functools import partial
 from pathlib import Path
 
 import streamlit as st
+from streamlit.runtime.uploaded_file_manager import UploadedFile
 
 from document_assistant import database
 from document_assistant.business_form_facts import PROFILE_SOURCE, gather_facts
+from document_assistant.business_form_pdf import FILLABLE, fields_found, fill_blank_form, form_pdf, template_kind
 from document_assistant.business_form_specs import (
     CHOICE,
     FORMS,
@@ -39,7 +43,6 @@ from document_assistant.business_forms import (
     distinct,
     evaluate,
     export_blockers,
-    fill_official_pdf,
     worksheet,
 )
 from document_assistant.business_profile import FREELANCE, load_profile
@@ -162,7 +165,45 @@ def _render_summary(states: list[FieldState]) -> None:
     fourth.metric(t("Awaiting confirmation"), count(AWAITING))
 
 
-def _render_export(form: FormSpec, states: list[FieldState]) -> None:
+def _render_upload(form: FormSpec, states: list[FieldState]) -> UploadedFile | None:
+    """The blank form the person was given, if they upload it; None if it has no place for any value."""
+    if not form.takes_pdf:
+        return None
+    upload = st.file_uploader(
+        t("Upload the blank form (PDF)"),
+        type=["pdf"],
+        key=f"bform_pdf_{form.key}",
+        help=t(
+            "The form you were given to fill in, for example by the Gewerbeamt, a customer, or your insurer, "
+            "with fillable fields or with lines to write on. The file you upload is not changed and not saved."
+        ),
+    )
+    if upload is None:
+        st.caption(t("Optional. Without it, you can download the worksheet or a PDF of the form made by the app."))
+        return None
+    try:
+        found = fields_found(upload.getvalue(), form, states)
+        kind = template_kind(upload.getvalue())
+    except PdfDocumentError as error:
+        st.error(str(error))
+        return None
+    if not found:
+        st.warning(
+            t(
+                "No field of this form was found in this PDF. You can still download the worksheet "
+                "or the PDF made by the app."
+            ),
+            icon=":material/warning:",
+        )
+        return None
+    if kind == FILLABLE:
+        st.success(t("The PDF has fillable fields: {count} field(s) of this form fit them.", count=found))
+    else:
+        st.success(t("The PDF has lines to write on: {count} field(s) of this form fit their labels.", count=found))
+    return upload
+
+
+def _render_export(form: FormSpec, states: list[FieldState], upload: UploadedFile | None) -> None:
     st.subheader(t("Review and export"), anchor=False)
     reviewed = st.checkbox(
         t("I have checked every value against my documents. I will sign and hand in the form myself."),
@@ -171,23 +212,12 @@ def _render_export(form: FormSpec, states: list[FieldState]) -> None:
     blockers = export_blockers(states, reviewed)
     for message, fields in blockers:
         st.warning(t(message, fields=", ".join(t(label) for label in fields)), icon=":material/block:")
-    template = None
-    if form.takes_pdf:
-        template = st.file_uploader(
-            t("Official PDF form of your Gewerbeamt (optional)"),
-            type=["pdf"],
-            key=f"bform_pdf_{form.key}",
-            help=t(
-                "If the PDF has fillable fields, the app writes the text values into a copy. "
-                "The file you upload is not changed and not saved."
-            ),
-        )
     try:
         sheet = worksheet(form, states, reviewed)
     except FormNotReady:
         sheet = ""
     stem = f"hauskompass-{form.key}"
-    left, right = st.columns(2)
+    left, middle, right = st.columns(3)
     left.download_button(
         t("Download the worksheet (text)"),
         data=sheet,
@@ -198,25 +228,38 @@ def _render_export(form: FormSpec, states: list[FieldState]) -> None:
         key=f"bform_sheet_{form.key}",
     )
     if form.worksheet_only:
-        right.caption(t("ELSTER only: there is no PDF to fill in or to submit."))
-    elif template is not None and sheet:
+        middle.caption(t("ELSTER only: there is no PDF to fill in or to submit."))
+        return
+    middle.download_button(
+        t("Download the filled-in form (PDF)"),
+        data=form_pdf(form, states, reviewed) if sheet else b"",
+        file_name=f"{stem}.pdf",
+        mime="application/pdf",
+        disabled=not sheet,
+        icon=":material/picture_as_pdf:",
+        key=f"bform_made_{form.key}",
+        help=t("A PDF the app makes of the form: every field with its value, and where each value comes from."),
+    )
+    if upload is None:
+        return
+    filled = None
+    if sheet:
         try:
-            filled = fill_official_pdf(template.getvalue(), form, states, reviewed)
+            filled = fill_blank_form(upload.getvalue(), form, states, reviewed)
         except (PdfDocumentError, FormNotReady) as error:
             right.error(str(error))
             return
-        if not filled.written:
-            right.caption(t("No fillable field of this PDF could be matched. Use the worksheet."))
-            return
-        right.download_button(
-            t("Download the filled-in PDF"),
-            data=filled.pdf_bytes,
-            file_name=f"{Path(template.name).stem}-filled.pdf",
-            mime="application/pdf",
-            type="primary",
-            icon=":material/picture_as_pdf:",
-            key=f"bform_filled_{form.key}",
-        )
+    right.download_button(
+        t("Download your form, filled in (PDF)"),
+        data=filled.pdf_bytes if filled else b"",
+        file_name=f"{Path(upload.name).stem}-filled.pdf",
+        mime="application/pdf",
+        type="primary",
+        disabled=filled is None,
+        icon=":material/picture_as_pdf:",
+        key=f"bform_filled_{form.key}",
+    )
+    if filled is not None:
         right.caption(
             t(
                 "{written} value(s) written into the PDF. Boxes to tick and {missing} value(s) "
@@ -266,6 +309,7 @@ def render_business_forms_page(today: date | None = None) -> None:
             return
     entries, confirmed = entries_of(form)
     states = evaluate(form, facts, entries, confirmed)
+    upload = _render_upload(form, states)
     _render_summary(states)
     for state in states:
         _render_field(form, state)
@@ -273,4 +317,4 @@ def render_business_forms_page(today: date | None = None) -> None:
         st.caption(t("Fields of the official form the app leaves to you: {fields}", fields=form.not_covered))
     # What the widgets hold now, for the checks below them.
     entries, confirmed = entries_of(form)
-    _render_export(form, evaluate(form, facts, entries, confirmed))
+    _render_export(form, evaluate(form, facts, entries, confirmed), upload)

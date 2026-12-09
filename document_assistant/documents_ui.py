@@ -12,11 +12,11 @@ from pathlib import Path
 
 import streamlit as st
 from langchain_openai import ChatOpenAI, OpenAIEmbeddings
-from openai import APIError, OpenAIError
+from openai import APIError
 from streamlit.delta_generator import DeltaGenerator
 
 from document_assistant import database
-from document_assistant.ai_errors import show_ai_error
+from document_assistant.ai_errors import MODEL_ERRORS, READ_ERRORS, show_ai_error
 from document_assistant.app_log import log_error
 from document_assistant.business_intake import IntakeError, classify_saved_document
 from document_assistant.business_profile import load_profile
@@ -67,7 +67,7 @@ from document_assistant.parallel_work import run_together
 from document_assistant.pdf_reader import PdfDocumentError, extract_pdf_text
 from document_assistant.pdf_unlock_ui import unlocked_pdf
 from document_assistant.pii_masking import PiiMasker
-from document_assistant.prompt_injection import neutralize_injection
+from document_assistant.prepared_text import prepare_for_ai
 from document_assistant.usage_limit import use_ai_requests
 
 # Renders the chat; takes the placeholder that the answer graph is drawn in.
@@ -90,12 +90,16 @@ def render_documents_page(
 ) -> None:
     # Wide, so the answer graph fits to the right of the page's content.
     st.set_page_config(layout="wide")
-    st.title(t("HausKompass - Your personal document assistant"), anchor=False)
+    business = open_workspace_id() is not None
+    st.title(
+        t("Documents") if business else t("HausKompass - Your personal document assistant"),
+        anchor=False,
+    )
     st.caption(
         t(
             "Upload a PDF or a photo of a document to get a summary, find "
             "deadlines and payment amounts, and ask questions about its contents. "
-            "New here? Open **Help** in the top bar."
+            "New here? Open **Help** in the sidebar."
         )
     )
     if not developer_mode():
@@ -124,7 +128,9 @@ def _render_document_sections(
     embedding_model: str,
 ) -> ChatRenderer:
     """Render the page above the chat; return what renders the chat."""
-    render_first_steps()
+    # The first steps are those of a household; a business starts on its Dashboard.
+    if open_workspace_id() is None:
+        render_first_steps()
     render_document_library(embeddings, embedding_model)
     render_deadline_reminders()
     render_insurance_renewals()
@@ -227,7 +233,7 @@ def _read_saved_details_again(
         except PdfDocumentError as error:
             st.error(str(error))
             return
-        except (OpenAIError, ValueError, database.Error) as error:
+        except READ_ERRORS + (database.Error,) as error:
             log_error("saved document details", error)
             st.error(t("Could not extract structured details: {error}", error=error))
             return
@@ -256,8 +262,11 @@ def _render_saved_key_data(model: ChatOpenAI, language: str) -> None:
     if document.extraction_json is None or saved_before_key_data(
         document.extraction_json
     ):
+        # A document added on the Inbox of a business workspace was sorted there, not read for key data.
         st.caption(
-            t(
+            t("No names, addresses, or ID numbers have been read from this document yet.")
+            if document.extraction_json is None
+            else t(
                 "This document was saved before names, addresses, and ID "
                 "numbers were read from documents."
             )
@@ -311,9 +320,7 @@ def _read_upload(
     # Every model and embedding call receives only the masked text, without
     # phrases that try to instruct the AI (prompt injection).
     pii_masker = PiiMasker()
-    masked_document_text, removed_instructions = neutralize_injection(
-        pii_masker.mask(document_text)
-    )
+    masked_document_text, removed_instructions = prepare_for_ai(document_text, pii_masker)
     with st.spinner(t("Indexing the document for questions...")):
         try:
             document_index = build_document_index(embeddings, masked_document_text)
@@ -410,13 +417,13 @@ def _analyze_document(model: ChatOpenAI, language: str) -> None:
         st.session_state.document_summary = results["summary"]
 
     if (error := errors.get("details")) is not None:
-        if not isinstance(error, OpenAIError | ValueError):
+        if not isinstance(error, READ_ERRORS):
             raise error
         log_error("document details", error)
         # Remember the failure so it is not retried on every rerun.
         st.session_state.document_extraction_error = str(error)
     if (error := errors.get("category")) is not None:
-        if isinstance(error, APIError):
+        if isinstance(error, MODEL_ERRORS):
             log_error("document category", error)
             st.error(t("Could not suggest a document category: {error}", error=error))
         elif isinstance(error, ValueError):
@@ -425,7 +432,7 @@ def _analyze_document(model: ChatOpenAI, language: str) -> None:
             raise error
         st.session_state.document_category = "Uncategorized"
     if (error := errors.get("summary")) is not None:
-        if not isinstance(error, APIError):
+        if not isinstance(error, MODEL_ERRORS):
             raise error
         log_error("document summary", error)
         show_ai_error(error)
@@ -549,7 +556,7 @@ def _render_save_choice(
         if saved:
             # Reuse the chat embeddings for library search.
             save_document_embeddings(
-                document_id, embedding_model, document_index.vectors
+                document_id, embedding_model, document_index.vectors, chunks=document_index.chunks
             )
             if open_workspace_id() is not None:
                 _classify_for_business(document_id)

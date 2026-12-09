@@ -332,6 +332,13 @@ def render_cash_flow_dashboard(today: date) -> None:
         )
         _render_gaps(dashboard)
     else:
+        st.caption(
+            t(
+                "Figures for {start} – {end}, the period chosen above.",
+                start=f"{wanted.date_from:%d.%m.%Y}",
+                end=f"{wanted.date_to:%d.%m.%Y}",
+            )
+        )
         _render_metrics(dashboard)
         _render_gaps(dashboard)
         picked = _render_charts(dashboard)

@@ -3,7 +3,9 @@ from dataclasses import dataclass
 from langchain_core.callbacks import BaseCallbackHandler
 from langchain_core.language_models import BaseChatModel
 from langchain_core.messages import HumanMessage, SystemMessage
+from langchain_core.outputs import ChatGenerationChunk
 from langchain_openai import ChatOpenAI
+from pydantic import SecretStr
 
 from document_assistant.document_chunks import split_into_sections
 from document_assistant.languages import language_instruction
@@ -71,6 +73,30 @@ class ModelSettings:
         return options
 
 
+class OpenRouterChat(ChatOpenAI):
+    """ChatOpenAI that keeps OpenRouter's report of a streamed call, with its cost.
+
+    A call that streams, as the chat's answer does (answer_drafts.py),
+    reports its tokens and cost in a last chunk (stream_usage). LangChain
+    keeps only the tokens; the report is put where a call that does not
+    stream has it, response_metadata["token_usage"], so the cost of the
+    answer, the analytics, and the traces have it either way.
+    """
+
+    def _convert_chunk_to_generation_chunk(
+        self,
+        chunk: dict,
+        default_chunk_class: type,
+        base_generation_info: dict | None,
+    ) -> ChatGenerationChunk | None:
+        generation = super()._convert_chunk_to_generation_chunk(chunk, default_chunk_class, base_generation_info)
+        if generation is not None and (usage := chunk.get("usage")):
+            # Only once, in the last chunk: the chunks' metadata is merged,
+            # and LangChain has put the model's name in an earlier one.
+            generation.message.response_metadata["token_usage"] = usage
+        return generation
+
+
 def create_chat_model(
     api_key: str,
     model_name: str,
@@ -84,13 +110,15 @@ def create_chat_model(
     example to count tokens.
     """
     options = settings.request_options() if settings else {"temperature": temperature}
-    return ChatOpenAI(
+    return OpenRouterChat(
         model=model_name,
-        api_key=api_key,
+        api_key=SecretStr(api_key),
         base_url="https://openrouter.ai/api/v1",
         timeout=REQUEST_TIMEOUT_SECONDS,
         max_retries=REQUEST_RETRIES,
         callbacks=callbacks,
+        # OpenRouter reports tokens and cost at the end of a streamed call too.
+        stream_usage=True,
         **options,
     )
 
